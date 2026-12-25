@@ -113,41 +113,6 @@
     ]
   },
   {
-    "id": "q-5.1-004",
-    "skillId": "5.1",
-    "difficulty": 2,
-    "stem": "To answer \"How does one team call plays in the red zone?\", an assistant sends the full season play logs for all 32 teams, about 600,000 tokens, in every request. The model has room for it, but answers often miss details that are clearly in that team's logs. Which change best improves accuracy?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Move to a model with a larger context window so the logs take up a smaller share of the available space.",
-        "explanation": "More room doesn't fix the underlying problem. Recall degrades as context grows, and the irrelevant 31 teams would still be there."
-      },
-      {
-        "id": "B",
-        "text": "Retrieve only the relevant team's red-zone plays and send that focused slice with the question.",
-        "explanation": "Correct. Accuracy tends to drop as token count grows (context rot). Curating the input to what the question needs improves recall and also cuts cost."
-      },
-      {
-        "id": "C",
-        "text": "Turn on prompt caching for the logs so the model has more capacity left for attention to detail.",
-        "explanation": "Caching changes price and latency, not how much context the model processes. Cached tokens still occupy the window."
-      },
-      {
-        "id": "D",
-        "text": "Set temperature to 0 so the model concentrates on the most likely relevant passages in the logs.",
-        "explanation": "Sampling settings don't control what the model attends to, and non-default values are rejected on current models."
-      }
-    ],
-    "correct": [
-      "B"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/build-with-claude/context-windows"
-    ]
-  },
-  {
     "id": "q-5.1-005",
     "skillId": "5.1",
     "difficulty": 1,
@@ -830,47 +795,6 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview"
-    ]
-  },
-  {
-    "id": "q-5.1-024",
-    "skillId": "5.1",
-    "difficulty": 2,
-    "stem": "A rules assistant answers questions from the attached league rulebook, but it sometimes cites rule numbers that don't exist, and does so confidently. Which TWO prompt changes most directly reduce these fabrications? (Select TWO.)",
-    "selectCount": 2,
-    "options": [
-      {
-        "id": "A",
-        "text": "Ask Claude to rate its confidence from 1 to 10 and show only the answers rated 8 or higher.",
-        "explanation": "Self-reported confidence is not reliably calibrated. A fabricated rule can come with high stated confidence."
-      },
-      {
-        "id": "B",
-        "text": "Ask Claude to first extract the relevant quotes from the rulebook, then answer only from those quotes.",
-        "explanation": "Correct. Grounding the answer in extracted quotes ties every claim to real text and makes fabrications easier to spot."
-      },
-      {
-        "id": "C",
-        "text": "Switch to a model with a larger context window.",
-        "explanation": "The rulebook already fits. Context size isn't what causes the fabrications."
-      },
-      {
-        "id": "D",
-        "text": "Tell Claude explicitly that it may answer \"the rulebook doesn't say\" when the rulebook doesn't cover a question.",
-        "explanation": "Correct. Giving explicit permission to admit uncertainty reduces the pressure to invent an answer."
-      },
-      {
-        "id": "E",
-        "text": "Raise max_tokens so that Claude has room to explain itself.",
-        "explanation": "Output length doesn't address whether a claim is grounded."
-      }
-    ],
-    "correct": [
-      "B",
-      "D"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
     ]
   },
   {

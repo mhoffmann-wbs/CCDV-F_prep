@@ -1,0 +1,663 @@
+[
+  {
+    "id": "q-2.3-032",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A RAG assistant retrieves passages from the league's internal operations wiki through a custom search tool. Compliance wants each answer to carry citations that name the wiki page title and URL, the same way web search results are cited. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Put all retrieved passages in the system prompt and instruct Claude to name its sources in brackets.",
+        "explanation": "Bracketed sources written as prose are self-reported and unverifiable, and the system prompt is the wrong place for retrieved data."
+      },
+      {
+        "id": "B",
+        "text": "Enable the web search tool with allowed_domains set to the wiki's domain.",
+        "explanation": "The wiki is internal, so the public web search tool can't reach it. The passages are already retrieved by the custom tool."
+      },
+      {
+        "id": "C",
+        "text": "Use structured outputs with a sources array that Claude fills in with the page titles it used.",
+        "explanation": "A schema field is still self-reported attribution. It isn't tied to the retrieved text."
+      },
+      {
+        "id": "D",
+        "text": "Return the retrieved passages from the tool as search_result content blocks, each with source, title and content, with citations enabled.",
+        "explanation": "Correct. Search result blocks let Claude cite your own content with source and title attribution, and each citation points back to the passage."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/search-results"
+    ]
+  },
+  {
+    "id": "q-2.3-033",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A rules-desk tool sends three PDF rulebooks as document blocks and wants answers with citations. A developer is reviewing how citations work. Which TWO statements are accurate? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Citations can be combined with output_config.format to get JSON answers that include citation objects.",
+        "explanation": "Citations are incompatible with structured outputs, and the combination returns a 400 error."
+      },
+      {
+        "id": "B",
+        "text": "Citations must be enabled on all of the documents in a request or on none of them.",
+        "explanation": "Correct. Enabling citations on only some of the documents isn't supported."
+      },
+      {
+        "id": "C",
+        "text": "Citations require a beta header on the Messages API.",
+        "explanation": "Citations are generally available and need no beta header."
+      },
+      {
+        "id": "D",
+        "text": "The answer arrives as a single text block with a list of citations appended at the end.",
+        "explanation": "The response is split into several text blocks, and the blocks that make claims carry their own citations arrays."
+      },
+      {
+        "id": "E",
+        "text": "For PDF documents, each citation reports the cited text with a page_location giving start and end page numbers.",
+        "explanation": "Correct. Citations from PDFs use page locations. Plain-text documents use character locations instead."
+      }
+    ],
+    "correct": [
+      "B",
+      "E"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/citations"
+    ]
+  },
+  {
+    "id": "q-5.1-004",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "To answer \"How does one team call plays in the red zone?\", an assistant sends the full season play logs for all 32 teams, about 600,000 tokens, in every request. The model has room for it, but answers often miss details that are clearly in that team's logs. Which change best improves accuracy?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Move to a model with a larger context window so the logs take up a smaller share of the available space.",
+        "explanation": "More room doesn't fix the underlying problem. Recall degrades as context grows, and the irrelevant 31 teams would still be there."
+      },
+      {
+        "id": "B",
+        "text": "Retrieve only the relevant team's red-zone plays and send that focused slice with the question.",
+        "explanation": "Correct. Accuracy tends to drop as token count grows (context rot). Curating the input to what the question needs improves recall and also cuts cost."
+      },
+      {
+        "id": "C",
+        "text": "Turn on prompt caching for the logs so the model has more capacity left for attention to detail.",
+        "explanation": "Caching changes price and latency, not how much context the model processes. Cached tokens still occupy the window."
+      },
+      {
+        "id": "D",
+        "text": "Set temperature to 0 so the model concentrates on the most likely relevant passages in the logs.",
+        "explanation": "Sampling settings don't control what the model attends to, and non-default values are rejected on current models."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/context-windows"
+    ]
+  },
+  {
+    "id": "q-5.1-024",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A rules assistant answers questions from the attached league rulebook, but it sometimes cites rule numbers that don't exist, and does so confidently. Which TWO prompt changes most directly reduce these fabrications? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask Claude to rate its confidence from 1 to 10 and show only the answers rated 8 or higher.",
+        "explanation": "Self-reported confidence is not reliably calibrated. A fabricated rule can come with high stated confidence."
+      },
+      {
+        "id": "B",
+        "text": "Ask Claude to first extract the relevant quotes from the rulebook, then answer only from those quotes.",
+        "explanation": "Correct. Grounding the answer in extracted quotes ties every claim to real text and makes fabrications easier to spot."
+      },
+      {
+        "id": "C",
+        "text": "Switch to a model with a larger context window.",
+        "explanation": "The rulebook already fits. Context size isn't what causes the fabrications."
+      },
+      {
+        "id": "D",
+        "text": "Tell Claude explicitly that it may answer \"the rulebook doesn't say\" when the rulebook doesn't cover a question.",
+        "explanation": "Correct. Giving explicit permission to admit uncertainty reduces the pressure to invent an answer."
+      },
+      {
+        "id": "E",
+        "text": "Raise max_tokens so that Claude has room to explain itself.",
+        "explanation": "Output length doesn't address whether a claim is grounded."
+      }
+    ],
+    "correct": [
+      "B",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+    ]
+  },
+  {
+    "id": "q-6.1-017",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "An analyst assistant answers questions across five long scouting reports, about 150,000 tokens in total, sent in one request. Answers often mix up details between prospects. Which change best addresses this?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Put the question before the reports, so that Claude knows what to look for while reading.",
+        "explanation": "The guidance is the reverse: put long inputs at the top and the query at the end."
+      },
+      {
+        "id": "B",
+        "text": "Raise effort to max and leave the prompt unchanged.",
+        "explanation": "More reasoning on a poorly structured prompt doesn't fix the mix-ups the structure causes."
+      },
+      {
+        "id": "C",
+        "text": "Send each report in a separate request and concatenate the five answers.",
+        "explanation": "Comparisons across prospects need all the reports in the same context, so separate calls lose them."
+      },
+      {
+        "id": "D",
+        "text": "Put the reports at the top in tagged document blocks with source metadata, put the question at the end, and ask Claude to quote the relevant passages for each prospect before answering.",
+        "explanation": "Correct. Long documents first and the query last improves long-context performance. Extracting quotes first keeps the answer grounded in the right report."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+    ]
+  },
+  {
+    "id": "q-6.3-006",
+    "skillId": "6.4",
+    "difficulty": 1,
+    "stem": "An injury-report summarizer sometimes states that a player has been \"cleared for contact\" when the team's report says nothing of the kind. The summaries read fluently and confidently. Which prompt change best reduces these unsupported claims?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask Claude to use a more cautious tone throughout so readers know to double-check it.",
+        "explanation": "A softer tone hides the problem instead of removing it. The unsupported claim is still there."
+      },
+      {
+        "id": "B",
+        "text": "Raise max_tokens so Claude has enough room to describe every player completely.",
+        "explanation": "Output length has nothing to do with whether claims are grounded in the source."
+      },
+      {
+        "id": "C",
+        "text": "Switch to structured outputs so that each player's status is a validated field.",
+        "explanation": "A schema guarantees shape, not truth. A wrong status still fits the field."
+      },
+      {
+        "id": "D",
+        "text": "Require a supporting quote from the report for each claim, allowing \"not stated\".",
+        "explanation": "Correct. Grounding claims in direct quotes, removing any claim without one, and allowing Claude to say it doesn't know all reduce hallucinations."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+    ]
+  },
+  {
+    "id": "q-6.3-009",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A rules-desk tool sends the league rulebook as a document with `citations: {enabled: true}` and also sets `output_config.format` so the answer comes back as JSON. Every request now fails with a 400. Officials need both a cited answer and machine-readable fields. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Switch from `output_config.format` to the older `output_format` parameter, which works with citations",
+        "explanation": "`output_format` is deprecated and is still structured outputs, so it doesn't remove the conflict."
+      },
+      {
+        "id": "B",
+        "text": "Get the cited answer first, then turn it into JSON in a separate structured-output call",
+        "explanation": "Correct. Citations and structured outputs can't be combined in one request. Splitting the work keeps the citations and still produces validated JSON."
+      },
+      {
+        "id": "C",
+        "text": "Keep both features and retry the request, since the 400 is a temporary validation error",
+        "explanation": "A 400 fails the same way every time. The two features are incompatible, so retrying can't succeed."
+      },
+      {
+        "id": "D",
+        "text": "Drop citations and ask Claude to paste rulebook passages into a JSON field instead",
+        "explanation": "Pasted quotes aren't verified citations, so officials lose the guarantee that the cited text really comes from the document."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+      "https://platform.claude.com/docs/en/build-with-claude/citations"
+    ]
+  },
+  {
+    "id": "q-2.1-015",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A league historian wants an assistant that answers questions about 60 years of game reports, around 40,000 pages in total. Each question touches only a few reports. Which design best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Send the full archive with every question, since current context windows are very large",
+        "explanation": "The archive far exceeds any context window, and even a large window would make every question slow and costly."
+      },
+      {
+        "id": "B",
+        "text": "Fine-tune a model on the archive so it memorizes all the reports",
+        "explanation": "This is heavy and slow to update, and memorized facts can't be cited or checked against the source."
+      },
+      {
+        "id": "C",
+        "text": "Use the Message Batches API so the full archive can be processed for each question",
+        "explanation": "Batching lowers cost for work nobody waits on. It doesn't make the archive fit in context, and the historian is waiting for answers."
+      },
+      {
+        "id": "D",
+        "text": "Retrieve the relevant reports for each question and pass only those to Claude",
+        "explanation": "Correct. The archive is far larger than any context window and each question needs only a few reports, which points to retrieval: find the relevant documents first, then send them with the question."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+      "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model"
+    ]
+  },
+  {
+    "id": "q-2.1-016",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A players' union legal team wants an assistant that answers questions about the 300-page collective bargaining agreement. Their key requirement: every answer must point to the exact passage it relies on, so a lawyer can check it in seconds. Which design best meets this requirement?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Send the agreement as a document block with citations enabled, and show each cited_text excerpt and page location next to the answer.",
+        "explanation": "Correct. With citations enabled, the API links each claim to the exact source text and its page location, so it can be checked. Claude doesn't have to report its own sources."
+      },
+      {
+        "id": "B",
+        "text": "Fine-tune a model on the agreement so that it memorizes the passages.",
+        "explanation": "Memorizing the text doesn't produce verifiable references, and fine-tuning isn't needed for document Q&A."
+      },
+      {
+        "id": "C",
+        "text": "Instruct Claude in the system prompt to add page numbers in brackets after every claim.",
+        "explanation": "Page numbers written as prose are self-reported and can be wrong or made up. Nothing ties them to the source."
+      },
+      {
+        "id": "D",
+        "text": "Use structured outputs with a schema field where Claude writes the page and paragraph it used.",
+        "explanation": "This is also self-reported. Citations also can't be combined with output_config.format in the same request."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/citations"
+    ]
+  },
+  {
+    "id": "q-5.2-028",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A recap service reads `response.content[0].text` to get Claude's answer. After the team enables thinking and turns on citations for its source documents, the code crashes on some responses and drops part of the answer on others. Which two changes make the response handling robust? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Turn thinking off on every request so the first block is always the text answer.",
+        "explanation": "Some current models reject requests that disable thinking, and other block types can still come first. The code should handle the block list rather than force a fixed shape."
+      },
+      {
+        "id": "B",
+        "text": "Iterate over the content blocks and narrow each one by its type before reading text.",
+        "explanation": "Correct. Content is a list of typed blocks, such as thinking, text and tool use. Checking each block's type avoids reading text from a block that has none."
+      },
+      {
+        "id": "C",
+        "text": "Read the last content block instead of the first, since the answer always comes last.",
+        "explanation": "The last block can be a tool use block, and with citations the answer is split across several text blocks. Any fixed position is fragile."
+      },
+      {
+        "id": "D",
+        "text": "Join the text of every text block in order, since one answer can span several blocks.",
+        "explanation": "Correct. With citations, a response is split into several text blocks, some carrying citations. Taking only one block drops the rest of the answer."
+      },
+      {
+        "id": "E",
+        "text": "Convert the response to a JSON string and extract the answer with a regular expression.",
+        "explanation": "Regex over serialized JSON throws away the SDK's typed blocks and breaks when the structure or escaping changes."
+      }
+    ],
+    "correct": [
+      "B",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/citations",
+      "https://platform.claude.com/docs/en/build-with-claude/thinking"
+    ]
+  },
+  {
+    "id": "q-6.4-001",
+    "skillId": "6.4",
+    "difficulty": 1,
+    "stem": "A rules assistant must hand questions the rulebook doesn't answer to a human official. Today it answers every question, and on uncovered topics it sometimes invents a rule. Which change best fits the requirement?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask Claude to add \"I might be wrong\" to any answer it feels unsure about.",
+        "explanation": "A hedge still contains the invented rule, and the code has nothing reliable to route on."
+      },
+      {
+        "id": "B",
+        "text": "Raise effort to max so Claude reasons longer before it answers each question.",
+        "explanation": "More reasoning doesn't add facts the rulebook lacks, and it gives the app no signal for when to hand off."
+      },
+      {
+        "id": "C",
+        "text": "Answer only from the rulebook, else reply NOT_IN_RULEBOOK, which the app routes to an official.",
+        "explanation": "Correct. Restricting the source and explicitly allowing \"not found\" removes the pressure to invent, and an exact phrase gives the code a dependable trigger for the hand-off."
+      },
+      {
+        "id": "D",
+        "text": "Have Claude rate its confidence from 1 to 10 and route every answer rated below 7 to an official.",
+        "explanation": "Self-reported confidence isn't calibrated. An invented rule can come with a high rating."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+    ]
+  },
+  {
+    "id": "q-6.4-002",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A league-wiki search tool returns its hits as two search_result blocks with citations enabled, plus a text block that says \"Showing top 2 of 14 matches\", all in the same tool_result. Every request that includes this tool result fails with a validation error. Which fix keeps the cited answers working?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Move the note into a text block inside one search result's content, or drop it.",
+        "explanation": "Correct. A tool_result that contains any search_result block may contain only search_result blocks. Supporting text belongs inside a search result's content, where it also becomes citable."
+      },
+      {
+        "id": "B",
+        "text": "Enable citations on the text block as well, so every block in the tool result has the same citation setting.",
+        "explanation": "The rule is about block types, not citation settings. A plain text block next to search results is still rejected."
+      },
+      {
+        "id": "C",
+        "text": "Put the search results in the system prompt instead, and return only the note from the tool.",
+        "explanation": "Retrieved data doesn't belong in the system prompt, and the answers would lose their search-result citations."
+      },
+      {
+        "id": "D",
+        "text": "Retry the request with backoff, since validation errors on tool results are usually transient.",
+        "explanation": "A validation error fails the same way every time. The request shape has to change."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/search-results"
+    ]
+  },
+  {
+    "id": "q-6.4-003",
+    "skillId": "6.4",
+    "difficulty": 3,
+    "stem": "A two-agent pipeline passes the researcher's cited answer to a writer agent by copying the researcher's response content blocks, citations included, into the writer's user message. After an SDK upgrade moves the requests to API version 2026-10-21, every writer request fails with a 400. Which fix best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Pin the old SDK version permanently so the pipeline keeps sending the earlier API version.",
+        "explanation": "That avoids the error by freezing the integration, and it blocks every later fix and feature. The request itself is easy to correct."
+      },
+      {
+        "id": "B",
+        "text": "Turn citations off for the researcher so its answer has nothing that could be copied across.",
+        "explanation": "That throws away the verifiable sources the researcher's answer is meant to show."
+      },
+      {
+        "id": "C",
+        "text": "Send the researcher's text to the writer without the citations arrays.",
+        "explanation": "Correct. On 2026-10-21 a text block with non-empty citations in a user message returns a 400. Keep the citations for display, and pass the writer only the text."
+      },
+      {
+        "id": "D",
+        "text": "Retry each failed writer request with backoff, since the new version briefly rejects older payloads.",
+        "explanation": "A 400 from a request rule fails the same way every time. Retrying can't succeed."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/citations"
+    ]
+  },
+  {
+    "id": "q-6.4-004",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A club's playbook glossary is about 60,000 tokens and changes twice a season. Coaches ask it dozens of questions a day, and each answer must cite the glossary entry it used. An engineer proposes chunking it into a vector database first. Which design best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Send the whole glossary in each request as a cached document with citations.",
+        "explanation": "Correct. A small, stable corpus fits comfortably in context, prompt caching makes the repeated prefix cheap, citations point at the entries, and nothing can be missed by a retrieval step."
+      },
+      {
+        "id": "B",
+        "text": "Build the retrieval pipeline, since retrieving passages is always more accurate than sending documents.",
+        "explanation": "Retrieval adds an index to maintain and a way to miss the right entry. For a corpus this small and stable, sending it whole is simpler."
+      },
+      {
+        "id": "C",
+        "text": "Fine-tune a model on the glossary so that it no longer has to be sent with each request.",
+        "explanation": "Memorized facts can't be cited or checked, and every glossary update would need another training run."
+      },
+      {
+        "id": "D",
+        "text": "Send the glossary once at the start of each day and rely on Claude to remember it for later questions.",
+        "explanation": "The Messages API is stateless. Each request must contain the content Claude should use."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://www.anthropic.com/engineering/contextual-retrieval",
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+    ]
+  },
+  {
+    "id": "q-6.4-005",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A transactions assistant sends the league's whole 150,000-token transaction log, marked for caching, with every question. The log changes dozens of times a day as signings and waivers are posted. Cache reads are near zero, costs are high, and most questions concern a single team. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Switch the cache to the one-hour TTL so that cached entries survive much longer.",
+        "explanation": "The cache is lost because the log's content keeps changing, not because entries expire. A longer TTL doesn't help."
+      },
+      {
+        "id": "B",
+        "text": "Put the question before the log, so that the question is cached instead of the log.",
+        "explanation": "The question changes on every request, so caching it gains nothing, and long documents work best before the question."
+      },
+      {
+        "id": "C",
+        "text": "Retrieve each question's relevant transactions from an index updated on every change.",
+        "explanation": "Correct. A large corpus that changes often defeats caching. Retrieval sends only what the question needs and stays current by re-indexing just the changed entries."
+      },
+      {
+        "id": "D",
+        "text": "Refresh the log only once a day, and accept that answers may be up to a day out of date.",
+        "explanation": "That trades away freshness, and transaction questions are about what changed today."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "https://platform.claude.com/docs/en/build-with-claude/context-windows"
+    ]
+  },
+  {
+    "id": "q-6.4-006",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A RAG rules bot replies \"not found\" to \"What is the overtime rule for playoff games?\", although the rulebook covers it. The trace shows that every retrieved passage is about regular-season overtime. What should the team fix first?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Retrieval, since the playoff passage never reached Claude.",
+        "explanation": "Correct. Claude correctly said it couldn't find the answer in what it received. Better chunking (for example, adding context to each chunk), a better query or reranking is the fix."
+      },
+      {
+        "id": "B",
+        "text": "The prompt, by removing the instruction to answer only from the supplied documents.",
+        "explanation": "That would let Claude answer from training data, which can't be cited and may be out of date. The grounding instruction did its job."
+      },
+      {
+        "id": "C",
+        "text": "The model, by switching to a larger tier that knows the league's playoff rules better.",
+        "explanation": "The rule was never in the request. No model can cite a passage it didn't receive."
+      },
+      {
+        "id": "D",
+        "text": "The not-found instruction, so Claude answers from the closest passage it was given instead.",
+        "explanation": "That turns an honest \"not found\" into a confident answer based on the regular-season rule."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://www.anthropic.com/engineering/contextual-retrieval",
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+    ]
+  },
+  {
+    "id": "q-6.4-007",
+    "skillId": "6.4",
+    "difficulty": 2,
+    "stem": "A press-conference Q&A tool sends transcripts as plain-text documents with citations enabled. Reviewers want every citation to cover exactly one speaker's turn, but citations sometimes stop mid-turn or run across two speakers. Which change fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask Claude to write the turn number in brackets after each claim it makes.",
+        "explanation": "Bracketed numbers are self-reported and aren't tied to the transcript text, so they can be wrong."
+      },
+      {
+        "id": "B",
+        "text": "Convert each transcript to a PDF so that its citations use page numbers instead.",
+        "explanation": "PDFs are chunked into sentences too, and page ranges are coarser than speaker turns."
+      },
+      {
+        "id": "C",
+        "text": "Send a custom content document with one content block per speaker turn.",
+        "explanation": "Correct. Custom content documents aren't chunked further, so each citation points at whole blocks, here whole speaker turns."
+      },
+      {
+        "id": "D",
+        "text": "Put each speaker's name in the document's title field so that it is included in the citations.",
+        "explanation": "The title reaches the model but is never cited, and it doesn't change where citations start and stop."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/citations"
+    ]
+  },
+  {
+    "id": "q-6.4-008",
+    "skillId": "6.4",
+    "difficulty": 3,
+    "stem": "A cap analyst needs a contract's base salary, guaranteed money and bonuses as machine-readable fields, and a verifiable quote from the contract behind each value. Which TWO approaches fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Enable citations, ask for one line per field, and parse the lines into JSON in code.",
+        "explanation": "Correct. Each line carries its own citations, and the code builds the structured object afterwards."
+      },
+      {
+        "id": "B",
+        "text": "Get a cited answer in one call, then convert it to JSON in a second, structured-output call.",
+        "explanation": "Correct. Splitting the work keeps the citations from the first call and still produces validated JSON."
+      },
+      {
+        "id": "C",
+        "text": "Enable citations and set output_config.format in the same request.",
+        "explanation": "Citations and structured outputs can't be combined. The request returns a 400."
+      },
+      {
+        "id": "D",
+        "text": "Add a source_page field to the schema for Claude to fill in next to each value.",
+        "explanation": "A schema field is self-reported attribution. Nothing ties it to the contract text."
+      },
+      {
+        "id": "E",
+        "text": "Tell Claude in the system prompt to be especially careful with every number it extracts.",
+        "explanation": "Asking for care produces no verifiable source for any value."
+      }
+    ],
+    "correct": [
+      "A",
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/citations",
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+    ]
+  }
+]

@@ -183,41 +183,6 @@
     ]
   },
   {
-    "id": "q-6.3-006",
-    "skillId": "6.3",
-    "difficulty": 1,
-    "stem": "An injury-report summarizer sometimes states that a player has been \"cleared for contact\" when the team's report says nothing of the kind. The summaries read fluently and confidently. Which prompt change best reduces these unsupported claims?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Ask Claude to use a more cautious tone throughout so readers know to double-check it.",
-        "explanation": "A softer tone hides the problem instead of removing it. The unsupported claim is still there."
-      },
-      {
-        "id": "B",
-        "text": "Raise max_tokens so Claude has enough room to describe every player completely.",
-        "explanation": "Output length has nothing to do with whether claims are grounded in the source."
-      },
-      {
-        "id": "C",
-        "text": "Switch to structured outputs so that each player's status is a validated field.",
-        "explanation": "A schema guarantees shape, not truth. A wrong status still fits the field."
-      },
-      {
-        "id": "D",
-        "text": "Require a supporting quote from the report for each claim, allowing \"not stated\".",
-        "explanation": "Correct. Grounding claims in direct quotes, removing any claim without one, and allowing Claude to say it doesn't know all reduce hallucinations."
-      }
-    ],
-    "correct": [
-      "D"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
-    ]
-  },
-  {
     "id": "q-6.3-007",
     "skillId": "6.3",
     "difficulty": 3,
@@ -292,42 +257,6 @@
     ],
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
-    ]
-  },
-  {
-    "id": "q-6.3-009",
-    "skillId": "6.3",
-    "difficulty": 2,
-    "stem": "A rules-desk tool sends the league rulebook as a document with `citations: {enabled: true}` and also sets `output_config.format` so the answer comes back as JSON. Every request now fails with a 400. Officials need both a cited answer and machine-readable fields. Which approach best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Switch from `output_config.format` to the older `output_format` parameter, which works with citations",
-        "explanation": "`output_format` is deprecated and is still structured outputs, so it doesn't remove the conflict."
-      },
-      {
-        "id": "B",
-        "text": "Get the cited answer first, then turn it into JSON in a separate structured-output call",
-        "explanation": "Correct. Citations and structured outputs can't be combined in one request. Splitting the work keeps the citations and still produces validated JSON."
-      },
-      {
-        "id": "C",
-        "text": "Keep both features and retry the request, since the 400 is a temporary validation error",
-        "explanation": "A 400 fails the same way every time. The two features are incompatible, so retrying can't succeed."
-      },
-      {
-        "id": "D",
-        "text": "Drop citations and ask Claude to paste rulebook passages into a JSON field instead",
-        "explanation": "Pasted quotes aren't verified citations, so officials lose the guarantee that the cited text really comes from the document."
-      }
-    ],
-    "correct": [
-      "B"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
-      "https://platform.claude.com/docs/en/build-with-claude/citations"
     ]
   },
   {

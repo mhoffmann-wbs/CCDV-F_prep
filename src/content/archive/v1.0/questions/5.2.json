@@ -717,48 +717,6 @@
     ]
   },
   {
-    "id": "q-5.2-028",
-    "skillId": "5.2",
-    "difficulty": 2,
-    "stem": "A recap service reads `response.content[0].text` to get Claude's answer. After the team enables thinking and turns on citations for its source documents, the code crashes on some responses and drops part of the answer on others. Which two changes make the response handling robust? (Select TWO.)",
-    "selectCount": 2,
-    "options": [
-      {
-        "id": "A",
-        "text": "Turn thinking off on every request so the first block is always the text answer.",
-        "explanation": "Some current models reject requests that disable thinking, and other block types can still come first. The code should handle the block list rather than force a fixed shape."
-      },
-      {
-        "id": "B",
-        "text": "Iterate over the content blocks and narrow each one by its type before reading text.",
-        "explanation": "Correct. Content is a list of typed blocks, such as thinking, text and tool use. Checking each block's type avoids reading text from a block that has none."
-      },
-      {
-        "id": "C",
-        "text": "Read the last content block instead of the first, since the answer always comes last.",
-        "explanation": "The last block can be a tool use block, and with citations the answer is split across several text blocks. Any fixed position is fragile."
-      },
-      {
-        "id": "D",
-        "text": "Join the text of every text block in order, since one answer can span several blocks.",
-        "explanation": "Correct. With citations, a response is split into several text blocks, some carrying citations. Taking only one block drops the rest of the answer."
-      },
-      {
-        "id": "E",
-        "text": "Convert the response to a JSON string and extract the answer with a regular expression.",
-        "explanation": "Regex over serialized JSON throws away the SDK's typed blocks and breaks when the structure or escaping changes."
-      }
-    ],
-    "correct": [
-      "B",
-      "D"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/build-with-claude/citations",
-      "https://platform.claude.com/docs/en/build-with-claude/thinking"
-    ]
-  },
-  {
     "id": "q-5.2-029",
     "skillId": "5.2",
     "difficulty": 2,

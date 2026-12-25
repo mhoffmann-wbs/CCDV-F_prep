@@ -1,0 +1,115 @@
+export const meta = {
+  skillId: '6.4',
+  updated: '2026-12-25',
+  tldr: "Tell Claude to answer only from the supplied documents and give it an exact phrase for 'not found'. Use the citations feature (document or search_result blocks) rather than asking for sources in prose, and remember that citations can't be combined with structured outputs. Send the whole corpus with prompt caching when it is small and stable; retrieve the relevant passages when it is large, changes often or dilutes the answer.",
+  links: [
+    { title: 'Citations', url: 'https://platform.claude.com/docs/en/build-with-claude/citations' },
+    { title: 'Search results (citations for RAG)', url: 'https://platform.claude.com/docs/en/build-with-claude/search-results' },
+    { title: 'Reduce hallucinations', url: 'https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations' },
+    { title: 'Context windows (context rot)', url: 'https://platform.claude.com/docs/en/build-with-claude/context-windows' },
+    { title: 'Prompt caching', url: 'https://platform.claude.com/docs/en/build-with-claude/prompt-caching' },
+    { title: 'Introducing Contextual Retrieval', url: 'https://www.anthropic.com/engineering/contextual-retrieval' },
+  ],
+}
+
+Expect a document Q&A feature that **invents facts, cites sources it can't back up, or answers when it should say it doesn't know**, or a design question about **how much of the corpus to send**. The right answer ties every claim to text the request actually contained. Distractors ask Claude to "be careful", to rate its own confidence, or to write page numbers in prose.
+
+## Key concepts
+
+### 1. Prompting for grounded answers
+
+| Technique | What it does |
+|---|---|
+| **Restrict the knowledge source**: "Answer only from the documents below, not from general knowledge" | Stops the model filling gaps from training data, which may be stale or about a different league |
+| **Allow "not found"** with an exact phrase: "If the documents don't answer it, reply `NOT_IN_DOCUMENTS`" | Removes the pressure to invent an answer, and gives code a string to detect |
+| **Quotes first** for long documents (over about 20k tokens): extract word-for-word quotes, then answer only from them | Grounds the answer in real text and makes fabrications easy to spot |
+| **Verify after drafting**: find a supporting quote for each claim, and remove any claim without one | Catches unsupported claims that slipped in |
+| **Documents at the top, question at the end**, each document tagged with its title and source | Improves long-context answers and keeps details from mixing between documents |
+
+None of these eliminates hallucination entirely, so validate critical facts in code where you can.
+
+### 2. The citations feature
+
+Set `citations: {"enabled": true}` on each `document` block. The API then returns the answer as **several text blocks**, and each block that makes a claim carries a `citations` array pointing back at the source.
+
+| Document type | Chunked into | Citation location |
+|---|---|---|
+| PDF | Sentences (text only; images can't be cited) | `page_location`: 1-indexed pages, exclusive end |
+| Plain text | Sentences | `char_location`: 0-indexed characters, exclusive end |
+| Custom content | Your own blocks, unchanged | `content_block_location`: 0-indexed block indices |
+
+Why prefer it over "add page numbers in brackets":
+- **The pointers are guaranteed valid.** The API extracts `cited_text` from your document; prose sources are self-reported and can be made up.
+- **It's cheaper than asking for quotes.** `cited_text` doesn't count toward output tokens, nor toward input tokens when sent back later. Enabling citations adds a few input tokens.
+- **The citations are better.** In Anthropic's evaluations they pick the most relevant quotes more often than prompt-based citing does.
+
+Rules the exam likes:
+- Enable citations on **all documents in a request or on none**.
+- **Citations and structured outputs can't be combined.** `output_config.format` plus citations returns a 400. When you need both, make two calls (a cited answer, then a structured-output call), or ask for one line per field and parse the lines in code.
+- `title` and `context` reach the model but are **never cited**. Put metadata in `context`.
+- Need finer granularity, such as one bullet or one transcript line? Use a **custom content** document.
+- Citations work with prompt caching, token counting and batches.
+
+### 3. Citations for your own retrieval (`search_result` blocks)
+
+For RAG, return retrieved passages as `search_result` blocks, each with `source` (a URL or an id such as `kb://rule-4-2`), `title` and `content` (text blocks). Claude then cites them the way it cites web search results, with your source and title on every citation (`search_result_location`).
+
+- Send them **in a tool result** (your search tool) or **directly in a user message** (results you fetched beforehand).
+- If a `tool_result` contains any `search_result` block, **all** its blocks must be `search_result` blocks.
+- The citation setting is **all or nothing** across a request's search results.
+- **Split long passages into several text blocks** for finer citation boundaries.
+- When a search finds nothing, return a plain text block such as "No results found." rather than raising an error. Claude explains the empty result, and the conversation continues.
+- A prompt that asks for JSON only may come back with few or no citations.
+
+### 4. Handling cited responses
+
+- **Iterate over the content blocks** and join every `text` block in order. Reading only `content[0].text` drops most of a cited answer, and the first block may be a thinking block anyway.
+- Show `cited_text` and its location next to the claim, so a reader can check it in seconds.
+- **API version `2026-10-21`**: a `text` block with non-empty `citations` in a **user** message returns a 400, including inside a `search_result` or `tool_result`. Code that copies Claude's answer into the next user turn (for example, one agent's answer passed to another as input) must send the text without the citations. Citations on Claude's own **assistant** turns, sent back unchanged, are still accepted.
+
+### 5. Send everything, or retrieve?
+
+| Factor | Send the full set (with prompt caching) | Retrieve the relevant passages |
+|---|---|---|
+| **Corpus size** | Small: Anthropic's rule of thumb is under about 200,000 tokens (about 500 pages) | Too large for the window, or far larger than any one question needs |
+| **Cost** | Cache reads cost a fraction of normal input after the first request | Pay only for the passages sent, plus running the retrieval system |
+| **Freshness** | Stable documents. Every edit rewrites the cache from the changed point | Documents that change often: re-index only what changed |
+| **Accuracy** | Nothing can be missed, but irrelevant text dilutes attention (context rot) | Focused context, but a passage that retrieval misses can't be cited |
+| **Simplicity** | No index to build or maintain | Chunking, embeddings, ranking |
+
+- **A large window is not a reason to send everything.** Accuracy and recall degrade as token count grows, so curate what goes in.
+- **Retrieval has its own failure mode**: when the right passage never arrives, a well-grounded prompt can only say "not found". **Contextual Retrieval** (adding chunk-specific context before embedding and BM25 indexing) cut failed retrievals by 49% in Anthropic's tests, and by 67% with reranking.
+- **Return only the most relevant results** from a search tool, so the context doesn't overflow.
+- For public, up-to-the-minute information, the web search tool (skill 8.3) is the retrieval layer.
+
+### 6. Where did grounding fail?
+
+Check the trace of what Claude actually received:
+
+| Symptom | Layer | Fix |
+|---|---|---|
+| The right passage is in the request, but the answer contradicts it or adds to it | Prompt or model output | Restrict sources, quotes first, verify claims, enable citations |
+| The right passage never reached the request | Retrieval | Improve chunking, the query or ranking, or send more of the corpus |
+| The answer cites last season's rule | Freshness | Re-index or refresh the documents, and update the eval's reference answers |
+| "Not found" on questions the corpus does answer | Retrieval, or a prompt that is too strict | Check what was retrieved before changing the prompt |
+
+## Exam traps
+
+- **Sources written in prose or in a schema field** ("[p. 12]", a `sources` array). They're self-reported. Use citations.
+- **Citations plus `output_config.format` in one request.** It's a 400, and retrying can't fix it.
+- **No "not found" path**, so the model fills gaps from training data.
+- **Asking Claude for a confidence score** to filter fabrications. Self-reported confidence isn't calibrated.
+- **Sending a huge corpus because it fits**, then wondering why details get missed.
+- **Fine-tuning to "memorize" documents.** Memorized facts can't be cited and go stale.
+- **Tuning the prompt when retrieval never returned the passage.**
+- **Copying cited blocks into a user turn** on API version `2026-10-21`.
+
+## On the field
+
+**Gridiron Assistant: the rules desk.** Officials ask questions about the league's rulebook and the weekly injury report.
+1. The rulebook is about 120,000 tokens and changes once a season, so the whole book goes in every request as a **cached document block with citations**. Each answer shows the quoted rule and its page.
+2. Ten seasons of game reports are far too large for one request, so a search tool returns the matching passages as **`search_result` blocks** with `source: "report://2026-wk4-KC-DEN"`.
+3. The system prompt says to answer only from the documents, and to reply "The rulebook doesn't cover this" otherwise. When someone asks about a rule change proposed last week, that is exactly the reply.
+4. A coach wants the answer as JSON for the sideline tablet. That takes two calls: the cited answer first, then a structured-output call over it.
+
+Try it in **Lab L3** (cited answers from the uploaded injury report). Then add a question the report can't answer, and check that the reply says so instead of guessing.

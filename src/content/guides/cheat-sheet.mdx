@@ -162,6 +162,9 @@ Model behavior changes between releases. Where a line says "current models", it 
 - **Few-shot:** 3–5 varied examples in `<example>` tags; similar examples get copied too literally.
 - **System prompt:** role, standing rules, format. **User turn:** the task and the data. **Tool results:** tool output. Untrusted text never goes in the system prompt.
 - **Context bloat:** prune or summarize tool output, clear stale results, isolate side tasks in subagents, load data just in time.
+- **Grounding:** answer only from the documents, give an exact "not found" reply, quotes first for long documents, then verify each claim against a quote.
+- **Citations:** enable them on all documents or none; the answer arrives as several text blocks, so join them. PDFs cite `page_location`, plain text `char_location`, custom content `content_block_location`. `cited_text` costs no output tokens. Citations plus `output_config.format` is a 400: make two calls, or ask for one line per field. For RAG, return `search_result` blocks (a `tool_result` holding one may hold only those). On API version `2026-10-21`, strip citations from text you copy into a user turn.
+- **Send all or retrieve:** a small, stable corpus (under about 200k tokens) goes in whole with prompt caching; a large or fast-changing one is retrieved. Bigger context isn't better context (context rot). If the passage never arrived, fix retrieval, not the prompt.
 - **Output handling:** check `stop_reason`, select blocks by `type` (a response can start with a thinking block), validate with a schema, then check business rules in code. Confident text is not evidence: compute numbers deterministically.
 
 ## 7. Security and safety
