@@ -471,48 +471,6 @@
     ]
   },
   {
-    "id": "q-6.2-014",
-    "skillId": "6.2",
-    "difficulty": 2,
-    "stem": "A legal-intake team wants to improve a prompt that routes incoming client emails to practice areas. So far, changes have been judged by reading a few outputs and agreeing they \"look better\". Which steps should come before the next round of prompt edits? (Select TWO.)",
-    "selectCount": 2,
-    "options": [
-      {
-        "id": "A",
-        "text": "Switch to the largest available model first and only revisit the prompt if that fails.",
-        "explanation": "Without a measurement, the team can't tell whether a bigger model helped, and it adds cost for an unproven gain."
-      },
-      {
-        "id": "B",
-        "text": "Ask Claude after each change whether the new prompt is better than the previous one.",
-        "explanation": "An unanchored opinion isn't evidence. Model grading needs a rubric and a fixed test set to mean anything."
-      },
-      {
-        "id": "C",
-        "text": "Write specific, measurable success criteria, such as routing accuracy on labelled emails.",
-        "explanation": "Correct. Clear success criteria come first. Without them, \"better\" has no definition."
-      },
-      {
-        "id": "D",
-        "text": "Build a test set of real and edge-case emails that can be re-run after every change.",
-        "explanation": "Correct. An eval set lets the team change one thing at a time and catch regressions on cases that used to pass."
-      },
-      {
-        "id": "E",
-        "text": "Collect three more hand-picked emails that the current prompt is known to get wrong.",
-        "explanation": "A few hand-picked failures invite overfitting and miss regressions on everything else."
-      }
-    ],
-    "correct": [
-      "C",
-      "D"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
-      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview"
-    ]
-  },
-  {
     "id": "q-6.2-015",
     "skillId": "6.2",
     "difficulty": 1,

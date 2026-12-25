@@ -71,41 +71,6 @@
     ]
   },
   {
-    "id": "q-2.2-003",
-    "skillId": "2.2",
-    "difficulty": 2,
-    "stem": "A QA engineer tested a revised prompt for a fantasy-advice bot on one sample question, liked the answer, and marked the change ready to ship. The product manager wants confidence that the change is an improvement. Which next step best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Run the full eval set and compare the results against the current version.",
-        "explanation": "Correct. Outputs aren't deterministic, so quality must be measured across a representative set and compared with the baseline."
-      },
-      {
-        "id": "B",
-        "text": "Set temperature to 0 and re-run the same sample question to confirm the result is stable.",
-        "explanation": "Current models reject non-default sampling parameters, and one stable example still says nothing about other inputs."
-      },
-      {
-        "id": "C",
-        "text": "Run the sample question three more times and ship if all look good.",
-        "explanation": "Repeating one example tests consistency, not coverage. Regressions on other inputs would go unseen."
-      },
-      {
-        "id": "D",
-        "text": "Ship the change and rely on user complaints to signal whether the prompt has regressed.",
-        "explanation": "Using production users as the test suite finds problems only after they reach people."
-      }
-    ],
-    "correct": [
-      "A"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
-    ]
-  },
-  {
     "id": "q-2.2-004",
     "skillId": "2.2",
     "difficulty": 2,
@@ -513,41 +478,6 @@
     ]
   },
   {
-    "id": "q-2.2-015",
-    "skillId": "2.2",
-    "difficulty": 1,
-    "stem": "A team's test plan for a Claude-based play-description generator consists of unit tests for its API wrapper and an integration test that checks the endpoint returns HTTP 200. Which addition most improves the test phase for this kind of system?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "More unit tests for the wrapper, aiming for full code coverage",
-        "explanation": "Coverage of the wrapper says nothing about whether the generated descriptions are any good."
-      },
-      {
-        "id": "B",
-        "text": "A manual check of one generated description before each new release",
-        "explanation": "Outputs aren't deterministic, so one sample can't stand for the behaviour of the system."
-      },
-      {
-        "id": "C",
-        "text": "A load test that confirms the endpoint handles game-day traffic",
-        "explanation": "Load testing matters for operations, but it doesn't test output quality either."
-      },
-      {
-        "id": "D",
-        "text": "An eval set scored against success criteria, run on every change",
-        "explanation": "Correct. For LLM features, evals against success criteria test what the system produces, alongside conventional tests of the code around it."
-      }
-    ],
-    "correct": [
-      "D"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
-    ]
-  },
-  {
     "id": "q-2.2-016",
     "skillId": "2.2",
     "difficulty": 2,
@@ -584,41 +514,6 @@
     ]
   },
   {
-    "id": "q-2.2-017",
-    "skillId": "2.2",
-    "difficulty": 1,
-    "stem": "After an incident in which a fantasy bot recommended starting a suspended player, the team fixes the system prompt and the bot now handles that case correctly. Which next step best prevents the problem from coming back with future prompt or model changes?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Ask a team member to spot-check ten answers by hand every week.",
-        "explanation": "Manual spot checks are sparse and may never hit this case again. An automated regression test is reliable."
-      },
-      {
-        "id": "B",
-        "text": "Add the failing case and a few variants to the regression eval set, so every future prompt or model change is tested against them.",
-        "explanation": "Correct. Turning incidents into eval cases closes the loop of the operate and maintain phases, so a later change can't quietly reintroduce the bug."
-      },
-      {
-        "id": "C",
-        "text": "Pin the current model version permanently so that nothing can change.",
-        "explanation": "Pinning stops model drift but not prompt edits, and models are eventually retired anyway."
-      },
-      {
-        "id": "D",
-        "text": "Add \"NEVER RECOMMEND SUSPENDED PLAYERS\" in capital letters to the system prompt.",
-        "explanation": "The prompt fix is already in place. More emphasis doesn't protect against future changes, and only tests do."
-      }
-    ],
-    "correct": [
-      "B"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
-    ]
-  },
-  {
     "id": "q-2.2-018",
     "skillId": "2.2",
     "difficulty": 1,
@@ -651,41 +546,6 @@
     ],
     "sourceLinks": [
       "https://platform.claude.com/docs/en/about-claude/model-deprecations"
-    ]
-  },
-  {
-    "id": "q-2.2-019",
-    "skillId": "2.2",
-    "difficulty": 2,
-    "stem": "A Claude-based rules explainer passed its eval set at launch. In the offseason the league changes its overtime rules, and fans start reporting answers based on the old rules. Neither the model nor the prompt has changed. Which maintenance step best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Update the rules content Claude is given, add eval cases for the new rules, and rerun the eval before release",
-        "explanation": "Correct. The world changed, not the system. Maintenance means updating the source content and the eval set together, then verifying before release."
-      },
-      {
-        "id": "B",
-        "text": "Switch to a newer model, because the current model's training data predates the rule change",
-        "explanation": "The app should supply current rules rather than rely on training data. Swapping models without an eval also adds an unmeasured change."
-      },
-      {
-        "id": "C",
-        "text": "Roll back to the prompt version that was live at launch, since that version passed the eval",
-        "explanation": "The prompt hasn't changed, so a rollback changes nothing. The launch eval no longer reflects the current rules either."
-      },
-      {
-        "id": "D",
-        "text": "Keep the eval set frozen, so that this season's scores stay directly comparable with the scores recorded at launch",
-        "explanation": "An eval that still checks the old rules would keep passing while the app gives wrong answers. The eval must follow the requirements."
-      }
-    ],
-    "correct": [
-      "A"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
     ]
   },
   {

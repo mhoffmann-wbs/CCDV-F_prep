@@ -38,6 +38,7 @@ describe('question bank', () => {
       '7.2': ['7.3'],
       '2.7': ['2.3', '2.4', '4.1', '5.2'],
       '3.2': ['2.5', '3.1', '8.3'],
+      '4.2': ['2.1', '2.2', '4.1', '6.2'],
     }
     for (const q of QUESTIONS.filter((q) => !q.official)) {
       const prefix = q.id.match(/^q-(\d\.\d)-/)![1]

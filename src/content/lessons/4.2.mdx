@@ -1,0 +1,101 @@
+export const meta = {
+  skillId: '4.2',
+  updated: '2026-12-25',
+  tldr: 'Start from a specific, measurable success criterion, then pick the cheapest grader that can judge it: code first, an LLM judge for what rules cannot check, humans to calibrate the judge. Cover the real task distribution in both directions, run several trials, report metrics that survive class imbalance, and keep infrastructure errors out of the score.',
+  links: [
+    { title: 'Define success criteria and build evaluations', url: 'https://platform.claude.com/docs/en/test-and-evaluate/develop-tests' },
+    { title: 'Building evals (cookbook)', url: 'https://platform.claude.com/cookbook/misc-building-evals' },
+  ],
+}
+
+The questions describe an evaluation someone has built, or wants to build, and ask what is wrong with it or what to add. The right answer is the one that makes the **number mean what the team thinks it means**. Distractors look busy (more prompt tweaks, a bigger model, a public benchmark) but leave the measurement as weak as before.
+
+## Key concepts
+
+### 1. Success criteria come first
+
+An eval measures a criterion, so write the criterion before the eval. Good criteria are:
+
+| Property | Weak | Strong |
+|---|---|---|
+| Specific | "Good summaries" | "Every stat claim matches the box score" |
+| Measurable | "Coaches like it" | "At least 95% of claims correct on 200 games" |
+| Achievable | A target no current model reaches | Based on a baseline run or prior experiments |
+| Relevant | Citation accuracy for a trivia game | Citation accuracy for a rules assistant |
+
+Most features need **several criteria at once** (accuracy, tone, latency, cost), each with its own metric. "Looks better" after reading three outputs is not a criterion.
+
+### 2. Choosing the grader
+
+The docs rank grading methods by speed, reliability and scale:
+
+| Method | Strong at | Weak at | Use it for |
+|---|---|---|---|
+| **Code** (exact match, string match, schema checks, unit tests) | Fast, deterministic, cheap at any volume | Nuance | Labels, numbers, formats, required terms, end state |
+| **Human** | Flexible, highest quality | Slow, expensive | Labelling the calibration set, not every run |
+| **LLM judge** | Fast, scalable, handles judgment | Must be shown to be reliable first | Tone, faithfulness, helpfulness |
+
+Rules of thumb:
+- **Use code whenever a rule can decide.** A judge for "is the label one of these four strings" adds cost and noise.
+- **Prefer volume.** Many automatically graded cases beat a few hand-graded ones.
+- **Grade atomic properties separately** (`correct`, `formatted`, `concise`) rather than one blended 1–10 score. Separate scores are easier to calibrate and show *what* regressed.
+
+### 3. An LLM judge you can trust
+
+| Practice | Why |
+|---|---|
+| A **detailed rubric** with checkable criteria ("mentions the injury status in the first sentence; otherwise incorrect") | "Is this good?" gives answers that change with each run |
+| **Constrained output**: `correct`/`incorrect` or a defined 1–5 scale, returned as structured output | Free-text verdicts can't be aggregated |
+| **Thinking on** for the grader, so it reasons before the verdict | Improves judgments that are hard to make |
+| A **different model** from the one that produced the output | A model tends to favor outputs like its own |
+| **Randomize A/B order** in pairwise comparisons, or score both orders | Judges show position bias |
+| Tell it **not to reward length** | Judges tend to prefer longer answers |
+| Don't say which answer is the "reference" or "baseline" | The judge defers to the label |
+| **Calibrate against human labels**: a few dozen cases labelled independently, then the agreement rate | A judge that disagrees with humans produces gains and losses that aren't real |
+| **Test it on known negatives**: an empty answer, "I don't know", a confident answer to the wrong question | A lenient judge passes all three |
+
+### 4. Golden sets and regression tests
+
+- **Mirror the real task distribution**, including edge cases, and say where the set differs from production.
+- **Cover both directions.** An eval for "calls the injury tool when it should" also needs cases where it shouldn't. Otherwise "always call it" scores perfectly. The same goes for refusals and escalations.
+- **Where did the reference answers come from?** References copied from the current model's outputs reward imitating that model. That is worst in a migration: the incumbent wins by construction. Use human-written or human-verified references, or a rubric judge.
+- **No leakage.** Few-shot examples copied from the golden set inflate the score.
+- **Hold out a test split** for the final check, and draw it at random, not from the worst cases.
+- **Every incident becomes a case.** Add the failing input and a few variants, so no later prompt or model change can quietly bring the bug back.
+- **Keep the set current.** When the rules or the data change, update the reference answers too; a frozen eval keeps passing while users get wrong answers.
+- **Re-run the whole set after every change**, including the cases that already passed.
+
+### 5. Metrics that defend a decision
+
+- **Run several trials.** Outputs vary between identical requests, so a single run has no error bar. As a rule of thumb, the noise on a pass rate is about `1 / sqrt(cases × runs)`: 40 cases run once is roughly ±16 points, so a 3-point gain says nothing.
+- **Class imbalance:** if 3% of plays are penalties, "never a penalty" scores 97% accuracy. Report precision and recall on the class that matters, next to the majority-class baseline.
+- **Aggregation follows the stakes.** Use the mean for typical quality; for rare, irreversible actions, fail the run on any single violation.
+- **Keep infrastructure out of the score.** Timeouts, 429s after retries and truncated outputs (`max_tokens`) go into a separate error count, not in as wrong answers. Otherwise the variant that hit more outages looks worse.
+- **Report quality next to cost and latency**, using token counts from `usage`, not estimates.
+- **Sanity-check the harness**: the reference answers should score near 100%, and an empty or constant answer near 0%.
+
+### 6. Grading agents
+
+- **Grade outcomes, not paths.** Requiring one exact tool sequence fails an agent that solved the task another valid way.
+- **For agents that change things, grade the end state**: the lineup saved, the tests passing, nothing off-limits touched. Let a judge cover only what a check can't see.
+- **Start each trial from clean state** so one case's side effects can't leak into the next.
+
+## Exam traps
+
+- **An LLM judge for something code can check**, such as a label or a number. It's slower, costs more and adds variance.
+- **Trusting a judge nobody has compared with human labels.**
+- **Celebrating a small gain from one run** on a small set.
+- **Accuracy on an imbalanced set** with no baseline next to it.
+- **Testing only the cases that used to fail.** That's how regressions ship.
+- **Using the incumbent model's answers as the gold standard** when comparing it with a successor.
+- **A public benchmark leaderboard** instead of an eval on your own data.
+- **Counting outages as wrong answers.**
+
+## On the field
+
+**Gridiron Assistant: grading pick'em.** The picks come back as valid JSON every time, which proves nothing about whether they're right. So the eval grades them in layers:
+1. **Code graders** check what rules can decide. Is the winner one of the two teams? Is the confidence between 50 and 100? Does every named player play in this game, does every number appear in his stats, and is no player who is ruled Out cited as if he will play?
+2. **An LLM judge** with a rubric decides whether the reasoning is grounded in the supplied injury report and stats. Before its scores count, it is checked against 16 hand-labelled picks.
+3. **Kickoff outages** are logged as errors, not as wrong picks, and last Sunday's bad pick (the receiver who was ruled Out) joins the golden set.
+
+Try it in **Lab L9** (code graders, judge calibration and an eval run that keeps outages out of the score).

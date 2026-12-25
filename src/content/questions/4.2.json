@@ -1,0 +1,735 @@
+[
+  {
+    "id": "q-4.1-015",
+    "skillId": "4.2",
+    "difficulty": 3,
+    "stem": "A prompt change raised a classifier's pass rate from 82% to 85% on a 40-case eval set that was run once, and the grading is done by an LLM judge. Before concluding that the change helped, which TWO steps are most important? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run several trials of each configuration and compare the difference with the normal run-to-run variation.",
+        "explanation": "Correct. Model output varies between runs. A one-time three-point swing on 40 cases may just be noise."
+      },
+      {
+        "id": "B",
+        "text": "Remove the cases that failed in both versions so the comparison focuses on what changed.",
+        "explanation": "Dropping hard cases inflates scores and hides regressions."
+      },
+      {
+        "id": "C",
+        "text": "Ship the change, because any increase in pass rate is an improvement.",
+        "explanation": "Without repeated trials, a small increase can't be told apart from noise."
+      },
+      {
+        "id": "D",
+        "text": "Set temperature to 0 so that each configuration gives the same answer every run.",
+        "explanation": "Current models reject non-default sampling parameters, and a deterministic setting doesn't represent production behavior anyway."
+      },
+      {
+        "id": "E",
+        "text": "Check how well the LLM judge agrees with human labels on a sample of the cases.",
+        "explanation": "Correct. A miscalibrated judge can produce gains or losses that aren't real. Its agreement with humans has to be checked."
+      }
+    ],
+    "correct": [
+      "A",
+      "E"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-6.2-014",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "A legal-intake team wants to improve a prompt that routes incoming client emails to practice areas. So far, changes have been judged by reading a few outputs and agreeing they \"look better\". Which steps should come before the next round of prompt edits? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Switch to the largest available model first and only revisit the prompt if that fails.",
+        "explanation": "Without a measurement, the team can't tell whether a bigger model helped, and it adds cost for an unproven gain."
+      },
+      {
+        "id": "B",
+        "text": "Ask Claude after each change whether the new prompt is better than the previous one.",
+        "explanation": "An unanchored opinion isn't evidence. Model grading needs a rubric and a fixed test set to mean anything."
+      },
+      {
+        "id": "C",
+        "text": "Write specific, measurable success criteria, such as routing accuracy on labelled emails.",
+        "explanation": "Correct. Clear success criteria come first. Without them, \"better\" has no definition."
+      },
+      {
+        "id": "D",
+        "text": "Build a test set of real and edge-case emails that can be re-run after every change.",
+        "explanation": "Correct. An eval set lets the team change one thing at a time and catch regressions on cases that used to pass."
+      },
+      {
+        "id": "E",
+        "text": "Collect three more hand-picked emails that the current prompt is known to get wrong.",
+        "explanation": "A few hand-picked failures invite overfitting and miss regressions on everything else."
+      }
+    ],
+    "correct": [
+      "C",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview"
+    ]
+  },
+  {
+    "id": "q-2.1-001",
+    "skillId": "4.2",
+    "difficulty": 1,
+    "stem": "A head coach asks for \"better scouting summaries\" from a new Claude feature. The project lead must turn this into an acceptance criterion the team can test before launch. Which criterion best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "At least 95% of stat claims match source data on a 200-game eval set.",
+        "explanation": "Correct. This criterion is specific and measurable and names the test set, so it can become an eval and a pass/fail gate."
+      },
+      {
+        "id": "B",
+        "text": "Summaries should be high quality, accurate and fast enough to keep the coaching staff satisfied.",
+        "explanation": "These words describe goals, but nothing here can be measured or tested as written."
+      },
+      {
+        "id": "C",
+        "text": "Summaries must use the most capable Claude model available.",
+        "explanation": "This names a design choice, not an outcome. It doesn't say what a good summary is."
+      },
+      {
+        "id": "D",
+        "text": "Coaches should report that they like the new summaries better than the old manual versions.",
+        "explanation": "Opinion is useful feedback, but without a metric and test set it isn't a testable acceptance criterion."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.2-003",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "A QA engineer tested a revised prompt for a fantasy-advice bot on one sample question, liked the answer, and marked the change ready to ship. The product manager wants confidence that the change is an improvement. Which next step best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run the full eval set and compare the results against the current version.",
+        "explanation": "Correct. Outputs aren't deterministic, so quality must be measured across a representative set and compared with the baseline."
+      },
+      {
+        "id": "B",
+        "text": "Set temperature to 0 and re-run the same sample question to confirm the result is stable.",
+        "explanation": "Current models reject non-default sampling parameters, and one stable example still says nothing about other inputs."
+      },
+      {
+        "id": "C",
+        "text": "Run the sample question three more times and ship if all look good.",
+        "explanation": "Repeating one example tests consistency, not coverage. Regressions on other inputs would go unseen."
+      },
+      {
+        "id": "D",
+        "text": "Ship the change and rely on user complaints to signal whether the prompt has regressed.",
+        "explanation": "Using production users as the test suite finds problems only after they reach people."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.2-015",
+    "skillId": "4.2",
+    "difficulty": 1,
+    "stem": "A team's test plan for a Claude-based play-description generator consists of unit tests for its API wrapper and an integration test that checks the endpoint returns HTTP 200. Which addition most improves testing for this kind of system?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "More unit tests for the wrapper, aiming for full code coverage",
+        "explanation": "Coverage of the wrapper says nothing about whether the generated descriptions are any good."
+      },
+      {
+        "id": "B",
+        "text": "A manual check of one generated description before each new release",
+        "explanation": "Outputs aren't deterministic, so one sample can't stand for the behaviour of the system."
+      },
+      {
+        "id": "C",
+        "text": "A load test that confirms the endpoint handles game-day traffic",
+        "explanation": "Load testing matters for operations, but it doesn't test output quality either."
+      },
+      {
+        "id": "D",
+        "text": "An eval set scored against success criteria, run on every change",
+        "explanation": "Correct. For LLM features, evals against success criteria test what the system produces, alongside conventional tests of the code around it."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.2-017",
+    "skillId": "4.2",
+    "difficulty": 1,
+    "stem": "After an incident in which a fantasy bot recommended starting a suspended player, the team fixes the system prompt and the bot now handles that case correctly. Which next step best prevents the problem from coming back with future prompt or model changes?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask a team member to spot-check ten answers by hand every week.",
+        "explanation": "Manual spot checks are sparse and may never hit this case again. An automated regression test is reliable."
+      },
+      {
+        "id": "B",
+        "text": "Add the failing case and a few variants to the regression eval set, so every future prompt or model change is tested against them.",
+        "explanation": "Correct. Turning incidents into eval cases means a later prompt or model change can't quietly reintroduce the bug."
+      },
+      {
+        "id": "C",
+        "text": "Pin the current model version permanently so that nothing can change.",
+        "explanation": "Pinning stops model drift but not prompt edits, and models are eventually retired anyway."
+      },
+      {
+        "id": "D",
+        "text": "Add \"NEVER RECOMMEND SUSPENDED PLAYERS\" in capital letters to the system prompt.",
+        "explanation": "The prompt fix is already in place. More emphasis doesn't protect against future changes, and only tests do."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.2-019",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "A Claude-based rules explainer passed its eval set at launch. In the offseason the league changes its overtime rules, and fans start reporting answers based on the old rules. Neither the model nor the prompt has changed. Which maintenance step best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Update the rules content Claude is given, add eval cases for the new rules, and rerun the eval before release",
+        "explanation": "Correct. The world changed, not the system. Maintenance means updating the source content and the eval set together, then verifying before release."
+      },
+      {
+        "id": "B",
+        "text": "Switch to a newer model, because the current model's training data predates the rule change",
+        "explanation": "The app should supply current rules rather than rely on training data. Swapping models without an eval also adds an unmeasured change."
+      },
+      {
+        "id": "C",
+        "text": "Roll back to the prompt version that was live at launch, since that version passed the eval",
+        "explanation": "The prompt hasn't changed, so a rollback changes nothing. The launch eval no longer reflects the current rules either."
+      },
+      {
+        "id": "D",
+        "text": "Keep the eval set frozen, so that this season's scores stay directly comparable with the scores recorded at launch",
+        "explanation": "An eval that still checks the old rules would keep passing while the app gives wrong answers. The eval must follow the requirements."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-001",
+    "skillId": "4.2",
+    "difficulty": 1,
+    "stem": "A ticketing app sorts fan emails into one of five fixed labels: refund, transfer, parking, accessibility or other. The team has 800 emails that support staff have already labelled and wants to compare two prompt versions. How should the outputs be graded?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Have an LLM judge rate each output label from 1 to 5 for appropriateness, using a written rubric.",
+        "explanation": "A judge adds cost and run-to-run variance to a decision that a string comparison makes exactly. Use model grading for judgments rules can't make."
+      },
+      {
+        "id": "B",
+        "text": "Have support staff re-grade 50 outputs from each prompt by hand.",
+        "explanation": "Human grading is slow and expensive, and 50 cases is a weak sample. The labels already exist, so the comparison can be automated over all 800."
+      },
+      {
+        "id": "C",
+        "text": "Compare each output with the staff label by exact match and report accuracy per label.",
+        "explanation": "Correct. The output is one of five fixed strings, so code grading is fastest, most reliable and scales to the whole set. Per-label accuracy also shows whether a rare label like accessibility is being missed."
+      },
+      {
+        "id": "D",
+        "text": "Ask Claude after each run whether the new prompt classified the emails better overall.",
+        "explanation": "An unanchored opinion isn't a measurement. It has no fixed criterion and can't be compared between runs."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-002",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "A judge prompt asks: \"Is this game recap good? Answer yes or no.\" Re-running the judge on the same 100 recaps flips about 15 verdicts, and when recaps fail, nobody can tell why. Which change best fixes the grader?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run the judge three times on each recap and keep the majority verdict.",
+        "explanation": "Voting smooths some variance, but \"good\" is still undefined, so the verdicts still don't say what failed."
+      },
+      {
+        "id": "B",
+        "text": "Give it a rubric of specific checks, each graded correct or incorrect, with thinking on.",
+        "explanation": "Correct. Detailed rubrics and a constrained verdict make grading repeatable, separate checks show what failed, and reasoning before the verdict improves judgments that need care."
+      },
+      {
+        "id": "C",
+        "text": "Switch the judge to a 1–10 scale so it can express finer distinctions between recaps.",
+        "explanation": "A finer scale on an undefined criterion adds noise rather than removing it."
+      },
+      {
+        "id": "D",
+        "text": "Use the model that wrote the recaps as the judge, since it knows exactly what style the prompt asked for.",
+        "explanation": "Grading with a different model from the one that produced the output is the recommended practice: a model tends to favor output like its own."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-003",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "A team compares two prompt versions with a pairwise LLM judge. The current prompt's output is always shown first as \"Response A\", and the new prompt's output second. In a sanity check where both slots held identical text, the judge picked Response A 68% of the time. What should the team change?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Label the outputs \"baseline\" and \"candidate\" so the judge knows which version is which.",
+        "explanation": "Telling the judge which answer is the baseline invites it to defer to that label. It adds a bias instead of removing one."
+      },
+      {
+        "id": "B",
+        "text": "Drop the judge and pick whichever version produces the longer output on each case.",
+        "explanation": "Length isn't quality. Judges already tend to over-reward length, and this would make that bias the whole metric."
+      },
+      {
+        "id": "C",
+        "text": "Use the generating model as the judge, since it will understand both outputs better than any other model.",
+        "explanation": "That adds self-preference and does nothing about the order effect the sanity check exposed."
+      },
+      {
+        "id": "D",
+        "text": "Randomize which output appears first on each case, or score both orders and average.",
+        "explanation": "Correct. The identical-text check shows position bias. Randomizing or averaging both orders cancels it, so the remaining preference reflects the outputs."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-004",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "A classifier flags plays that drew a penalty. On a 1,000-play eval set it scores 97% accuracy, and the team wants to ship it. Thirty plays in the set drew a penalty. Which report best supports the ship decision?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Accuracy on the full set, recomputed after running every case three times.",
+        "explanation": "Repeated runs reduce noise but don't fix the metric. Accuracy still hides how the 30 penalty plays were handled."
+      },
+      {
+        "id": "B",
+        "text": "Accuracy on the 970 plays without a penalty only, because they make up nearly all production traffic.",
+        "explanation": "This drops the only cases where the classifier has to do anything, so it measures the easy class."
+      },
+      {
+        "id": "C",
+        "text": "Precision and recall on penalty plays, next to the 97% that always answering \"no penalty\" would score.",
+        "explanation": "Correct. With 3% positives, a classifier that never flags anything scores 97%. Precision and recall on the class that matters, next to the majority-class baseline, show whether it works."
+      },
+      {
+        "id": "D",
+        "text": "A judge's average 1–5 rating of how convincing the classifier's explanations sound to a reader.",
+        "explanation": "Convincing explanations aren't correct labels, and the labels can be checked exactly in code."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-005",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "An eval checks whether a lineup assistant calls get_injury_report when a question depends on a player's health. All 120 cases are questions where the call is needed, and a new prompt that says \"always check injuries first\" scores 100%. Which TWO changes make the eval measure the behavior the team wants? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add cases where the tool isn't needed, such as rules and schedule questions.",
+        "explanation": "Correct. Without the other direction, calling the tool on every question scores perfectly. Negative cases make over-calling visible."
+      },
+      {
+        "id": "B",
+        "text": "Report missed calls and unnecessary calls as two separate rates instead of one pass rate.",
+        "explanation": "Correct. Two rates show which way a prompt change moves the behavior, which a single blended number hides."
+      },
+      {
+        "id": "C",
+        "text": "Leave the always-check prompt out of the comparison because its score looks suspiciously high.",
+        "explanation": "Excluding the variant hides the flaw instead of fixing the eval. The next prompt could exploit it the same way."
+      },
+      {
+        "id": "D",
+        "text": "Grow the set to 500 cases of the same kind so the score has a tighter error bar.",
+        "explanation": "More one-sided cases make a one-sided eval more precise, not more valid."
+      },
+      {
+        "id": "E",
+        "text": "Replace the code check on tool calls with an LLM judge that reads each transcript.",
+        "explanation": "Whether a tool was called is something code can check exactly. A judge adds cost and variance without fixing the missing cases."
+      }
+    ],
+    "correct": [
+      "A",
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-006",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "An eval for a roster-management agent passes a case only if the agent calls search_players, then get_contract, then submit_move, in that order. A newer model often calls get_contract first, reaches the same correct roster move, and fails the case. What is the best fix to the grader?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Check the resulting roster and the rules it must satisfy, not the order of the calls.",
+        "explanation": "Correct. Grade outcomes, not paths. For an agent that changes state, the end state is the answer, and any valid route to it should pass."
+      },
+      {
+        "id": "B",
+        "text": "Add a line to the system prompt that tells the agent the required order of tool calls.",
+        "explanation": "This teaches the agent to satisfy the grader rather than fixing a grader that rejects correct work."
+      },
+      {
+        "id": "C",
+        "text": "Keep the strict sequence, because a single fixed path is easier to audit later.",
+        "explanation": "The strict path fails correct solutions, so the score understates the newer model for a reason unrelated to the task."
+      },
+      {
+        "id": "D",
+        "text": "Have an LLM judge read each transcript and rate how sensible the order of the calls looks.",
+        "explanation": "A judge reading the transcript grades the narration. The roster can be checked directly and exactly."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-007",
+    "skillId": "4.2",
+    "difficulty": 3,
+    "stem": "A team is deciding whether to move a recap feature to a newer model. Their eval scores each recap by its similarity to a reference recap, and the references are last season's outputs from the current model. The newer model scores lower, yet reviewers who read both prefer the newer model's recaps. What is the most likely flaw in the eval?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Similarity scores need several runs per case before a difference between models can be trusted.",
+        "explanation": "More runs reduce random noise, but this flaw is systematic. Every run would favor the current model the same way."
+      },
+      {
+        "id": "B",
+        "text": "The references are the current model's outputs, so the eval rewards imitating it.",
+        "explanation": "Correct. Gold answers taken from the incumbent make the incumbent win by construction and penalize every stylistic difference. Use human-written or human-verified references, or a rubric judge."
+      },
+      {
+        "id": "C",
+        "text": "The newer model needs a higher effort setting before it can match the style of the reference recaps.",
+        "explanation": "That tunes the newer model toward the wrong target: copying the old model rather than writing good recaps."
+      },
+      {
+        "id": "D",
+        "text": "Reviewers tend to favor anything new, so their preference should be left out of the decision entirely.",
+        "explanation": "The reviewers' judgment is what the eval is meant to approximate. When the two disagree, suspect the eval first."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "https://platform.claude.com/docs/en/about-claude/models/migration-guide"
+    ]
+  },
+  {
+    "id": "q-4.2-008",
+    "skillId": "4.2",
+    "difficulty": 3,
+    "stem": "A team runs 25 eval cases once per prompt version. Version 2 passes 18 cases and version 1 passes 17, and the team must decide which to ship. Which next step gives them a defensible answer?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ship version 2, since it passed more cases than version 1 on exactly the same 25-case set.",
+        "explanation": "One case out of 25 from single runs is well inside run-to-run variation, roughly plus or minus 20 points at this size."
+      },
+      {
+        "id": "B",
+        "text": "Drop the cases that both versions passed, so the comparison concentrates on the cases where they differ.",
+        "explanation": "Removing cases hides regressions on them and makes the remaining numbers look more decisive than they are."
+      },
+      {
+        "id": "C",
+        "text": "Let the team pick their favorite outputs from each version and compare those side by side.",
+        "explanation": "Hand-picked outputs measure the team's preference on a biased sample, not the versions' quality."
+      },
+      {
+        "id": "D",
+        "text": "Run each case several times per version, and add cases until the gap exceeds run-to-run variation.",
+        "explanation": "Correct. Outputs vary between identical requests. More runs and more cases shrink the noise until a real difference, if there is one, stands out."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-009",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "In an eval run, prompt B scores 81% and prompt A scores 88%. The logs show that 9 of prompt B's 200 cases ended in timeouts or 529 errors after retries, and the harness recorded each of them as a failed case. What should the team change before comparing again?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Count every timeout as a pass for both prompts, because the model never had a chance to answer.",
+        "explanation": "Scoring errors as passes contaminates the number in the other direction. An error isn't a graded outcome at all."
+      },
+      {
+        "id": "B",
+        "text": "Run prompt B again overnight when the API is less busy, and keep whichever of its two runs scores higher.",
+        "explanation": "Keeping the better run is cherry-picking, and the harness would still score the next outage as a wrong answer."
+      },
+      {
+        "id": "C",
+        "text": "Log errors apart from graded results, rerun those cases, and compare only cases that produced output.",
+        "explanation": "Correct. Infrastructure failures aren't model failures. Kept in the score, they make whichever variant hit more outages look worse."
+      },
+      {
+        "id": "D",
+        "text": "Lower max_tokens so that every response finishes well before the request timeout is reached.",
+        "explanation": "That changes the configuration away from production and risks truncated answers, which would then be misread as wrong."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-4.2-010",
+    "skillId": "4.2",
+    "difficulty": 3,
+    "stem": "A team wants an LLM judge to score whether injury summaries are faithful to the club's medical report, and wants those scores to gate releases. Which THREE steps should come before the judge's scores are trusted? (Select THREE.)",
+    "selectCount": 3,
+    "options": [
+      {
+        "id": "A",
+        "text": "Have people label a few dozen summaries independently and measure the judge's agreement with them.",
+        "explanation": "Correct. Agreement with human labels is the evidence that the judge's gains and losses are real."
+      },
+      {
+        "id": "B",
+        "text": "Feed it known bad answers, such as an empty summary or one about another player, and confirm they fail.",
+        "explanation": "Correct. Known negatives catch a lenient judge before it waves real failures through."
+      },
+      {
+        "id": "C",
+        "text": "Give the judge a rubric of specific checks and have it reason before each verdict.",
+        "explanation": "Correct. A concrete rubric and reasoning before the verdict make grading repeatable and better on judgment calls."
+      },
+      {
+        "id": "D",
+        "text": "Tell the judge which summaries came from the current production prompt, so it has a baseline.",
+        "explanation": "Labelling the baseline invites the judge to defer to it. Keep the judge blind to where each output came from."
+      },
+      {
+        "id": "E",
+        "text": "Use the same model and prompt that wrote the summaries, so that the judge and writer share context.",
+        "explanation": "A model tends to favor output like its own. Grade with a different model from the one that produced the output."
+      },
+      {
+        "id": "F",
+        "text": "Ask the judge to report its confidence, and skip calibration whenever that confidence is above 90%.",
+        "explanation": "Self-reported confidence isn't calibration. Only comparison with human labels shows how often the judge is right."
+      }
+    ],
+    "correct": [
+      "A",
+      "B",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-011",
+    "skillId": "4.2",
+    "difficulty": 1,
+    "stem": "A judge gives each scouting report one overall score from 1 to 10. After a prompt change the average drops from 7.4 to 6.9, and nobody can say what got worse. Which grader change best helps the team find the cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Switch the overall score to a 1–100 scale so that smaller differences show up.",
+        "explanation": "A finer blended score is still blended. It shows that quality dropped, not which property dropped."
+      },
+      {
+        "id": "B",
+        "text": "Ask the judge for a paragraph explaining each score, and have someone read all of them.",
+        "explanation": "Free-text explanations are slow to read and can't be aggregated or tracked between runs."
+      },
+      {
+        "id": "C",
+        "text": "Average the scores from three different judge models into one combined number.",
+        "explanation": "A jury can reduce noise, but one number still can't say what regressed."
+      },
+      {
+        "id": "D",
+        "text": "Score accuracy, completeness and format as separate pass/fail checks.",
+        "explanation": "Correct. Atomic checks are easier to calibrate, more repeatable, and point straight at the property that regressed."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-012",
+    "skillId": "4.2",
+    "difficulty": 2,
+    "stem": "A team builds its few-shot examples by copying ten cases from its 150-case golden set, then scores the prompt on all 150 cases and reports 96%. On new production questions the prompt does noticeably worse. What is the most likely problem with the eval?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The golden set is too large, so the examples and cases no longer fit in the context window together.",
+        "explanation": "150 short cases and ten examples are far from any context limit, and a context problem wouldn't inflate the score."
+      },
+      {
+        "id": "B",
+        "text": "Ten examples are too many for one prompt, and Claude stopped following the written instructions.",
+        "explanation": "That would lower the eval score as well. It doesn't explain a high eval score next to weak production results."
+      },
+      {
+        "id": "C",
+        "text": "Ten scored cases have their answers in the prompt, which inflates the score.",
+        "explanation": "Correct. That is label leakage: the model can copy those answers instead of doing the task. Keep examples out of the scored set, and keep a held-out split."
+      },
+      {
+        "id": "D",
+        "text": "Golden sets always overstate quality, so the team should rely on production user feedback instead.",
+        "explanation": "A sound golden set predicts production well. Waiting for user complaints finds problems only after they reach people."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-4.2-013",
+    "skillId": "4.2",
+    "difficulty": 1,
+    "stem": "A team has one week to build an eval for a play-description generator. Option one is 40 cases graded by hand by two coaches. Option two is 600 cases graded automatically by code checks and a rubric-based judge that was checked against a small hand-labelled sample. Which option fits Anthropic's eval guidance best?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The 40 hand-graded cases, because grading by domain experts gives the highest-quality signal available.",
+        "explanation": "Human grading is high quality but slow and expensive, and 40 cases can't show small differences or cover edge cases."
+      },
+      {
+        "id": "B",
+        "text": "The 600 cases, because more cases with slightly noisier automated grading beat a few graded by hand.",
+        "explanation": "Correct. The guidance favors volume with automated grading over a small hand-graded set, as long as the automated grader has been checked first, as it was here."
+      },
+      {
+        "id": "C",
+        "text": "Neither, because a public benchmark is more objective than any set a team builds itself.",
+        "explanation": "A public benchmark doesn't measure this feature or its success criteria. Evals should mirror the real task."
+      },
+      {
+        "id": "D",
+        "text": "Both, averaged into one score, so the coaches' judgment and the automated volume count equally.",
+        "explanation": "Averaging two differently built measurements into one number makes it unclear what the score means."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  }
+]

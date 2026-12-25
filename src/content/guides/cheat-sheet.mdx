@@ -116,6 +116,9 @@ Model behavior changes between releases. Where a line says "current models", it 
 - **Isolate the layer first:** replay the exact request the app sent and diff it with a working one. Many "model bugs" are missing data, truncated tool results or a different system prompt.
 - **Read the trace:** `stop_reason`, token usage, tool calls and their results, in order.
 - **Evals:** run several trials per configuration before believing a small difference, and check an LLM judge against human labels.
+- **Grader choice:** code first (exact match, schema, end state), an LLM judge for what rules can't decide, humans to calibrate the judge. Prefer many auto-graded cases to a few hand-graded ones.
+- **Judge hygiene:** a specific rubric, a constrained verdict, thinking on, a different model from the writer, randomized A/B order, and no "baseline" labels.
+- **Golden sets:** cover both directions (should act and shouldn't), keep few-shot examples out of the scored set, never use the incumbent model's outputs as gold, and keep infrastructure errors out of the score. On imbalanced sets report precision and recall next to the majority-class baseline.
 - **Turn every incident into a regression test case.**
 
 ## 5. Model selection and optimization

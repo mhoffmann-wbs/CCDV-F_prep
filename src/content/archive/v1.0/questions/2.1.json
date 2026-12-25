@@ -1,40 +1,5 @@
 [
   {
-    "id": "q-2.1-001",
-    "skillId": "2.1",
-    "difficulty": 1,
-    "stem": "A head coach asks for \"better scouting summaries\" from a new Claude feature. The project lead must turn this into an acceptance criterion the team can test before launch. Which criterion best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "At least 95% of stat claims match source data on a 200-game eval set.",
-        "explanation": "Correct. This criterion is specific and measurable and has a deadline, so it can become an eval and a pass/fail gate."
-      },
-      {
-        "id": "B",
-        "text": "Summaries should be high quality, accurate and fast enough to keep the coaching staff satisfied.",
-        "explanation": "These words describe goals, but nothing here can be measured or tested as written."
-      },
-      {
-        "id": "C",
-        "text": "Summaries must use the most capable Claude model available.",
-        "explanation": "This names a design choice, not an outcome. It doesn't say what a good summary is."
-      },
-      {
-        "id": "D",
-        "text": "Coaches should report that they like the new summaries better than the old manual versions.",
-        "explanation": "Opinion is useful feedback, but without a metric and test set it isn't a testable acceptance criterion."
-      }
-    ],
-    "correct": [
-      "A"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
-    ]
-  },
-  {
     "id": "q-2.1-002",
     "skillId": "2.1",
     "difficulty": 1,

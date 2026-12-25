@@ -21,7 +21,7 @@ Pick'em night: the app predicts the winner of every game, with a confidence and 
 You'll do two things that the exam treats as one skill set:
 
 - **Debug** (skill 4.1). Classify each failure: wait and retry, or fix something. Then decide whether the problem is in your integration or in the model's output.
-- **Evaluate output** (skill 6.3). The picks come back as valid JSON every time, and that proves nothing about whether they're true. You'll grade them in layers: code graders for what rules can check, an LLM judge for what they can't, and a judge you trust only as far as its agreement with human labels.
+- **Evaluate output** (skill 4.2). The picks come back as valid JSON every time, and that proves nothing about whether they're true. You'll grade them in layers: code graders for what rules can check, an LLM judge for what they can't, and a judge you trust only as far as its agreement with human labels.
 
 ## Setup
 
@@ -139,9 +139,9 @@ Run `starter.py run --tier haiku`. Every pick goes through the code graders and 
 - **200 isn't success** (4.1, 6.3). Check `stop_reason` before you parse: `max_tokens` truncates, `refusal` declines. Errors can also arrive mid-stream after a 200.
 - **Find the layer** (4.1). Log the `request_id`, the full request, the tool calls and the `stop_reason`. If the model's input was wrong (stale data, an empty template variable, a missing `tool_result`), it's an integration bug, and no prompt change will fix it.
 - **Valid JSON is not a correct answer** (6.3). Structured outputs guarantee shape. Graders check facts, and limits the schema can't express go in code.
-- **Grade in layers** (6.3). Code graders first (cheap, exact), then an LLM judge with a one-question rubric and reasoning before the verdict, then humans to label a sample.
-- **Calibrate the judge** (6.3). Measure agreement and the false-pass rate against human labels before you trust it, and re-check it when you change the judge's model or prompt.
-- **Keep infrastructure failures out of quality scores** (4.1, 6.3). Report them separately.
+- **Grade in layers** (4.2). Code graders first (cheap, exact), then an LLM judge with a one-question rubric and reasoning before the verdict, then humans to label a sample.
+- **Calibrate the judge** (4.2). Measure agreement and the false-pass rate against human labels before you trust it, and re-check it when you change the judge's model or prompt.
+- **Keep infrastructure failures out of quality scores** (4.1, 4.2). Report them separately.
 
 Official docs:
 
