@@ -2,15 +2,15 @@
 
 A free self-study web app for the **Claude Certified Developer – Foundations (CCDV-F)** exam.
 
-- **Learn**: one lesson for each of the 25 blueprint skills, with exam traps and links to the official docs and Skilljar courses.
-- **Check**: 585 practice questions in the style of the real exam with explanations, a question bank, and a timed mock exam of 53 questions in 120 minutes with a score report.
+- **Learn**: one lesson for each of the 24 blueprint skills (lessons for the four skills new in v1.1 are being written), with exam traps and links to the official docs and Skilljar courses.
+- **Check**: 477 practice questions in the style of the real exam with explanations, a question bank, and a timed mock exam of 70 questions in 120 minutes with a score report.
 - **Build**: ten hands-on Python labs that together make one app, the Gridiron Assistant, built around an invented football league.
 
 Live site: https://mhoffmann-wbs.github.io/CCDV-F_prep/ (nothing to install).
 
 The web app runs entirely in your browser. It has no backend, never calls the Claude API and never asks for an API key. Your progress (answers, mastery and lab checklists) is stored in your browser's `localStorage`.
 
-> The content is based on the official [Exam Guide v1.0](https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542875%2FClaude+Certified+Developer+%E2%80%93+Foundations+Exam+Guide.pdf) and the [official prep path](https://anthropic-partners.skilljar.com/path/claude-certified-developer-foundations). All questions are original; none come from the live exam.
+> The content is based on the official [Exam Guide v1.1](https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946771/Claude_Certified_Developer_-_Foundations_Exam_Guide_Updated_Dec_7.pdf) (effective 7 December 2026) and the [official prep path](https://anthropic-partners.skilljar.com/path/claude-certified-developer-foundations). All questions are original except the guide's published samples; none come from the live exam. Lessons and questions written for v1.0 that the current exam no longer covers are kept under **Learn → Archive**.
 
 ---
 
@@ -29,14 +29,15 @@ Open the URL Vite prints (usually <http://localhost:5173>). That's it.
 
 ### Where to start
 
-- **Home** (`/`): the exam format and the blueprint: 8 domains, 25 skills and their weights. Start here to see what the exam covers.
+- **Home** (`/`): the exam format and the blueprint: 8 domains, 24 skills and their weights. Start here to see what the exam covers.
 - **Learn → Lessons**: read the lesson for a skill, then follow its links to the official docs.
 - **Quiz → Practice**: drill one skill, one domain, a weighted mixed set, or only your weak spots. Each answer is revealed with an explanation for every option.
 - **Quiz → Questions**: browse the whole bank, filtered by skill and by mastery.
-- **Quiz → Mock exam**: 53 items in 120 minutes, like the real exam. The report shows pass/fail, an *estimated* scaled score (pass mark 720) and percent correct per domain.
+- **Quiz → Mock exam**: 70 items in 120 minutes, like the real exam (which scores 60 of them; this mock scores all 70). The report shows pass/fail, an *estimated* scaled score (pass mark 720) and percent correct per domain.
 - **Labs**: step-by-step instructions and a checklist for each hands-on lab.
 - **Progress**: weighted readiness, your weakest skills, and export/import of your progress as a file.
 - **Learn → Cheat sheet / Exam day**: printable one-page summaries for the last days before the exam.
+- **Learn → Archive**: lessons and questions from former exam guide versions (v1.0). Read and try them; they never appear in practice, mock exams or readiness.
 
 > Progress lives in the browser you use. A different browser or a private window starts fresh, and clearing site data resets it. Use **Progress → Your data** to move it to another browser.
 

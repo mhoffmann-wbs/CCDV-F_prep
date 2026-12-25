@@ -12,11 +12,14 @@ interface Props {
   revealed?: boolean
   /** Select options with 1–6 or A–F. Only one ItemView on screen should enable this. */
   keyboard?: boolean
+  /** Skill line above the stem. Defaults to the current blueprint's skill; the archive passes its own. */
+  skillLabel?: string
 }
 
-export function ItemView({ question, selected, onChange, revealed = false, keyboard = false }: Props) {
+export function ItemView({ question, selected, onChange, revealed = false, keyboard = false, skillLabel }: Props) {
   const multi = question.selectCount > 1
-  const skill = getSkill(question.skillId)!
+  const skill = getSkill(question.skillId)
+  const label = skillLabel ?? `${question.skillId} ${skill?.title ?? ''}`.trim()
 
   function toggle(id: string) {
     if (revealed) return
@@ -36,7 +39,7 @@ export function ItemView({ question, selected, onChange, revealed = false, keybo
   return (
     <article className="space-y-4" data-question-id={question.id}>
       <p className="text-xs uppercase tracking-wide text-slate-500">
-        {skill.id} {skill.title}
+        {label}
         {question.official && (
           <span className="ml-2 rounded bg-brand px-1.5 py-0.5 normal-case text-chalk">
             Official sample

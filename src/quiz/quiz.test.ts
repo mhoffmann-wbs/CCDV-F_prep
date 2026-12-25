@@ -66,7 +66,7 @@ describe('buildMockExam', () => {
     const exam = buildMockExam(bank, seededRng(2))
     expect(exam.questions).toHaveLength(20)
     expect(exam.shortfall).toBe(EXAM_FORMAT.items - 20)
-    expect(exam.minutes).toBe(Math.round((120 * 20) / 53))
+    expect(exam.minutes).toBe(Math.round((EXAM_FORMAT.minutes * 20) / EXAM_FORMAT.items))
     expect(new Set(exam.questions.map((x) => x.id)).size).toBe(20)
   })
 })

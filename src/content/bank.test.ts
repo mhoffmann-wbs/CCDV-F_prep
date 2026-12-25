@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+import { ARCHIVES } from './archive'
 import { QUESTIONS, questionFiles } from './bank'
 import { analyzeQuestions } from './quality'
 import { QuestionSchema } from './schema'
@@ -27,18 +28,32 @@ describe('question bank', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('numbered ids match their skill', () => {
+  it('numbered ids name their skill, or the v1.0 skill they were first written for', () => {
+    // Ids are permanent (progress is keyed by them). Questions of v1.0 skill 7.3 Claude Hooks moved to
+    // 7.2 when v1.1 merged the two skills, and keep their q-7.3- ids.
+    const formerSkill: Record<string, string> = { '7.3': '7.2' }
     for (const q of QUESTIONS.filter((q) => !q.official)) {
-      expect(q.id.startsWith(`q-${q.skillId}-`), q.id).toBe(true)
+      const prefix = q.id.match(/^q-(\d\.\d)-/)![1]
+      expect(formerSkill[prefix] ?? prefix, q.id).toBe(q.skillId)
     }
+  })
+
+  it('archived questions never appear in the current bank, and ids stay unique across both', () => {
+    const ids = [...QUESTIONS, ...ARCHIVES.flatMap((a) => a.questions)].map((q) => q.id)
+    expect(new Set(ids).size).toBe(ids.length)
   })
 
   it('has no answer-key giveaways or duplicate items (npm run content:quality)', () => {
     expect(analyzeQuestions(QUESTIONS).problems).toEqual([])
   })
 
-  it('includes the three official Exam Guide samples', () => {
+  it('includes the three official samples of the current Exam Guide (v1.0 samples are archived)', () => {
     expect(QUESTIONS.filter((q) => q.official).map((q) => q.id).sort()).toEqual([
+      'official-4',
+      'official-5',
+      'official-6',
+    ])
+    expect(ARCHIVES.flatMap((a) => a.questions.filter((q) => q.official).map((q) => q.id)).sort()).toEqual([
       'official-1',
       'official-2',
       'official-3',

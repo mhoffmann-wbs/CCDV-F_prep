@@ -1,6 +1,6 @@
 import { useEffect, type ComponentProps } from 'react'
 import { Link, useParams } from 'react-router'
-import { COURSES, DOMAINS, LABS, SKILLS, domainOf, getSkill } from '../content/blueprint'
+import { COURSES, DOMAINS, LABS, SKILLS, domainOf, formatWeight, getSkill } from '../content/blueprint'
 import { LESSONS } from '../content/lessons'
 import { questionsForSkill } from '../content/bank'
 import { setLessonRead, useProgress } from '../progress/store'
@@ -17,7 +17,13 @@ function LessonIndex() {
       <h1 className="text-3xl font-bold">Learn</h1>
       <p className="text-slate-600">
         One lesson per blueprint skill: the key concepts, the exam traps to watch for, a worked example from the
-        labs' fictional football league, and links to the official material. {lessonsRead.length} of {LESSONS.size} marked as read.
+        labs' fictional football league, and links to the official material.{' '}
+        {SKILLS.filter((s) => lessonsRead.includes(s.id)).length} of {SKILLS.length} marked as read. Lessons for skills
+        that left the exam are in the{' '}
+        <Link to="/archive" className="text-brand-dark underline">
+          archive
+        </Link>
+        .
       </p>
       {DOMAINS.map((domain) => (
         <section key={domain.id} className="rounded-lg border border-slate-200 bg-white p-4">
@@ -37,7 +43,7 @@ function LessonIndex() {
                     {skill.id} {skill.title} (coming soon)
                   </span>
                 )}
-                <span className="ml-auto font-mono text-xs text-slate-500">{skill.weight}%</span>
+                <span className="ml-auto font-mono text-xs text-slate-500">≈{formatWeight(skill.weight)}</span>
               </li>
             ))}
           </ul>
@@ -63,7 +69,11 @@ function LessonView({ skillId }: { skillId: string }) {
   if (!skill || !lesson) {
     return (
       <p>
-        No lesson for this skill yet. <Link to="/learn" className="underline">Back to the film room</Link>
+        No lesson for this skill here. Skills that left the exam are in the{' '}
+        <Link to="/archive" className="underline">
+          archive
+        </Link>
+        . <Link to="/learn" className="underline">Back to the lessons</Link>
       </p>
     )
   }
@@ -84,7 +94,7 @@ function LessonView({ skillId }: { skillId: string }) {
           {skill.id} {skill.title}
         </h1>
         <p className="text-sm text-slate-600">
-          {skill.weight}% of the exam · checked against the docs on {meta.updated}
+          About {formatWeight(skill.weight)} of the exam · checked against the docs on {meta.updated}
         </p>
       </header>
 

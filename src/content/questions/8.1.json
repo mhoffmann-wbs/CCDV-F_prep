@@ -1,5 +1,41 @@
 [
   {
+    "id": "official-6",
+    "skillId": "8.1",
+    "difficulty": 1,
+    "official": true,
+    "stem": "An order-support agent has a tool, get_order_status, with a single required parameter, order_id (string). Traces show that the model frequently calls the tool with the customer's name instead of the order identifier, receives an error, and then tells the customer that the order cannot be found. The tool description reads \"Looks up an order.\" Which revision most reliably corrects the behavior?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a system prompt instruction telling the model to always use identifiers rather than names when it calls any tool, and to apologize to the customer whenever a lookup fails.",
+        "explanation": "A general system-prompt instruction is weaker than guidance attached to the tool itself, and apologizing for a failed lookup does not recover the order."
+      },
+      {
+        "id": "B",
+        "text": "Rewrite the description to state that order_id is the alphanumeric order identifier, not a name, with an example, and to ask for it when missing; return a structured error naming the expected format.",
+        "explanation": "Correct. The tool description and schema are what the model reads when deciding how to call a tool. Naming the identifier, its format and an example disambiguates the parameter, asking for a missing identifier closes the path that produced the error, and a structured error lets the model recover instead of reporting failure."
+      },
+      {
+        "id": "C",
+        "text": "Set tool_choice to force the tool to be called on every turn so that the model cannot skip the lookup or answer the customer from memory.",
+        "explanation": "Forcing the call does not change the argument the model supplies, so it still passes a name."
+      },
+      {
+        "id": "D",
+        "text": "Add a second tool, get_order_status_by_name, so that whichever value the model supplies, a name or an identifier, the lookup succeeds and returns the order.",
+        "explanation": "A lookup by name expands the tool surface, can return another customer's order when a name is ambiguous, and masks the missing-identifier case."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+    ]
+  },
+  {
     "id": "q-8.1-001",
     "skillId": "8.1",
     "difficulty": 1,

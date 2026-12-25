@@ -32,7 +32,7 @@ export default function ProgressPage() {
           value={lastMock ? String(lastMock.scaledEstimate) : '–'}
           hint={`pass at ${EXAM_FORMAT.passingScaled}`}
         />
-        <Stat label="Lessons read" value={`${progress.lessonsRead.length}/${SKILLS.length}`} />
+        <Stat label="Lessons read" value={`${SKILLS.filter((s) => progress.lessonsRead.includes(s.id)).length}/${SKILLS.length}`} />
         <Stat label="Labs started" value={`${labsStarted}/${Object.keys(LABS).length}`} />
       </section>
 

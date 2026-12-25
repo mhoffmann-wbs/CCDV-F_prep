@@ -117,20 +117,20 @@ describe('practice', () => {
 
   it('starts a least-mastered skill session with the questions not yet answered correctly', async () => {
     const user = userEvent.setup()
-    const pool = QUESTIONS.filter((q) => q.skillId === '7.3')
+    const pool = QUESTIONS.filter((q) => q.skillId === '7.4')
     const unmastered = pool.slice(0, 2).map((q) => q.id)
     for (const q of pool) if (!unmastered.includes(q.id)) recordAnswer(q.id, true)
     await renderAt('/practice')
     await user.click(screen.getByRole('button', { name: 'Least mastered' }))
-    await user.click(screen.getByRole('link', { name: /7\.3 Claude Hooks/ }))
+    await user.click(screen.getByRole('link', { name: /7\.4 API Key and Credential Handling/ }))
     expect(screen.getByText(new RegExp(`Question 1 of ${pool.length}`))).toBeInTheDocument()
     expect(screen.getByText(/: least mastered$/)).toBeInTheDocument()
     expect(unmastered).toContain(shownQuestion(pool).id)
   })
   it('ends with a review that lists the misses first', async () => {
     const user = userEvent.setup()
-    await renderAt('/practice?skill=7.3')
-    const pool = QUESTIONS.filter((q) => q.skillId === '7.3')
+    await renderAt('/practice?skill=7.4')
+    const pool = QUESTIONS.filter((q) => q.skillId === '7.4')
     let missed: string | undefined
     for (let i = 0; i < pool.length; i++) {
       const current = shownQuestion(pool)
@@ -156,9 +156,9 @@ describe('practice', () => {
 describe('question bank', () => {
   it('filters by topic and mastery and lets a question be answered on its own', async () => {
     const user = userEvent.setup()
-    const [missed, ...rest] = QUESTIONS.filter((q) => q.skillId === '7.3')
+    const [missed, ...rest] = QUESTIONS.filter((q) => q.skillId === '7.4')
     recordAnswer(missed.id, false)
-    await renderAt('/questions?skill=7.3')
+    await renderAt('/questions?skill=7.4')
     expect(screen.getAllByRole('link', { name: /Not tested/ })).toHaveLength(rest.length)
 
     await user.click(screen.getByRole('button', { name: 'Recent error (1)' }))
@@ -226,8 +226,8 @@ describe('mock exam', () => {
 describe('keyboard shortcuts', () => {
   it('answers and advances a practice question with letter keys and Enter', async () => {
     const user = userEvent.setup()
-    await renderAt('/practice?skill=7.3')
-    const total = QUESTIONS.filter((q) => q.skillId === '7.3').length
+    await renderAt('/practice?skill=7.4')
+    const total = QUESTIONS.filter((q) => q.skillId === '7.4').length
     const current = shownQuestion()
     for (const id of current.correct) await user.keyboard(id.toLowerCase())
     await user.keyboard('{Enter}')
@@ -272,7 +272,7 @@ describe('learn', () => {
     await renderAt('/learn/2.5')
     // The Learn route is code-split, so wait for it to load.
     expect(
-      await screen.findByRole('heading', { level: 1, name: /2.5 Claude Application Design/ }),
+      await screen.findByRole('heading', { level: 1, name: /2.5 Application Boundary and Surface Behavior/ }),
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Exam traps' })).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
@@ -287,7 +287,7 @@ describe('learn', () => {
     const user = userEvent.setup()
     await renderAt('/learn/2.5')
     const nav = screen.getByRole('navigation', { name: 'Lesson navigation' })
-    expect(within(nav).getByRole('link', { name: /Previous topic.*2\.4/ })).toHaveAttribute('href', '/learn/2.4')
+    expect(within(nav).getByRole('link', { name: /Previous topic.*2\.3/ })).toHaveAttribute('href', '/learn/2.3')
     await user.click(within(nav).getByRole('link', { name: /Next topic.*2\.6/ }))
     expect(await screen.findByRole('heading', { level: 1, name: /2\.6 / })).toBeInTheDocument()
   })
@@ -339,7 +339,7 @@ describe('home and shell', () => {
     await renderAt('/')
     expect(screen.getByRole('heading', { level: 1, name: 'Claude Developer Certification Made Simple' })).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: /^2\.5 / }))
-    expect(await screen.findByRole('heading', { level: 1, name: /2\.5 Claude Application Design/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /2\.5 Application Boundary and Surface Behavior/ })).toBeInTheDocument()
   })
 
   it('groups the main nav into dropdowns and shows a not-found page for unknown paths', async () => {
@@ -360,5 +360,24 @@ describe('progress', () => {
     expect(screen.getByText('Weighted readiness')).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Run the weak-spot drill' }))
     expect(await screen.findByText('Weak-spot drill')).toBeInTheDocument()
+  })
+})
+
+describe('archive', () => {
+  it('lists content of former guide versions and opens a retired skill with its lesson and questions', async () => {
+    const user = userEvent.setup()
+    await renderAt('/archive')
+    expect(screen.getByRole('heading', { level: 1, name: 'Archive' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: /2\.4 Software Engineering Foundations/ }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /2\.4 Software Engineering Foundations/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Key concepts' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /^Questions \(\d+\)$/ })).toBeInTheDocument()
+  })
+
+  it('keeps archived questions out of the question bank', async () => {
+    await renderAt('/questions/q-2.4-001')
+    expect(screen.getByText(/No such question/)).toBeInTheDocument()
   })
 })

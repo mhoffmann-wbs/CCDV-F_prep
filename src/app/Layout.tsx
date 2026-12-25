@@ -12,6 +12,7 @@ const NAV_GROUPS: { id: string; label: string; links: NavEntry[] }[] = [
       { to: '/learn', label: 'Lessons' },
       { to: '/guides/cheat-sheet', label: 'Cheat sheet' },
       { to: '/guides/exam-day', label: 'Exam day' },
+      { to: '/archive', label: 'Archive' },
     ],
   },
   {

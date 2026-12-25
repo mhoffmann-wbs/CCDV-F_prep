@@ -1,0 +1,38 @@
+[
+  {
+    "id": "official-4",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "official": true,
+    "stem": "A developer integrates a streaming Messages API call into a customer-support web application. Users report that long answers sometimes end mid-sentence with no error shown. The handler appends the text from each content_block_delta event to the page and treats the first content_block_stop event as the end of the response; it never reads the stop reason. Which change most directly fixes the defect?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Increase the maximum output tokens so that long answers are less likely to be cut off by the output limit before they finish.",
+        "explanation": "Raising the output limit makes truncation rarer but does not detect it: an answer that still hits the limit is shown as complete, and a multi-block response is still cut off after its first block."
+      },
+      {
+        "id": "B",
+        "text": "Treat message_stop as the terminal event and read the stop reason from message_delta, so that a response stopped at the output limit is flagged rather than shown as complete.",
+        "explanation": "Correct. content_block_stop closes a single content block, not the message, so a response with more than one block is cut off after the first. message_stop is the terminal event, and the stop reason in message_delta tells a finished answer apart from one stopped at the output limit."
+      },
+      {
+        "id": "C",
+        "text": "Switch to a non-streaming request so that the full response arrives in a single payload once generation has finished.",
+        "explanation": "Abandoning streaming hides the defect at the cost of the streaming experience, and a non-streaming response that hits the output limit is still truncated unless the stop reason is read."
+      },
+      {
+        "id": "D",
+        "text": "Retry the request with exponential backoff whenever a response arrives shorter than the length expected for the question.",
+        "explanation": "Retrying treats a deterministic stop condition as a transient failure. The same request reaches the same limit, and answer length is not a reliable signal of truncation."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  }
+]

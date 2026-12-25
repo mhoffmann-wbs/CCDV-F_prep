@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getSkill, SKILLS } from '../content/blueprint'
 import { QUESTIONS } from '../content/bank'
 import { masteryOf, skillReadiness, weakAreaQuestions, weightedReadiness } from './readiness'
 import type { Progress } from './store'
@@ -15,15 +16,15 @@ describe('readiness', () => {
     }
     const skills = skillReadiness(QUESTIONS, progress)
     expect(skills.find((s) => s.skillId === '2.5')!.readiness).toBe(1)
-    expect(weightedReadiness(skills).overall).toBeCloseTo(0.086, 3)
+    expect(weightedReadiness(skills).overall).toBeCloseTo(0.05, 3)
   })
 
   it('drills the weakest skills and skips questions already answered correctly', () => {
     const drill = weakAreaQuestions(QUESTIONS, empty)
     expect(drill).toHaveLength(15)
-    // With no progress, ties break toward the five heaviest skills.
-    const heaviest = new Set(['2.5', '2.4', '2.3', '5.2', '1.2'])
-    expect(drill.every((q) => heaviest.has(q.skillId))).toBe(true)
+    // With no progress, ties break toward the heaviest skills.
+    const fifthHeaviest = [...SKILLS].sort((a, b) => b.weight - a.weight)[4].weight
+    expect(drill.every((q) => getSkill(q.skillId)!.weight >= fifthHeaviest)).toBe(true)
   })
 })
 

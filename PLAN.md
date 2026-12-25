@@ -109,6 +109,7 @@ The learner runs everything locally with their own `ANTHROPIC_API_KEY`. Data com
 - Phase 4 is done: 303 items (60 multi-response; difficulty about 29/51/20%; keys balanced A–D; all 135 links verified with `content:links`).
 - Phase 5 is done (2026-10-26): all ten labs, in **Python** (uv), built in order of the exam weight they cover. Their offline tests run without a key; the live steps have not yet been run end to end against the API.
 - Phase 6 is done: Scoreboard dashboard, weak-area drill, dark mode and phone layout.
+- 2026-12-25: Exam Guide v1.1 (effective 2026-12-07) replaced v1.0. Migration phase 7a is done; the remaining work is in §8.
 - 2026-12-25: adopted the sibling apps' shared layout (grouped nav and footer in `src/app/`, shared theme tokens, HomePage and Progress page, plain UI wording, sibling module names). The app is now branded CCDV-F Prep; the Scoreboard is the Progress page.
 
 ### Phase 0: Scaffold
@@ -174,3 +175,40 @@ Facts in current docs that differ from older material. Use them for correct answ
   - CLAUDE.md is loaded through `settingSources` and injected into the conversation, not the system prompt.
 - **MCP:** the 2026-07-28 spec is stateless. There's no `initialize` handshake; a mandatory `server/discover` replaces it. Sampling and logging are deprecated. The exam guide may predate this, so avoid stems that depend on handshake details.
 - **API keys:** they can have an expiration. Personal and service-account keys are preferred; workspace keys are legacy.
+
+## 8. Exam Guide v1.1 migration (from 2026-12-25)
+
+Exam Guide v1.1 took effect on 2026-12-07 ([PDF](https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946771/Claude_Certified_Developer_-_Foundations_Exam_Guide_Updated_Dec_7.pdf); §15 says "Revised objectives, descriptions, and sample items"). §1–§2 above describe v1.0.
+
+**What changed:**
+- 70 items in 120 minutes: 60 scored plus 10 unscored items that are not identified. Pass mark, scale, fee, validity and retakes are unchanged.
+- New domain weights: 17 / 20 / 8 / 10 / 12 / 15 / 8 / 10. The guide gives **no per-skill weights**, so each skill gets an even share of its domain.
+- 24 skills instead of 25 (ids in `blueprint.ts`):
+  - **Retired:** 2.1 Understanding Requirements, 2.2 Systems Life Cycle, 2.4 Software Engineering Foundations and 5.2 Technical Fundamentals.
+  - **Merged:** 7.3 Claude Hooks into 7.2 Deterministic Guardrails and Least Privilege.
+  - **New:** 2.7 Integration Resilience, 3.2 Claude Code Customization and Extension, 4.2 Evaluation Design and 6.4 Grounding and Source Citation.
+  - **Kept:** the other 19 skills keep their ids but are renamed and refocused, mostly toward diagnosis (reading traces, error output and usage data).
+- The guide no longer names third-party agent frameworks, fast mode, extended thinking (only adaptive thinking and effort), websockets, auto mode, or calling Claude through third-party vendors.
+- All three official samples were replaced (now `official-4` to `official-6`).
+
+**Rules:**
+- **Ids are permanent.** Kept skills keep their v1.0 id, new skills take the next free number, and retired ids are never reused (`retiredSkills` in the archived blueprint). Questions keep their ids when they move to another skill, so saved progress survives.
+- **Nothing is deleted.** Content that leaves the exam moves to `src/content/archive/v1.0/`: a frozen copy of the v1.0 blueprint, plus `questions/` and `lessons/` keyed by v1.0 skill ids. The Archive page (`/archive`) shows it. Nothing else reads it, so it stays out of practice, mock exams, readiness and the question bank.
+- When a kept lesson is rewritten for v1.1 in a way that drops material, copy the v1.0 version to `archive/v1.0/lessons/` first. When a question no longer fits any v1.1 skill, move it to `archive/v1.0/questions/<its v1.0 skill>.json`, not to the bin.
+
+**Phase 7a (done 2026-12-25):** blueprint v1.1, the 70-item mock, the archive (module, page, nav, tests), the retired skills' lessons and questions archived, 7.3's questions merged into 7.2, the new official samples, the exam-day guide, README and CLAUDE.md.
+
+**Phase 7b: content for the four new skills.** Write a lesson each (remove the id from `NOT_YET_WRITTEN` in `lessons.test.ts`) and at least the target number of questions each (2.7: 15, 3.2: 12, 4.2: 15, 6.4: 11). Check API facts with the `claude-api` skill first. Before writing new items, look in the bank and the archive for items to move: retry and overload questions from 4.1, 2.3 and archived 5.2 go to 2.7; Skills, plugins and slash commands from 3.1 and 8.3 go to 3.2; citations from 2.3 and 6.3 go to 6.4.
+
+**Phase 7c: review the kept skills against the v1.1 descriptions.**
+- Rewrite the lessons, archiving the v1.0 text first.
+- Retag or archive questions on topics v1.1 dropped:
+  - frameworks: about 1 item
+  - fast mode: about 3
+  - extended thinking: about 3
+  - websockets: about 1
+  - third-party platforms: about 6, but keep those on "first-party API vs. cloud-platform deployments", which §6 still names
+- Re-home the archived 2.1, 2.2, 2.4 and 5.2 items that still fit a v1.1 skill, such as SDLC/CI items into 2.6 and architecture-requirements items into 1.1.
+- Update the cheat sheet (archive its v1.0 copy as a guide snapshot).
+- Re-map the labs, and add a golden set to L9 if it lacks one.
+- Rerun `content:links`.

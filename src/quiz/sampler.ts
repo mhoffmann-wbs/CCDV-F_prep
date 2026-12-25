@@ -12,7 +12,7 @@ export interface MockExam {
 /**
  * Builds a mock exam weighted by the blueprint. Each skill contributes its allocated share;
  * if a skill's pool is too small, the gap is filled at random from the remaining bank.
- * Time is scaled to keep the real exam's pace (120 min / 53 items) when the bank is short.
+ * Time is scaled to keep the real exam's pace (120 min / 70 items) when the bank is short.
  */
 export function buildMockExam(bank: readonly Question[], rng: Rng = Math.random): MockExam {
   const allocation = allocateItems(EXAM_FORMAT.items)

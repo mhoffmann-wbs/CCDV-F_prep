@@ -1,5 +1,13 @@
 import { Link } from 'react-router'
-import { DOMAINS, EXAM_FORMAT, EXAM_GUIDE, SKILLJAR_PATH_URL, allocateItems, domainWeight } from '../content/blueprint'
+import {
+  DOMAINS,
+  EXAM_FORMAT,
+  EXAM_GUIDE,
+  SKILLJAR_PATH_URL,
+  allocateItems,
+  domainWeight,
+  formatWeight,
+} from '../content/blueprint'
 
 const PILLARS = [
   { to: '/learn', title: 'Learn', text: 'One lesson per blueprint skill, with exam traps and links to the official docs and Skilljar courses.' },
@@ -15,7 +23,7 @@ export default function HomePage() {
         <h1 className="text-3xl font-bold">Claude Developer Certification Made Simple</h1>
         <p className="text-lg text-slate-700">
           Learn, check and build everything on the Claude Certified Developer – Foundations (CCDV-F) blueprint:{' '}
-          {EXAM_FORMAT.items} questions in {EXAM_FORMAT.minutes} minutes, a scaled {EXAM_FORMAT.passingScaled} on{' '}
+          {EXAM_FORMAT.items} questions ({EXAM_FORMAT.scoredItems} of them scored) in {EXAM_FORMAT.minutes} minutes, a scaled {EXAM_FORMAT.passingScaled} on{' '}
           {EXAM_FORMAT.scaledMin}–{EXAM_FORMAT.scaledMax} to pass.
         </p>
       </section>
@@ -41,7 +49,8 @@ export default function HomePage() {
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">The blueprint</h2>
         <p className="text-sm text-slate-600">
-          Weights and question counts follow the mock exam's split of {EXAM_FORMAT.items} items.{' '}
+          Domain weights are the official ones. The guide gives no per-skill weights, so each skill shows an even
+          share of its domain. Question counts follow the mock exam's split of {EXAM_FORMAT.items} items.{' '}
           <a href={EXAM_GUIDE.url} target="_blank" rel="noreferrer" className="underline">
             Exam Guide v{EXAM_GUIDE.version}
           </a>
@@ -49,6 +58,10 @@ export default function HomePage() {
           <a href={SKILLJAR_PATH_URL} target="_blank" rel="noreferrer" className="underline">
             Official prep path
           </a>
+          {' · '}
+          <Link to="/archive" className="underline">
+            Former exam versions
+          </Link>
         </p>
         {DOMAINS.map((d) => {
           const count = d.skills.reduce((n, s) => n + (alloc.get(s.id) ?? 0), 0)
@@ -59,7 +72,7 @@ export default function HomePage() {
                   {d.id}. {d.title}
                 </span>
                 <span className="shrink-0 font-normal text-slate-500">
-                  {domainWeight(d).toFixed(1)}% · {count} {count === 1 ? 'question' : 'questions'}
+                  {formatWeight(domainWeight(d))} · {count} {count === 1 ? 'question' : 'questions'}
                 </span>
               </summary>
               <ul className="mt-2 space-y-1 text-sm">
@@ -68,7 +81,7 @@ export default function HomePage() {
                     <Link to={`/learn/${s.id}`} className="text-brand-dark hover:underline">
                       {s.id} {s.title}
                     </Link>
-                    <span className="shrink-0 font-mono text-slate-500">{s.weight}%</span>
+                    <span className="shrink-0 font-mono text-slate-500">≈{formatWeight(s.weight)}</span>
                   </li>
                 ))}
               </ul>

@@ -1,16 +1,19 @@
 // Single source of truth for the CCDV-F exam blueprint.
-// Source: Claude Certified Developer – Foundations Exam Guide v1.0 (effective July 2026), §5 and §6.
-// If the guide is revised, update this file first; content tests will flag what else must change.
+// Source: Claude Certified Developer – Foundations Exam Guide v1.1 (effective 7 December 2026), §4 and §5.
+// If the guide is revised, freeze the old blueprint under archive/<version>/ (as archive/v1.0/ does),
+// then update this file; content tests will flag what else must change.
 
 export const EXAM_GUIDE = {
-  version: '1.0',
-  effective: '2026-07',
+  version: '1.1',
+  effective: '2026-12-07',
   code: 'CCDV-F',
-  url: 'https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542875%2FClaude+Certified+Developer+%E2%80%93+Foundations+Exam+Guide.pdf',
+  url: 'https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946771/Claude_Certified_Developer_-_Foundations_Exam_Guide_Updated_Dec_7.pdf',
 } as const
 
 export const EXAM_FORMAT = {
-  items: 53,
+  /** Items on the real exam, of which `scoredItems` count and the rest are unidentified pilot items. */
+  items: 70,
+  scoredItems: 60,
   minutes: 120,
   scaledMin: 100,
   scaledMax: 1000,
@@ -66,10 +69,17 @@ export const LABS: Record<LabId, string> = {
 }
 
 export interface Skill {
-  /** e.g. "2.3" — domain number, then skill number within the domain. */
+  /**
+   * e.g. "2.3": domain number, then skill number. Ids are permanent: skills kept from v1.0 keep their
+   * v1.0 id and new skills get the next free number, so ids can have gaps (v1.0's retired skills
+   * keep theirs in archive/v1.0/). Question ids and saved progress depend on this.
+   */
   id: string
   title: string
-  /** Share of the whole exam, in percent (Exam Guide §6). */
+  /**
+   * Share of the whole exam, in percent. The v1.1 guide publishes domain weights only, so each skill
+   * gets an even share of its domain's weight. Show it with `formatWeight`.
+   */
   weight: number
   /** Skill description, summarized from the Exam Guide. */
   summary: string
@@ -80,38 +90,40 @@ export interface Skill {
 export interface Domain {
   id: number
   title: string
+  /** Official domain weight in percent (Exam Guide §5). */
+  weight: number
   skills: Skill[]
 }
 
-export const DOMAINS: Domain[] = [
+type SkillSpec = Omit<Skill, 'weight'>
+
+const DOMAIN_SPECS: (Omit<Domain, 'skills'> & { skills: SkillSpec[] })[] = [
   {
     id: 1,
     title: 'Agents and Workflows',
+    weight: 17,
     skills: [
       {
         id: '1.1',
-        title: 'Agent Architecture',
-        weight: 4.5,
+        title: 'Architecture and Runtime Selection',
         summary:
-          'Principles, patterns and tradeoffs of agent vs. workflow architecture: decision criteria for workflow vs. agent, manager/supervisor hierarchies, and the role of subagents.',
+          'Choosing a workflow or an agentic architecture from business requirements, error tolerance and audit constraints; orchestrator and subagent decomposition; and a self-hosted harness vs. a managed, sandboxed agent runtime.',
         courses: ['C2'],
         labs: ['L6'],
       },
       {
         id: '1.2',
-        title: 'Agent Construction with Claude',
-        weight: 5.3,
+        title: 'Agent SDK Construction and Hooks',
         summary:
-          'Claude Agent SDK, custom agent loops and harnesses, managed deployment models (self-hosted vs. Anthropic-hosted), and hooks for deterministic actions.',
+          "Building and correcting Claude Agent SDK agent definitions, custom agent loops and harnesses, and hook configurations, so required actions run deterministically rather than at the model's discretion.",
         courses: ['C2'],
         labs: ['L6'],
       },
       {
         id: '1.3',
-        title: 'Agent Patterns and Frameworks',
-        weight: 4.9,
+        title: 'Agent Pattern Diagnosis',
         summary:
-          'Tool-use loops, sub-agents, memory, context-window management, and agentic frameworks (e.g. Strands, LangGraph, PydanticAI) for multi-step tasks.',
+          'Reading a trace or description of a misbehaving agent to find the missing or misapplied pattern (tool-use loop termination, subagent isolation, memory, context-window management) and choosing the pattern that corrects it.',
         courses: ['C2'],
         labs: ['L4', 'L6'],
       },
@@ -120,73 +132,60 @@ export const DOMAINS: Domain[] = [
   {
     id: 2,
     title: 'Applications and Integration',
+    weight: 20,
     skills: [
       {
-        id: '2.1',
-        title: 'Understanding Requirements',
-        weight: 3.4,
-        summary:
-          'Functional and infrastructure requirements derived from business requirements and solution architecture.',
-        courses: ['C3', 'C5'],
-        labs: ['L10'],
-      },
-      {
-        id: '2.2',
-        title: 'Systems Life Cycle',
-        weight: 2.8,
-        summary:
-          'Life cycle concepts and frameworks to develop, implement, operate and maintain IT systems.',
-        courses: ['C5'],
-        labs: ['L10'],
-      },
-      {
         id: '2.3',
-        title: 'Claude API Mechanics',
-        weight: 6.8,
+        title: 'Messages API Mechanics',
         summary:
-          'Messages, tools, streaming, vision, thinking, caching, invoking Claude via third-party vendors, Messages API data access patterns, Batch API, and realtime vs. batch tradeoffs.',
+          'Message structure, tool use, streaming, vision, thinking, prompt caching, structured output and stop reasons in application code and API requests, and choosing between realtime and batch processing.',
         courses: ['C1', 'C2'],
         labs: ['L1', 'L2', 'L3'],
       },
       {
-        id: '2.4',
-        title: 'Software Engineering Foundations',
-        weight: 7.4,
-        summary:
-          'REST APIs, JSON, asynchronous programming, version control, SDLC integration, code review, and small- and large-scale refactoring.',
-        courses: ['C1', 'C3'],
-        labs: ['L1', 'L4', 'L5', 'L7'],
-      },
-      {
         id: '2.5',
-        title: 'Claude Application Design',
-        weight: 8.6,
+        title: 'Application Boundary and Surface Behavior',
         summary:
-          'How Claude interprets instructions across interfaces (Claude Code, Desktop, claude.ai, API, SDKs), content boundaries, schema design, session hygiene, and plugin management.',
+          'How Claude interprets instructions on different surfaces, what content crosses the application boundary, and whether its schema and session decisions meet the stated requirements.',
         courses: ['C2', 'C3'],
         labs: ['L1', 'L7'],
       },
       {
         id: '2.6',
-        title: 'Configuration Management',
-        weight: 4.1,
+        title: 'Configuration and SDLC Integration',
         summary:
-          'CLAUDE.md files, settings.json, model version pinning, prompt versioning, and plugin dependencies.',
+          'Working out the correct configuration from CLAUDE.md files, settings.json, model version pinning, prompt versioning, plugin dependencies and CI integration, and how a configuration change affects each environment.',
         courses: ['C3', 'C5'],
         labs: ['L7', 'L10'],
+      },
+      {
+        id: '2.7',
+        title: 'Integration Resilience',
+        summary:
+          "Finding the defect in failing or degraded integration code from its error output: mishandled streaming and terminal events, retry and fallback logic that ignores Anthropic's error classes (rate limit, overloaded, invalid request, timeout), and faulty multi-format ingestion through the Files API.",
+        courses: ['C2', 'C4'],
+        labs: ['L1', 'L3', 'L9'],
       },
     ],
   },
   {
     id: 3,
     title: 'Claude Code',
+    weight: 8,
     skills: [
       {
         id: '3.1',
         title: 'Claude Code Operation',
-        weight: 3.1,
         summary:
-          'Core components (Rules, Skills, Commands, Agents, Agent Memory), session management, built-in and custom slash commands, headless/streaming/auto mode, the CLAUDE.md hierarchy, repo initialization, and settings.json.',
+          'Operating Claude Code across the CLI, desktop, IDE, web and mobile surfaces: session management, the CLAUDE.md hierarchy and precedence, settings.json, permission modes, headless and streaming modes, and built-in commands.',
+        courses: ['C3'],
+        labs: ['L7'],
+      },
+      {
+        id: '3.2',
+        title: 'Claude Code Customization and Extension',
+        summary:
+          'Choosing the extension that fits a repeatable team workflow (a Skill, plugin, Rules file, hook, subagent or slash command), then authoring and packaging it for distribution.',
         courses: ['C3'],
         labs: ['L7'],
       },
@@ -195,13 +194,21 @@ export const DOMAINS: Domain[] = [
   {
     id: 4,
     title: 'Eval, Testing, and Debugging',
+    weight: 10,
     skills: [
       {
         id: '4.1',
-        title: 'Debugging and Error Handling',
-        weight: 2.6,
+        title: 'Failure-Mode Diagnosis',
         summary:
-          'Error type identification, recovery strategy selection, trace analysis to find failure modes, and isolating problems between the integration layer and model output.',
+          'Naming the failure mode in a trace excerpt or reproduction (hallucination, refusal, under-acting, context loss, format drift, inconsistent output), placing it in the integration layer or the model output, and choosing a recovery that fixes the cause rather than the symptom.',
+        courses: ['C4'],
+        labs: ['L9'],
+      },
+      {
+        id: '4.2',
+        title: 'Evaluation Design',
+        summary:
+          'Building an evaluation that measures a stated quality goal: LLM-as-judge harnesses calibrated against human-labeled data, golden sets, regression tests and behavioral checks, with defensible metrics.',
         courses: ['C4'],
         labs: ['L9'],
       },
@@ -210,40 +217,29 @@ export const DOMAINS: Domain[] = [
   {
     id: 5,
     title: 'Model Selection and Optimization',
+    weight: 12,
     skills: [
       {
         id: '5.1',
-        title: 'LLM Fundamentals',
-        weight: 5.2,
+        title: 'Generation Mechanics and Model Options',
         summary:
-          'Tokens, context windows, sampling, non-determinism, next-token generation; fast mode, extended and adaptive thinking, effort levels; zero-, single- and multi-shot prompting.',
+          'Tokens, context windows, sampling and non-determinism, and model options such as adaptive thinking and effort levels, used to predict, explain and control an observed behavior.',
         courses: ['C1'],
         labs: ['L1'],
       },
       {
-        id: '5.2',
-        title: 'Technical Fundamentals',
-        weight: 6.1,
-        summary:
-          'Foundational engineering for AI apps, such as integrating with SDKs that wrap REST APIs, and websockets.',
-        courses: ['C1'],
-        labs: ['L1', 'L5'],
-      },
-      {
         id: '5.3',
-        title: 'Model Selection and Tradeoffs',
-        weight: 2.7,
+        title: 'Model Tier Selection and Release Planning',
         summary:
-          'Opus vs. Sonnet vs. Haiku use cases, adaptive thinking support, quality/latency/cost tradeoffs, and breaking behavior changes across model releases.',
+          'Weighing model tiers on quality, latency and cost against the task and its binding constraints, justifying the choice, and planning for behavior changes across model releases with regression evaluations.',
         courses: ['C1', 'C5'],
         labs: ['L2'],
       },
       {
         id: '5.4',
-        title: 'Cost and Token Management',
-        weight: 2.8,
+        title: 'Cost Diagnosis and Optimization',
         summary:
-          'Token budgeting, usage tracking, cost modeling, and caching techniques (prompt caching, cache check-pointing).',
+          'Finding the dominant cost driver in usage or cost data, choosing the optimization that addresses it (prompt caching with single, layered or rolling breakpoints, batch processing, token budgets), and quantifying its impact.',
         courses: ['C4'],
         labs: ['L2'],
       },
@@ -252,72 +248,68 @@ export const DOMAINS: Domain[] = [
   {
     id: 6,
     title: 'Prompt and Context Engineering',
+    weight: 15,
     skills: [
       {
         id: '6.1',
-        title: 'Context Engineering',
-        weight: 3.8,
+        title: 'Context Management for Long-Running Sessions',
         summary:
-          'Context window management, preventing context drift and bloat (tool output pruning, compaction), and context isolation via subagents or multi-step workflows.',
+          'Diagnosing context bloat or drift in a long-running session or agent and choosing the technique that restores intended behavior: compaction, tool-output pruning, subagent isolation, or criteria for starting a fresh session.',
         courses: ['C2'],
         labs: ['L4', 'L6'],
       },
       {
         id: '6.2',
-        title: 'Prompt Engineering',
-        weight: 4.6,
+        title: 'Prompt Revision',
         summary:
-          'Instruction clarity, few-shot examples, system vs. user placement, output constraints, instruction placement across components, iterative refinement, and input sanitization.',
+          'Revising a prompt to close a gap that regression evaluations exposed, and keep it closed: instruction clarity, system vs. user placement, zero-, single- or multi-shot examples, output constraints and input sanitization.',
         courses: ['C2'],
         labs: ['L1'],
       },
       {
         id: '6.3',
-        title: 'Output Handling',
-        weight: 2.6,
+        title: 'Structured Output and Defensive Parsing',
         summary:
-          'Structured output patterns, response validation, defensive parsing, and skepticism toward confident output.',
+          'Structured outputs with strict schema validation, response validation, and defensive parsing of free-text fallbacks, so downstream code is protected from malformed or unexpected model output.',
         courses: ['C2'],
         labs: ['L1', 'L9'],
+      },
+      {
+        id: '6.4',
+        title: 'Grounding and Source Citation',
+        summary:
+          "Requests that ground answers in the supplied documents, cite their source and return 'not found' when the documents lack the answer, and deciding from corpus size, cost and freshness whether to send the full document set or retrieve only the relevant passages.",
+        courses: ['C2'],
+        labs: ['L3'],
       },
     ],
   },
   {
     id: 7,
     title: 'Security and Safety',
+    weight: 8,
     skills: [
       {
         id: '7.1',
-        title: 'AI Application Security',
-        weight: 3.2,
+        title: 'Prompt Injection and Jailbreak Defense',
         summary:
-          'Prompt injection and jailbreak defense, untrusted input handling, data leakage prevention, PII handling, and authN/authZ, confidentiality and integrity.',
+          "Assessing the prompt-injection and jailbreak exposure of an agent that processes untrusted content, and choosing layered mitigations that prevent data leakage and unintended actions without breaking the agent's function.",
         courses: ['C4'],
         labs: ['L8'],
       },
       {
         id: '7.2',
-        title: 'Guardrails and Safe Deployment',
-        weight: 2.3,
+        title: 'Deterministic Guardrails and Least Privilege',
         summary:
-          'Content policy, guardrail layering, and secure-by-design principles (privacy, IAM, least privilege).',
-        courses: ['C4'],
-        labs: ['L8'],
-      },
-      {
-        id: '7.3',
-        title: 'Claude Hooks',
-        weight: 1.0,
-        summary: 'Using hooks as guardrails and safety controls to prevent destructive actions.',
-        courses: ['C3'],
-        labs: ['L6', 'L7'],
+          'Guardrail layering, least privilege, and hooks as deterministic enforcement, so destructive actions cannot run even under adversarial instruction. (Absorbs v1.0 skill 7.3 Claude Hooks.)',
+        courses: ['C3', 'C4'],
+        labs: ['L6', 'L7', 'L8'],
       },
       {
         id: '7.4',
-        title: 'Identity, Secrets, and Key Management',
-        weight: 1.6,
+        title: 'API Key and Credential Handling',
         summary:
-          'Managing secrets, credentials and API keys across dev and prod; identity validation, access approval and level verification, and authorized access monitoring.',
+          'Handling Anthropic API keys and credentials in development and production: server-side proxying rather than client embedding, workspace-scoped vs. admin keys, environment separation, rotation and access monitoring.',
         courses: ['C3', 'C4'],
         labs: ['L8', 'L10'],
       },
@@ -325,38 +317,41 @@ export const DOMAINS: Domain[] = [
   },
   {
     id: 8,
-    title: 'Tools and MCPs',
+    title: 'Tools and MCP',
+    weight: 10,
     skills: [
       {
         id: '8.1',
-        title: 'Tool Implementation',
-        weight: 4.4,
+        title: 'Tool Design and Response Shaping',
         summary:
-          'Tool use and function calling, tool descriptions, error handling, agentic harness dispatch, client- vs. server-side tools, approval patterns, and tool set construction.',
+          'Implementing a tool for an integration need: function schema, a description that drives correct calls, response shaping so the model gets a minimal, actionable result, error handling, the execution side, an approval pattern, and a tool set assembled for performance.',
         courses: ['C2'],
         labs: ['L4'],
       },
       {
         id: '8.2',
-        title: 'MCP Server Development',
-        weight: 2.1,
+        title: 'MCP Server Development and Integration',
         summary:
-          'Authoring and deploying MCP servers, integrating them with Claude apps, MCP resources/tools/prompts, and communication patterns (stdio, sockets, client vs. server).',
+          'Building, deploying and integrating an MCP server into Claude applications and workflows: its resources, tools and prompts, the transport (stdio or HTTP), and authentication.',
         courses: ['C3'],
         labs: ['L5'],
       },
       {
         id: '8.3',
-        title: 'Agentic Customization',
-        weight: 4.1,
+        title: 'Capability Mechanism Selection',
         summary:
-          'Tradeoffs among built-in tools, custom tools, Skills and MCPs, and choosing the right approach for a use case.',
+          'Choosing among built-in tools, custom tools, Skills and MCP servers for a use case, based on where the capability must live, who maintains it, and how Claude discovers and invokes it.',
         courses: ['C3'],
         labs: ['L5', 'L7'],
       },
     ],
   },
 ]
+
+export const DOMAINS: Domain[] = DOMAIN_SPECS.map((d) => ({
+  ...d,
+  skills: d.skills.map((s) => ({ ...s, weight: d.weight / d.skills.length })),
+}))
 
 export const SKILLS: Skill[] = DOMAINS.flatMap((d) => d.skills)
 
@@ -371,10 +366,15 @@ export function domainOf(skillId: string): Domain | undefined {
 }
 
 export function domainWeight(domain: Domain): number {
-  return round1(domain.skills.reduce((sum, s) => sum + s.weight, 0))
+  return domain.weight
 }
 
-/** Target size of each skill's question pool: ~3× weight, minimum 6 (see PLAN.md §2). */
+/** A weight for display: one decimal, trailing ".0" dropped (17%, 5.7%). */
+export function formatWeight(weight: number): string {
+  return `${round1(weight)}%`
+}
+
+/** Target size of each skill's question pool: ~3× weight, minimum 6 (see PLAN.md §2 and §8). */
 export function questionTarget(skill: Skill): number {
   return Math.max(6, Math.round(skill.weight * 3))
 }

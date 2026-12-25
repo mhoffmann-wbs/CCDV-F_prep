@@ -58,8 +58,9 @@ function MockIntro({ onStart }: { onStart: () => void }) {
     <div className="max-w-2xl space-y-4">
       <h1 className="text-3xl font-bold">Mock exam</h1>
       <p>
-        The real CCDV-F has {EXAM_FORMAT.items} items in {EXAM_FORMAT.minutes} minutes. Items are drawn by
-        blueprint weight. There is no feedback until you submit, and you can flag items and review them before
+        The real CCDV-F has {EXAM_FORMAT.items} items in {EXAM_FORMAT.minutes} minutes. Only{' '}
+        {EXAM_FORMAT.scoredItems} of them count, but the unscored ones aren't marked, so this mock has{' '}
+        {EXAM_FORMAT.items} items and scores them all. Items are drawn by blueprint weight. There is no feedback until you submit, and you can flag items and review them before
         submitting.
       </p>
       <p className="text-sm text-slate-600">

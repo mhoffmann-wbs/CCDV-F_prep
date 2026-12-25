@@ -13,6 +13,7 @@ const MockExamPage = lazy(() => import('../pages/MockExamPage'))
 const LabsPage = lazy(() => import('../pages/LabsPage'))
 const GuidePage = lazy(() => import('../pages/GuidePage'))
 const ProgressPage = lazy(() => import('../pages/ProgressPage'))
+const ArchivePage = lazy(() => import('../pages/ArchivePage'))
 
 export const routes: RouteObject[] = [
   {
@@ -29,6 +30,8 @@ export const routes: RouteObject[] = [
       { path: 'labs/:labId', element: <LabsPage /> },
       { path: 'guides/:slug', element: <GuidePage /> },
       { path: 'progress', element: <ProgressPage /> },
+      { path: 'archive', element: <ArchivePage /> },
+      { path: 'archive/:version/:skillId', element: <ArchivePage /> },
       { path: '*', element: <h1 className="text-2xl font-semibold">Page not found</h1> },
     ],
   },

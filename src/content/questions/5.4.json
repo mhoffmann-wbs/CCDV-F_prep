@@ -1,5 +1,41 @@
 [
   {
+    "id": "official-5",
+    "skillId": "5.4",
+    "difficulty": 2,
+    "official": true,
+    "stem": "A document-review service sends every request with the same system prompt and tool definitions (several thousand tokens), followed by a per-customer policy document that changes a few times a day, followed by the user's question. The team enabled prompt caching by placing a single cache breakpoint after the user's question. Usage data shows almost no cache reads, and input tokens remain the dominant cost. Which change produces the largest cost reduction without changing the model's behavior?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Extend the cache lifetime on the existing breakpoint so that cached entries survive longer between one request and the next from the same customer.",
+        "explanation": "A longer cache lifetime cannot help entries that are never matched: with the breakpoint after the question, every prefix is unique."
+      },
+      {
+        "id": "B",
+        "text": "Place one breakpoint after the system prompt and tool definitions and a second after the policy document, so each prefix is reused on its own schedule.",
+        "explanation": "Correct. Prompt caching matches on an exact prefix up to a breakpoint. Layering breakpoints by how often content changes lets the static prefix be reused across every customer and the policy prefix across each customer's questions, with no change to what the model sees."
+      },
+      {
+        "id": "C",
+        "text": "Switch the review step to a smaller model tier so that the same input tokens are billed at a lower per-token rate.",
+        "explanation": "A smaller tier lowers the rate but changes behavior and quality, which the requirement rules out, and it leaves the caching defect in place."
+      },
+      {
+        "id": "D",
+        "text": "Shorten the system prompt and tool descriptions so that fewer input tokens are sent on each request, cached or not.",
+        "explanation": "Trimming the prompt yields a small saving compared with reusing a cached prefix, and it risks changing the model's behavior."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+    ]
+  },
+  {
     "id": "q-5.4-001",
     "skillId": "5.4",
     "difficulty": 1,
