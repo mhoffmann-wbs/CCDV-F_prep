@@ -841,5 +841,118 @@
       "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
       "https://www.anthropic.com/research/building-effective-agents"
     ]
+  },
+  {
+    "id": "q-1.1-023",
+    "skillId": "1.1",
+    "difficulty": 2,
+    "stem": "A small analytics startup wants an agent that clones a customer's repository, runs its test suite and writes a coverage report. The team has no platform engineers and does not want to build or operate a sandbox for running untrusted code. It has no data-retention or cloud-platform restrictions. Which runtime fits best?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "A manual tool-use loop on the Messages API, with bash and file tools the team implements and runs on its own servers",
+        "explanation": "This gives full control, but the team would have to build the harness and the sandbox it explicitly doesn't want to operate."
+      },
+      {
+        "id": "B",
+        "text": "The Claude Agent SDK on a team-managed virtual machine, using its built-in file and bash tools",
+        "explanation": "The SDK supplies the harness, but the team still hosts it and must isolate the code it runs, which is the operating burden it wants to avoid."
+      },
+      {
+        "id": "C",
+        "text": "A fixed workflow that asks Claude for a shell script and runs the script with no review",
+        "explanation": "Running unreviewed generated code outside a sandbox ignores the stated risk, and a fixed script can't adapt when tests fail in unexpected ways."
+      },
+      {
+        "id": "D",
+        "text": "Managed Agents, where Anthropic runs the loop and each session gets its own hosted container",
+        "explanation": "Correct. The managed runtime supplies both the agent loop and a per-session sandbox, so the team operates no harness or isolation layer, and no stated constraint rules it out."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/managed-agents/overview",
+      "https://code.claude.com/docs/en/agent-sdk/overview"
+    ]
+  },
+  {
+    "id": "q-1.1-024",
+    "skillId": "1.1",
+    "difficulty": 2,
+    "stem": "A hospital network wants an agent that reads discharge notes and drafts follow-up schedules. Its compliance office requires zero data retention and a HIPAA business associate agreement for every service that processes the notes. An architect proposes Managed Agents because it needs no harness. What should the team do?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Use Managed Agents with a self-hosted environment, so the notes never reach Anthropic",
+        "explanation": "A self-hosted environment moves tool execution in-house, but the agent loop still runs at Anthropic and the model still reads the notes, so the retention requirement isn't met."
+      },
+      {
+        "id": "B",
+        "text": "Build a self-hosted harness on the Messages API or Agent SDK under the organization's eligible arrangements",
+        "explanation": "Correct. Managed Agents isn't currently eligible for zero data retention or a HIPAA BAA, so the constraint rules it out. A harness the team hosts keeps the work under arrangements that can meet it."
+      },
+      {
+        "id": "C",
+        "text": "Use Managed Agents and delete each session as soon as the schedule is drafted",
+        "explanation": "Deleting sessions afterwards doesn't make the service eligible for zero data retention or a BAA; the requirement applies while the notes are processed."
+      },
+      {
+        "id": "D",
+        "text": "Use Managed Agents and keep the agent's configuration pinned to one version for the auditors",
+        "explanation": "Version pinning helps reproducibility and review, but it doesn't address data retention or BAA coverage, which are the binding constraints here."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/managed-agents/overview",
+      "https://code.claude.com/docs/en/agent-sdk/overview"
+    ]
+  },
+  {
+    "id": "q-1.1-025",
+    "skillId": "1.1",
+    "difficulty": 3,
+    "stem": "A league office is automating its fines process: Claude reads each game's incident reports and recommends a fine under the rulebook. Fines are appealed, and an independent auditor must be able to see, for any fine, how it was reached. Which TWO design decisions best meet the audit constraint? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run fixed steps in code (extract incidents, match rule, compute fine) and log each step's input and output",
+        "explanation": "Correct. A workflow with logged steps makes every decision traceable to the step that made it, which is what an auditor needs."
+      },
+      {
+        "id": "B",
+        "text": "Give an autonomous agent the whole rulebook and ask it to explain its reasoning in a closing paragraph",
+        "explanation": "A narrative written after the fact isn't a reliable record of how the decision was made, and the agent's path can differ from run to run."
+      },
+      {
+        "id": "C",
+        "text": "Record the model version, prompt version and cited rule section with every recommendation",
+        "explanation": "Correct. Pinned versions and a recorded rule reference let the auditor reproduce and check any fine, even after the prompt or model changes."
+      },
+      {
+        "id": "D",
+        "text": "Use voting across three runs and keep only the majority recommendation",
+        "explanation": "Voting can raise accuracy, but discarding the other runs and the path to each answer does nothing for traceability."
+      },
+      {
+        "id": "E",
+        "text": "Let a supervisor agent spawn subagents freely, so complex cases get more analysis",
+        "explanation": "Unbounded delegation makes runs harder to reproduce and explain, which works against the audit requirement."
+      }
+    ],
+    "correct": [
+      "A",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://www.anthropic.com/engineering/building-effective-agents"
+    ]
   }
 ]

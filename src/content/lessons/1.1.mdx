@@ -1,16 +1,17 @@
 export const meta = {
   skillId: '1.1',
-  updated: '2026-10-20',
-  tldr: 'Start with the simplest thing that works: a single call, then a code-driven workflow, and an agent only when the steps cannot be known in advance. When you do build an agent, use a supervisor with focused subagents to isolate context and parallelize work, not to look sophisticated.',
+  updated: '2026-12-25',
+  tldr: 'Start with the simplest thing that meets the requirement: a single call, then a code-driven workflow, and an agent only when the steps cannot be known in advance. Low error tolerance and audit duties push toward fixed steps, gates and approvals. Split into subagents to isolate context or parallelize, not to look sophisticated. Then choose where the loop runs: your own harness, or a managed, sandboxed runtime.',
   links: [
     { title: 'Building effective agents (Anthropic Engineering)', url: 'https://www.anthropic.com/engineering/building-effective-agents' },
     { title: 'Agent SDK: subagents', url: 'https://code.claude.com/docs/en/agent-sdk/subagents' },
     { title: 'Managed Agents: multiagent orchestration', url: 'https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration' },
     { title: 'Agent SDK overview', url: 'https://code.claude.com/docs/en/agent-sdk/overview' },
+    { title: 'Managed Agents overview', url: 'https://platform.claude.com/docs/en/managed-agents/overview' },
   ],
 }
 
-Expect architecture questions framed as a business need: *"A team wants to automate X. Which design fits best?"* The right answer is usually the **least autonomous design that still meets the requirement**, and the distractors are either over-engineered (a multi-agent system for a fixed pipeline) or under-powered (a fixed chain for an open-ended task).
+Expect architecture questions framed as a business need with constraints: *"A team wants to automate X. Errors are costly and every decision must be auditable. Which design fits best?"* The right answer is usually the **least autonomous design that still meets the requirement**, and the distractors are either over-engineered (a multi-agent system for a fixed pipeline) or under-powered (a fixed chain for an open-ended task). A second family of questions asks where the agent should run.
 
 ## Key concepts
 
@@ -34,7 +35,21 @@ Before choosing an agent, check all four. If any answer is "no", stay with a wor
 
 A useful tell: if you can draw the flowchart before you start, it's a workflow.
 
-### 3. Common workflow patterns
+### 3. Error tolerance and audit constraints
+
+The requirement rarely says "use a workflow". It says how bad a mistake is and who must be able to check the work afterwards. Translate those into design:
+
+| Constraint in the scenario | What it pushes toward |
+|---|---|
+| Errors are cheap and easy to spot | More autonomy is fine; review the output |
+| Errors are costly but checkable | A **validation gate** in code between steps, an **evaluator-optimizer** loop against explicit criteria, or **voting** across several runs |
+| Actions are irreversible (payments, emails, trades) | A **human approval** step before the action, or a design where the model only proposes and code or a person executes |
+| Every decision must be explainable to an auditor | **Fixed, logged steps** (a workflow), structured outputs with the reason recorded, pinned model and prompt versions, and a kept trace of each run |
+| A regulation requires a specific check every time | A deterministic step in code or a hook, never "the agent will remember to" |
+
+An agent can still meet an audit duty, but only if its trace, configuration version and approvals are recorded. "The agent decided" is not an audit trail.
+
+### 4. Common workflow patterns
 
 - **Prompt chaining:** a fixed sequence of calls, often with a programmatic "gate" between steps.
 - **Routing:** classify the input, then send it to a specialised prompt, tool set or model.
@@ -42,7 +57,7 @@ A useful tell: if you can draw the flowchart before you start, it's a workflow.
 - **Orchestrator-workers:** a central model breaks the task down **at runtime** and delegates to workers. Unlike parallelization, the subtasks are not predefined.
 - **Evaluator-optimizer:** one call generates, another critiques against criteria, and the loop repeats.
 
-### 4. Supervisor hierarchies and subagents
+### 5. Orchestrator and subagent decomposition
 
 A **supervisor** (coordinator, lead) owns the plan, delegates focused subtasks to **subagents**, and synthesizes their results. Reasons to add subagents:
 - **Context isolation:** each subagent works in its own fresh context window. Its file reads and tool calls stay there; only its **final report** returns to the parent.
@@ -55,11 +70,26 @@ Rules of thumb:
 - Don't split work that is tightly coupled: if every step needs everything the others learned, one agent is simpler.
 - Every layer multiplies cost. Cap depth, concurrency and spend (the Agent SDK has `maxBudgetUsd` plus depth and concurrency limits).
 
-### 5. Where these live in Claude tooling
-
-- **Agent SDK:** subagents defined in the `agents` option (or `.claude/agents/*.md`), called through the `Agent` tool, each with a `description`, `prompt` and optional `tools` and `model`.
+Where subagents live:
+- **Agent SDK:** defined in the `agents` option (or `.claude/agents/*.md`), called through the `Agent` tool, each with a `description`, `prompt` and optional `tools` and `model`.
 - **Managed Agents:** a coordinator lists other agents in its `multiagent` roster; each runs in its own context-isolated thread sharing the session's filesystem.
 - **Your own loop:** a subagent is just a separate `messages` history whose final text becomes a tool result.
+
+### 6. Runtime: self-hosted harness or managed runtime
+
+Once you know it's an agent, decide **who runs the loop and where its tools execute**.
+
+| Option | Loop runs | Tools execute | You get |
+|---|---|---|---|
+| **Messages API, your own loop** (manual or the SDK's Tool Runner) | Your code | Your infrastructure | Full control of every step: custom approvals, logging, conditional execution. Only the tools you define. |
+| **Claude Agent SDK** | Your process (Claude Code as a library) | Your infrastructure | Claude Code's harness and built-in tools (files, bash, search), hooks, permissions, subagents. You host and sandbox it. |
+| **Managed Agents** (beta) | Anthropic | A per-session container Anthropic hosts, or your own with a `self_hosted` environment | No harness to host; versioned agent configs that sessions pin to; a session event stream and Console viewer; permission policies, session budgets and vault-held credentials |
+
+How the constraints decide it:
+- **Pick a managed runtime** when the team doesn't want to build and operate a harness and a sandbox, wants long-running or scheduled sessions, or wants each run tied to an immutable agent version for review. Its sandbox also contains what a code-running agent can touch.
+- **Pick a self-hosted harness** when a requirement rules the managed runtime out: zero data retention or a HIPAA BAA (not currently eligible), a cloud platform that doesn't offer it (Bedrock, Vertex AI, Foundry), or a control flow that needs your own code at every step.
+- **Data must stay in your network, but you don't want to run the loop:** a managed agent with a `self_hosted` environment moves tool execution into your infrastructure.
+- Managed Agents bills session runtime on top of tokens and keeps session history until you delete it. Weigh both against the cost of running your own.
 
 ## Exam traps
 
@@ -68,6 +98,9 @@ Rules of thumb:
 - **Assuming subagents share the parent's memory.** They start with a fresh context; anything they need must be in the delegation prompt.
 - **Multi-agent for a single sequential task.** More agents add overhead without benefit when the work can't be split.
 - **Ignoring cost of error.** An agent taking irreversible actions (sending emails, trading players) needs approval gates or a narrower design, whatever its capability.
+- **Treating "log the agent's reasoning" as an audit control.** Auditors need fixed steps, recorded decisions and pinned versions, not a narrative.
+- **Choosing a managed runtime when the scenario requires zero data retention or runs on Bedrock.** Read the constraint before the convenience.
+- **Self-hosting a harness nobody asked to operate.** If the requirement is "run this agent safely with minimal infrastructure", a managed, sandboxed runtime fits.
 
 ## On the field
 
@@ -77,6 +110,6 @@ Rules of thumb:
 
 *Design B, a supervisor agent:* a **lead scout** plans the report and delegates to a **film** subagent (reads play-by-play logs, read-only tools) and a **stats** subagent (queries the stats tool, cheaper model). Both run in parallel in their own context windows; only their summaries reach the lead. This pays off for open questions ("why does their red-zone defense collapse against 12 personnel?") where the investigation must change course based on what it finds.
 
-A fixed template points to Design A; open-ended questions point to Design B.
+A fixed template points to Design A; open-ended questions point to Design B. Where Design B runs is a separate decision: the club has no platform team, so a managed runtime with a pinned agent version spares it a harness. If the league's data agreement later forbids sending film notes outside its network, the tools move to a self-hosted environment, or the agent moves to the Agent SDK on the club's own servers.
 
 Try it in **Lab L6** (scouting report agent), where you build both versions and compare their cost, latency and report quality.

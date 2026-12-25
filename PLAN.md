@@ -213,9 +213,10 @@ Exam Guide v1.1 took effect on 2026-12-07 ([PDF](https://cc.sj-cdn.net/instructo
 
 - **Lesson rewrites (in progress):** each v1.0 text is copied to `archive/v1.0/lessons/` first; the Archive page links an archived lesson of a kept skill to its current lesson.
   - 2.5 done (2026-12-25): plugin management dropped (now 3.2); new sections on outbound content, schema and session decisions checked against requirements, and advisory vs. enforced; the Agent SDK's recorded system prompt on resume. Facts checked against the Agent SDK system-prompt page and the structured-outputs limits.
+  - 1.1 done (2026-12-25): new sections on error tolerance and audit constraints and on runtime choice (own loop, Agent SDK, Managed Agents, `self_hosted` environments); 3 new questions (q-1.1-023 to -025). Facts checked against the Managed Agents overview in the claude-api skill.
 
 Still to do:
-- Rewrite the other kept lessons (1.1, 1.2, 1.3, 2.3, 2.6, 3.1, 4.1, 5.1, 5.3, 5.4, 6.1, 6.2, 6.3, 7.1, 7.2, 7.4, 8.1, 8.2, 8.3), archiving the v1.0 text first.
+- Rewrite the other kept lessons (1.2, 1.3, 2.3, 2.6, 3.1, 4.1, 5.1, 5.3, 5.4, 6.1, 6.2, 6.3, 7.1, 7.2, 7.4, 8.1, 8.2, 8.3), archiving the v1.0 text first.
 - Update the cheat sheet (archive its v1.0 copy as a guide snapshot).
 - Re-map the labs, and add a golden set to L9 if it lacks one.
 - Rerun `content:links`.
