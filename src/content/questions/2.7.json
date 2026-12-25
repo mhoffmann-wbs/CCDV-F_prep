@@ -478,8 +478,8 @@
       },
       {
         "id": "E",
-        "text": "Switch to websockets, whose message framing prevents unrecognized events from appearing.",
-        "explanation": "The Messages API streams over SSE. There is no websocket option, and the parser still has to tolerate new events."
+        "text": "Buffer the whole stream and parse it only after message_stop has arrived.",
+        "explanation": "Buffering gives up the benefit of streaming, and the parser still meets ping and unknown events when it finally reads them."
       }
     ],
     "correct": [
@@ -700,6 +700,518 @@
     ],
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/files"
+    ]
+  },
+  {
+    "id": "q-2.1-017",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A game-day assistant's business requirements state: \"Available during every game; fans should not see errors when the AI service is briefly overloaded.\" Which TWO design decisions follow? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Disable streaming, since streamed responses are more likely to fail under load.",
+        "explanation": "Streaming improves time-to-first-token. Turning it off doesn't make the service more available."
+      },
+      {
+        "id": "B",
+        "text": "Retry 429, 5xx and 529 responses with exponential backoff and jitter, honor the retry-after header, and cap the total wait with a deadline.",
+        "explanation": "Correct. These are the transient, retryable errors. Backoff with a deadline rides out short overloads without hanging requests."
+      },
+      {
+        "id": "C",
+        "text": "Provide a degraded fallback when retries are exhausted, such as a cached or simpler answer or a secondary model, instead of an error page.",
+        "explanation": "Correct. The requirement is that fans see no errors, so the design needs a defined path for when retries don't succeed."
+      },
+      {
+        "id": "D",
+        "text": "Raise max_tokens so that responses complete before the service gets overloaded.",
+        "explanation": "max_tokens limits output length and has nothing to do with overload errors."
+      },
+      {
+        "id": "E",
+        "text": "Retry every failed request, including 400 invalid_request_error, so that no request is ever lost.",
+        "explanation": "A 400 means the request itself is wrong. Retrying it unchanged fails again and wastes capacity during an overload."
+      }
+    ],
+    "correct": [
+      "B",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors",
+      "https://platform.claude.com/docs/en/api/rate-limits"
+    ]
+  },
+  {
+    "id": "q-2.1-019",
+    "skillId": "2.7",
+    "difficulty": 3,
+    "stem": "A fan app expects about 40,000 questions in the first ten minutes after kickoff each Sunday. The business requirement says \"no fan sees an error at kickoff.\" The pilot ran fine at a few hundred requests per hour. Which step best prepares for it before launch?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Rely on the SDK's automatic retries, which absorb any rate-limit errors that appear during the kickoff traffic peak",
+        "explanation": "Retries smooth over brief spikes, but sustained demand above the organization's limits keeps failing and the retries add more load."
+      },
+      {
+        "id": "B",
+        "text": "Pick the model with the largest context window, so that each request can carry more questions at once",
+        "explanation": "Context size has nothing to do with request throughput. The requirement is about peak volume against rate limits."
+      },
+      {
+        "id": "C",
+        "text": "Run the pilot traffic again for a week and approve the launch if no errors appear during that time",
+        "explanation": "Pilot volume is orders of magnitude below the kickoff peak, so a clean week says nothing about the peak requirement."
+      },
+      {
+        "id": "D",
+        "text": "Estimate peak requests and tokens per minute, check them against rate limits, and load-test at that rate",
+        "explanation": "Correct. A measurable capacity target, checked against the actual limits and verified by a load test, shows whether higher limits are needed. Plan for ramp limits too: a jump from pilot volume to the kickoff peak can return 429s even under the per-minute limits, so raise traffic gradually."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/rate-limits",
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-2.2-020",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "While designing a game-day stats assistant, the team plans for API incidents. The business requirement says that during a Claude API outage or sustained overload, fans should still get a reduced but working experience. Which TWO design decisions best fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "A documented runbook that says who is paged, how to check the provider's status page, and when to switch to fallback mode",
+        "explanation": "Correct. Incidents need a prepared response, so on-call staff act on a plan instead of improvising during the game."
+      },
+      {
+        "id": "B",
+        "text": "A fallback path, such as cached answers to common questions or a static stats page, behind a switch on-call staff can flip",
+        "explanation": "Correct. A degraded mode that works without the model meets the \"reduced but working\" requirement while the API is unavailable."
+      },
+      {
+        "id": "C",
+        "text": "Unlimited client retries, so every fan request eventually succeeds once the service recovers",
+        "explanation": "Unbounded retries pile load onto an overloaded service and leave fans waiting with no answer, which is the opposite of a working experience."
+      },
+      {
+        "id": "D",
+        "text": "A second API key in the same organization, so requests can fail over to it during an outage",
+        "explanation": "Another key on the same service and organization doesn't help when the service itself is down or overloaded."
+      },
+      {
+        "id": "E",
+        "text": "No monitoring until the first incident, so the team learns which metrics actually matter",
+        "explanation": "Without monitoring the team won't detect the outage promptly, so the fallback switch would be flipped late or not at all."
+      }
+    ],
+    "correct": [
+      "A",
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors",
+      "https://platform.claude.com/docs/en/api/rate-limits"
+    ]
+  },
+  {
+    "id": "q-2.4-001",
+    "skillId": "2.7",
+    "difficulty": 1,
+    "stem": "A fantasy football app's nightly job started failing right after the ops team rotated API keys. Every call to the Claude API now returns a 401 `authentication_error`, and the job's retry wrapper keeps resending each request with backoff for an hour before giving up. What should the client do instead?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep retrying with exponential backoff, but extend the window so the new key has time to propagate.",
+        "explanation": "A 401 is a client-side error that will fail identically on every attempt. More retries only delay the alert and waste the job's time window."
+      },
+      {
+        "id": "B",
+        "text": "Treat the 401 as non-retryable, fail fast with a clear alert, and fix the credential the job is using.",
+        "explanation": "Correct. 4xx errors such as 401 mean the request itself is wrong. Retrying can't fix a bad key, so the right behavior is to stop and surface the error."
+      },
+      {
+        "id": "C",
+        "text": "Switch the job to streaming responses, since streamed requests authenticate through a separate path.",
+        "explanation": "Streaming changes how the response is delivered, not how the request is authenticated. The same key would be rejected."
+      },
+      {
+        "id": "D",
+        "text": "Raise the SDK's max_retries setting so the built-in retry logic can recover from the auth failure.",
+        "explanation": "The SDK retries transient failures such as 429 and 5xx. A higher retry count does nothing for an invalid credential."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-2.4-008",
+    "skillId": "2.7",
+    "difficulty": 1,
+    "stem": "An internal legal tool asks Claude to draft long contract summaries. Users stare at a spinner for over a minute, and some requests fail with HTTP timeouts before the full response arrives. Which change best addresses both problems?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Raise max_tokens so the model can finish before the connection closes.",
+        "explanation": "max_tokens limits output length. It doesn't keep the connection alive or show users any progress."
+      },
+      {
+        "id": "B",
+        "text": "Send the request, return immediately, and poll the Messages API with GET requests for partial text.",
+        "explanation": "The Messages API has no endpoint for polling partial output. Progressive delivery is done with streaming."
+      },
+      {
+        "id": "C",
+        "text": "Move the summaries to the Message Batches API so long generations run in the background.",
+        "explanation": "Batch processing suits work nobody is waiting on. Here users are waiting interactively for the result."
+      },
+      {
+        "id": "D",
+        "text": "Stream the response as server-sent events and render text as it arrives in the UI.",
+        "explanation": "Correct. Streaming shows progress immediately and keeps long generations from hitting HTTP timeouts."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  },
+  {
+    "id": "q-2.4-024",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A preseason job generated 5,000 player blurbs one at a time and took hours. A developer rewrote it to start all 5,000 requests at once with `Promise.all`. Now most requests fail with 429 `rate_limit_error` within seconds. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Go back to awaiting each request one at a time, which never hits the limit",
+        "explanation": "This avoids 429s but returns to the hours-long run the rewrite was meant to fix."
+      },
+      {
+        "id": "B",
+        "text": "Wrap `Promise.all` in a loop that restarts the whole job whenever any request fails",
+        "explanation": "Restarting repeats successful work and fires the same burst again."
+      },
+      {
+        "id": "C",
+        "text": "Raise the SDK's `max_retries` to 20 so the client keeps retrying until the limit clears",
+        "explanation": "Thousands of clients retrying at once keep the rate limit saturated. The burst itself is the problem."
+      },
+      {
+        "id": "D",
+        "text": "Run requests concurrently but cap how many are in flight at once",
+        "explanation": "Correct. Bounded concurrency keeps most of the speedup while staying under the rate limit, so requests succeed instead of failing together."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/rate-limits"
+    ]
+  },
+  {
+    "id": "q-5.2-001",
+    "skillId": "2.7",
+    "difficulty": 1,
+    "stem": "A ticketing company's Python service calls the Claude API with hand-written HTTP requests and its own retry loop. It breaks whenever a response contains a content block type the code didn't expect, and its retries hammer the API during outages. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Switch to the official Python SDK for typed responses, retries with backoff and streaming.",
+        "explanation": "Correct. The SDK wraps the REST API with typed content blocks to narrow on, automatic retries with exponential backoff for retryable errors, and stream helpers, which are exactly what the hand-rolled client lacks."
+      },
+      {
+        "id": "B",
+        "text": "Route the calls through an OpenAI-compatible shim so a more familiar client library can be reused.",
+        "explanation": "A compatibility layer hides Claude-specific features and typed responses. The official SDK is the supported path when one exists for the language."
+      },
+      {
+        "id": "C",
+        "text": "Keep the raw HTTP client but match on more strings in the response body to detect new block types.",
+        "explanation": "String matching is the brittle approach that caused the breakage. New block types should be handled by type, as the SDK's typed unions do."
+      },
+      {
+        "id": "D",
+        "text": "Generate a client from the API reference web pages once, then freeze it so behavior never changes.",
+        "explanation": "A frozen home-made client still lacks retries and backoff, and it breaks again as the API adds fields and event types."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/cli-sdks-libraries/overview"
+    ]
+  },
+  {
+    "id": "q-5.2-002",
+    "skillId": "2.7",
+    "difficulty": 1,
+    "stem": "A nightly shell script on a locked-down server must call the Messages API with curl, because no SDK can be installed there. It sends the API key and a JSON content-type header, but every request fails with a 400 error about a missing header. Which header is it most likely missing?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "anthropic-beta, which every single request must send to choose a feature set",
+        "explanation": "The beta header is optional and only opts in to beta features by name."
+      },
+      {
+        "id": "B",
+        "text": "request-id, which the client generates so the API can trace each call",
+        "explanation": "request-id is a response header that the API returns. Clients don't send it."
+      },
+      {
+        "id": "C",
+        "text": "anthropic-version, which names the API version the request is written for",
+        "explanation": "Correct. Raw HTTP requests must send anthropic-version along with credentials and the JSON content type. The SDKs set it automatically."
+      },
+      {
+        "id": "D",
+        "text": "retry-after, which tells the API how long to wait before it may reply",
+        "explanation": "retry-after is a response header on some rate-limit errors. Clients read it and never send it."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/overview"
+    ]
+  },
+  {
+    "id": "q-5.2-006",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A merchandise assistant's error handling checks whether the exception message contains the words \"rate limit\" and retries only in that case. After an SDK upgrade, the wording changed and rate-limit errors are no longer retried. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Catch the generic base exception and retry on every error, since any failure could be temporary.",
+        "explanation": "Retrying 400, 401 or 404 errors wastes calls and never succeeds. Errors need to be told apart by type."
+      },
+      {
+        "id": "B",
+        "text": "Parse the HTTP status code out of the error message text so the check is less sensitive to wording.",
+        "explanation": "This is still string parsing. The SDK already exposes the status and a typed error class."
+      },
+      {
+        "id": "C",
+        "text": "Catch the SDK's typed error classes, most specific first, before the general status error.",
+        "explanation": "Correct. Typed exceptions are stable across message wording changes. Ordering from most specific to least keeps retryable and non-retryable cases distinct."
+      },
+      {
+        "id": "D",
+        "text": "Pin the SDK to the old version forever so the error message wording can never change again.",
+        "explanation": "Pinning blocks fixes and new features, and messages can still change on the API side. It treats the symptom, not the design flaw."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-5.2-014",
+    "skillId": "2.7",
+    "difficulty": 3,
+    "stem": "On NFL draft night, a team's trade-rumor bot expects traffic to jump from near zero to ten times its normal peak within minutes. Last year it hit a wave of 429 errors at the start. Which two practices best reduce 429 errors this year? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Retry each 429 immediately in a tight loop so requests get through before the surge peaks.",
+        "explanation": "Immediate retries add load and make limits worse. Wait for retry-after and back off."
+      },
+      {
+        "id": "B",
+        "text": "Ramp traffic up gradually ahead of the event instead of jumping from idle to peak.",
+        "explanation": "Correct. Sharp increases in usage can trigger ramp limits, which return 429s even below the per-minute limits. Ramping up gradually ahead of the event avoids them."
+      },
+      {
+        "id": "C",
+        "text": "Create extra API keys in the same organization so each key gets its own rate limit.",
+        "explanation": "Rate limits apply at the organization level, so more keys in the same organization don't add capacity."
+      },
+      {
+        "id": "D",
+        "text": "Cache the large shared prompt prefix, since cache reads don't count toward input-token limits on most models.",
+        "explanation": "Correct. With cache-aware rate limits, cached reads don't count against the input-tokens-per-minute limit on most models, so the same limit carries more traffic."
+      },
+      {
+        "id": "E",
+        "text": "Switch every request from streaming to non-streaming, which is counted against a separate rate limit.",
+        "explanation": "Streaming and non-streaming requests draw on the same limits. Switching doesn't create new capacity."
+      }
+    ],
+    "correct": [
+      "B",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/rate-limits"
+    ]
+  },
+  {
+    "id": "q-5.2-019",
+    "skillId": "2.7",
+    "difficulty": 1,
+    "stem": "A curl script calls the Messages API with the right auth, `anthropic-version` and content-type headers. The developer adds a request field for a feature that the docs describe as beta, and the request now fails with an error saying the field isn't recognized. What is missing?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "A newer `anthropic-version` value, since every beta feature needs the latest API version",
+        "explanation": "Beta features are opted into by name, not by moving the API version."
+      },
+      {
+        "id": "B",
+        "text": "An `anthropic-beta` header naming the feature, which opts the request into it",
+        "explanation": "Correct. Beta features are enabled per request with the `anthropic-beta` header. Without it, the API treats the beta field as unknown."
+      },
+      {
+        "id": "C",
+        "text": "A different endpoint, because beta features live under `/v1/beta/messages`",
+        "explanation": "Beta features are used through the same endpoint with an opt-in header."
+      },
+      {
+        "id": "D",
+        "text": "Moving the field into the URL query string, where beta parameters are read",
+        "explanation": "Request parameters go in the JSON body. The opt-in is a header, not a query string."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/overview"
+    ]
+  },
+  {
+    "id": "q-5.2-023",
+    "skillId": "2.7",
+    "difficulty": 3,
+    "stem": "A high-volume highlights service wants to slow its own request rate before it starts receiving 429 errors, rather than only reacting after they arrive. Which signal best supports this?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The `request-id` header, which increases as the organization nears its limit",
+        "explanation": "The request ID identifies a request for support. It carries no rate-limit information."
+      },
+      {
+        "id": "B",
+        "text": "The monthly invoice, checked each morning to estimate the day's headroom",
+        "explanation": "Rate limits are per minute. A billing view is far too coarse and too late."
+      },
+      {
+        "id": "C",
+        "text": "The `anthropic-ratelimit-*` response headers showing remaining capacity",
+        "explanation": "Correct. These headers show how much of each limit is left, so the client can throttle before hitting a 429."
+      },
+      {
+        "id": "D",
+        "text": "Average response latency, since latency always rises just before a 429",
+        "explanation": "Latency is an unreliable proxy. The API reports remaining capacity directly."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/rate-limits"
+    ]
+  },
+  {
+    "id": "q-5.2-025",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A Python service that writes long season-preview reports raises max_tokens to a very large value. The official SDK now raises an error before sending the non-streaming request, saying it is expected to take too long. The service only needs the finished report, not live text. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Catch the error and resend the same request with raw HTTP so the SDK check is skipped.",
+        "explanation": "The check exists because long idle non-streaming connections can be dropped by networks and time out. Bypassing it with raw HTTP keeps the risk and loses the SDK's retries and typed errors."
+      },
+      {
+        "id": "B",
+        "text": "Lower max_tokens back below the limit and split the report into several shorter, separate requests.",
+        "explanation": "Splitting the report changes the product to work around a transport issue, and adds stitching and consistency problems. Streaming handles long outputs directly."
+      },
+      {
+        "id": "C",
+        "text": "Raise the client's timeout to several hours, which also removes this error at the same time.",
+        "explanation": "A huge timeout removes the error but keeps a long idle connection open, which some networks drop. The documented recommendation for long requests is streaming."
+      },
+      {
+        "id": "D",
+        "text": "Use the SDK's streaming helper and collect the final message, since no live display is needed.",
+        "explanation": "Correct. Streaming keeps data flowing on the connection, so long generations don't hit idle-connection drops. The SDK's stream helper can still return the complete message at the end."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python",
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  },
+  {
+    "id": "q-5.2-027",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A Python async web server (asyncio-based) answers fan questions by calling Claude with the SDK's synchronous Anthropic client inside its request handlers. Under load, the whole server stalls while any single Claude call is in flight, even for requests that don't use Claude. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Lower the client timeout to a few seconds so that each blocking call finishes much sooner.",
+        "explanation": "A shorter timeout cuts off legitimate answers and still blocks the event loop for every call in progress. It treats the symptom, not the cause."
+      },
+      {
+        "id": "B",
+        "text": "Replace the SDK with hand-written HTTP calls, because the SDK can't be used in async code.",
+        "explanation": "The SDK has an async client with the same interface. Hand-written HTTP would lose retries, typed errors and stream helpers for no gain."
+      },
+      {
+        "id": "C",
+        "text": "Switch to the SDK's AsyncAnthropic client and await its calls so the event loop stays free.",
+        "explanation": "Correct. The synchronous client blocks the thread it runs on, which in an asyncio server is the event loop serving every request. The async client exposes the same methods as awaitable calls, so other requests proceed while one waits on Claude."
+      },
+      {
+        "id": "D",
+        "text": "Set max_retries to 0 so that failed calls return at once instead of blocking all the other requests.",
+        "explanation": "Retries are not what blocks the server; the synchronous call is. Removing retries only makes transient failures reach users more often."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python"
     ]
   }
 ]

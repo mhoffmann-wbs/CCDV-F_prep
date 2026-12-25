@@ -545,5 +545,46 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
     ]
+  },
+  {
+    "id": "q-5.2-017",
+    "skillId": "4.1",
+    "difficulty": 2,
+    "stem": "A production assistant for a stadium-operations team occasionally fails, and the on-call engineer struggles to get help from Anthropic support or to correlate failures. Which two things should the client log for each failed API call? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "The request ID the API returns with the response",
+        "explanation": "Correct. Every response carries a request ID, also included in error bodies. Quoting it lets support find the exact call."
+      },
+      {
+        "id": "B",
+        "text": "The full API key, so support can locate the account",
+        "explanation": "Never log credentials. The request ID and organization details are enough to identify the call."
+      },
+      {
+        "id": "C",
+        "text": "The SDK's default retry and timeout settings",
+        "explanation": "Defaults are the same on every call and say nothing about why a particular call failed."
+      },
+      {
+        "id": "D",
+        "text": "The HTTP status and the error type from the body",
+        "explanation": "Correct. The status code and error type, such as rate_limit_error or overloaded_error, show whether the failure is retryable and where to look."
+      },
+      {
+        "id": "E",
+        "text": "A count of the ping events received in the stream",
+        "explanation": "Ping events are keep-alive traffic and carry no diagnostic value."
+      }
+    ],
+    "correct": [
+      "A",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
   }
 ]

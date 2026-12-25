@@ -1,0 +1,114 @@
+[
+  {
+    "id": "q-5.1-014",
+    "skillId": "5.1",
+    "difficulty": 2,
+    "stem": "A live-game analysis feature on an Opus model streams long tactical breakdowns to paying subscribers. The text starts quickly, but it is generated more slowly than the broadcast moves, and the product team wants the same answer quality delivered faster. Budget is not a concern. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Switch to the smallest Haiku model, since it generates text the fastest of all the tiers.",
+        "explanation": "Haiku is faster but a different, less capable model. The constraint is the same answer quality."
+      },
+      {
+        "id": "B",
+        "text": "Send the breakdowns through the Message Batches API to get them processed in parallel.",
+        "explanation": "Batches are asynchronous and can take far longer to return. They suit work nobody is waiting for."
+      },
+      {
+        "id": "C",
+        "text": "Lower max_tokens so each breakdown finishes sooner and keeps pace with the broadcast.",
+        "explanation": "This cuts the analysis short or truncates it. It changes the content, not the generation speed."
+      },
+      {
+        "id": "D",
+        "text": "Turn on fast mode, which runs the same model at higher output speed for a premium price.",
+        "explanation": "Correct. Fast mode keeps the same model and intelligence and raises output tokens per second at premium pricing. It suits streamed output where start-up time is already fine."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/fast-mode"
+    ]
+  },
+  {
+    "id": "q-5.1-015",
+    "skillId": "5.1",
+    "difficulty": 3,
+    "stem": "An engineering lead is preparing a design review on adopting fast mode for a premium real-time coaching product. Which two statements about fast mode are accurate? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "It routes requests to a smaller distilled model, so answers are slightly less capable.",
+        "explanation": "Fast mode runs the same model on a faster inference configuration. Intelligence and capabilities don't change."
+      },
+      {
+        "id": "B",
+        "text": "It runs the same model with no change in intelligence, at a premium per-token price.",
+        "explanation": "Correct. Same model, same capabilities, faster output, and a higher price per token."
+      },
+      {
+        "id": "C",
+        "text": "It is available through the Message Batches API, where its discount stacks with batch pricing.",
+        "explanation": "Fast mode isn't available with the Batch API. It's meant for latency-sensitive work, not asynchronous jobs."
+      },
+      {
+        "id": "D",
+        "text": "Its gain is in output tokens per second, not in time to first token, so pair it with streaming.",
+        "explanation": "Correct. The speed-up targets output throughput. Streaming is what shows the gain to users, and it is also the lever for a slow first token."
+      },
+      {
+        "id": "E",
+        "text": "It shares the standard model's rate limit, so no separate capacity planning is needed.",
+        "explanation": "Fast mode has its own rate limit, separate from standard capacity, so it needs its own planning and fallback behavior."
+      }
+    ],
+    "correct": [
+      "B",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/fast-mode"
+    ]
+  },
+  {
+    "id": "q-5.1-017",
+    "skillId": "5.1",
+    "difficulty": 1,
+    "stem": "Users of a halftime-analysis feature complain that nothing appears on screen for about 20 seconds after they ask a question, although the full answer then arrives at once. The request is sent without streaming. A product manager proposes turning on fast mode. Which response best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Agree: fast mode raises output speed, so the first words will appear sooner",
+        "explanation": "Fast mode speeds up output throughput, not time to first token. Without streaming, users still wait for the complete answer."
+      },
+      {
+        "id": "B",
+        "text": "Switch to the largest model, which reasons faster on analysis questions",
+        "explanation": "A larger model doesn't show text sooner. Without streaming, the wait is for the whole response either way."
+      },
+      {
+        "id": "C",
+        "text": "Stream the response so text appears as soon as it is generated",
+        "explanation": "Correct. The complaint is about time to first visible text. Streaming shows output as it is produced, which is the lever for that."
+      },
+      {
+        "id": "D",
+        "text": "Raise `max_tokens` so the model has room to answer more quickly",
+        "explanation": "`max_tokens` is a ceiling on length. Raising it doesn't make anything appear sooner."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming",
+      "https://platform.claude.com/docs/en/build-with-claude/fast-mode"
+    ]
+  }
+]

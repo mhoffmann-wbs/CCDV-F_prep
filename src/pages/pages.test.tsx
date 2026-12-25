@@ -4,6 +4,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../app/routes'
 import { EXAM_FORMAT, SKILLS } from '../content/blueprint'
+import { ARCHIVES } from '../content/archive'
 import { QUESTIONS } from '../content/bank'
 import type { Question } from '../content/schema'
 import { exportProgress, getProgress, recordAnswer, resetProgress } from '../progress/store'
@@ -377,7 +378,9 @@ describe('archive', () => {
   })
 
   it('keeps archived questions out of the question bank', async () => {
-    await renderAt('/questions/q-2.4-001')
+    const archivedId = ARCHIVES[0].questions.find((q) => !q.official)!.id
+    expect(QUESTIONS.some((q) => q.id === archivedId)).toBe(false)
+    await renderAt(`/questions/${archivedId}`)
     expect(screen.getByText(/No such question/)).toBeInTheDocument()
   })
 })

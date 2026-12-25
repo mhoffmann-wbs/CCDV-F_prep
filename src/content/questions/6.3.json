@@ -554,5 +554,76 @@
       "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
       "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
     ]
+  },
+  {
+    "id": "q-2.4-005",
+    "skillId": "6.3",
+    "difficulty": 1,
+    "stem": "A scouting tool asks Claude to return a player profile as JSON. The code then checks `if '\"position\": \"QB\"' in response_text` to route quarterbacks to a special view, but some quarterbacks are missed. Which fix is most robust?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Parse the text as JSON, validate it against a schema, and read the position field from the parsed object.",
+        "explanation": "Correct. Parsing and then validating removes any dependence on whitespace, key order or escaping, and gives a clear failure path for malformed output."
+      },
+      {
+        "id": "B",
+        "text": "Loosen the substring check with a regular expression that tolerates extra spaces around the colon.",
+        "explanation": "A regex on serialized JSON is still fragile. Key order, escaping or nested objects can break it again."
+      },
+      {
+        "id": "C",
+        "text": "Ask Claude to return YAML instead, since YAML is easier to scan with simple string matching.",
+        "explanation": "Changing the format doesn't fix the habit of string-matching structured data. YAML has its own whitespace and quoting variations."
+      },
+      {
+        "id": "D",
+        "text": "Set temperature to 0 so that Claude always formats the JSON identically across responses.",
+        "explanation": "Current models reject non-default sampling parameters, and even fixed formatting wouldn't make substring matching a sound way to read JSON."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse"
+    ]
+  },
+  {
+    "id": "q-2.4-006",
+    "skillId": "6.3",
+    "difficulty": 3,
+    "stem": "An insurance claims service uses structured outputs to get a JSON object with a `priority` field that the schema limits to three values. A teammate wants to delete the downstream validation layer because the schema is now enforced. The worker writes results straight into a queue that other systems consume. What is the best decision?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Delete the validation layer, since structured outputs make any further shape or value checks redundant.",
+        "explanation": "Schema enforcement narrows what can come back, but the output still crosses a trust boundary. Business rules and failure paths remain the application's job."
+      },
+      {
+        "id": "B",
+        "text": "Keep validating at the boundary and route any failures to a retry or review path.",
+        "explanation": "Correct. Model output is untrusted until validated. Checking it before it reaches the queue keeps a bad value from propagating into every consumer."
+      },
+      {
+        "id": "C",
+        "text": "Replace validation with a try/except that silently drops bad records.",
+        "explanation": "Silently dropping records hides failures and loses claims. A failure path should be visible and recoverable."
+      },
+      {
+        "id": "D",
+        "text": "Turn on citations alongside structured outputs so each field can be traced back to the source text.",
+        "explanation": "Citations can't be combined with structured outputs, and tracing fields to sources wouldn't replace validating their values."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+    ]
   }
 ]

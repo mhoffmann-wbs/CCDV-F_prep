@@ -805,5 +805,41 @@
       "https://www.anthropic.com/engineering/building-effective-agents",
       "https://code.claude.com/docs/en/agent-sdk/subagents"
     ]
+  },
+  {
+    "id": "q-2.1-009",
+    "skillId": "1.1",
+    "difficulty": 2,
+    "stem": "A finance team needs five fields extracted from vendor invoices into JSON every day. The steps never change, and each invoice is a single document. A developer proposes an autonomous multi-agent system with planning and web browsing. Which design best fits the requirements?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Build the multi-agent system, since it can adapt if invoice formats change in the future.",
+        "explanation": "This adds cost, latency and failure modes for flexibility that the stated requirements don't ask for."
+      },
+      {
+        "id": "B",
+        "text": "Give an agent computer-use tools so it can open each invoice in a desktop viewer.",
+        "explanation": "Driving a GUI is slow and fragile when the document can be passed to the model directly."
+      },
+      {
+        "id": "C",
+        "text": "Use a single model call per invoice with structured outputs, and validate the JSON before storing it.",
+        "explanation": "Correct. A fixed, single-document extraction fits one call with a schema. That's the simplest design that meets the requirements."
+      },
+      {
+        "id": "D",
+        "text": "Fine-tune a custom model on past invoices before building anything else.",
+        "explanation": "This is heavy upfront work with no evidence that a prompted call with a schema falls short."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+      "https://www.anthropic.com/research/building-effective-agents"
+    ]
   }
 ]

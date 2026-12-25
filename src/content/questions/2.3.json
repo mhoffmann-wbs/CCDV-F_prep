@@ -1326,5 +1326,181 @@
       "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
       "https://platform.claude.com/docs/en/about-claude/models/migration-guide"
     ]
+  },
+  {
+    "id": "q-2.1-006",
+    "skillId": "2.3",
+    "difficulty": 1,
+    "stem": "A bank's customer-facing chat assistant has this requirement: users must see the response begin within two seconds, even when answers run to several paragraphs. Which design lever most directly addresses it?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Stream the response so text appears as it is generated, rather than after it finishes.",
+        "explanation": "Correct. Streaming delivers the first tokens almost immediately, which directly addresses time to first visible output."
+      },
+      {
+        "id": "B",
+        "text": "Process the chat requests through the Message Batches API to lower their cost.",
+        "explanation": "Batches are asynchronous and suit work nobody is waiting on. They would make interactive latency far worse."
+      },
+      {
+        "id": "C",
+        "text": "Raise max_tokens so long answers are never cut off before they finish.",
+        "explanation": "A higher output cap doesn't make the response start sooner."
+      },
+      {
+        "id": "D",
+        "text": "Require the most capable model so answers are complete on the first attempt.",
+        "explanation": "A larger model is usually slower to respond. It doesn't help a time-to-first-output target."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  },
+  {
+    "id": "q-2.4-007",
+    "skillId": "2.3",
+    "difficulty": 2,
+    "stem": "Before kickoff, a sports network's dashboard generates short previews for 300 players. Each call is independent, but the code awaits them one by one in a loop and takes 25 minutes. The previews must be ready within 10 minutes, and the account has a moderate rate limit. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Launch all 300 requests at once with Promise.all so every preview starts at the same moment.",
+        "explanation": "Firing every request at once will trip the rate limit and return a wave of 429s. Concurrency needs a cap."
+      },
+      {
+        "id": "B",
+        "text": "Submit the 300 previews to the Message Batches API and poll until the batch completes.",
+        "explanation": "Batches are cheaper but asynchronous, with results that can take much longer than ten minutes. That breaks the pre-kickoff deadline."
+      },
+      {
+        "id": "C",
+        "text": "Run the calls concurrently with a bounded limit, such as a semaphore of ten.",
+        "explanation": "Correct. Bounded concurrency removes the sequential bottleneck while keeping the request rate under the account's limits."
+      },
+      {
+        "id": "D",
+        "text": "Keep the loop but lower max_tokens so each preview returns faster.",
+        "explanation": "Shorter outputs trim a little time per call but don't fix the real problem: 300 independent calls waiting on one another."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://docs.python.org/3/library/asyncio-task.html",
+      "https://platform.claude.com/docs/en/api/rate-limits"
+    ]
+  },
+  {
+    "id": "q-2.4-009",
+    "skillId": "2.3",
+    "difficulty": 2,
+    "stem": "A game-day assistant receives three `tool_use` blocks from Claude in one turn: injury report, weather and betting line. The code runs them one at a time and sends each `tool_result` back in its own user message, which adds latency and produces malformed conversations. Which fix best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run the three tools concurrently and return all three tool_result blocks together in one user message.",
+        "explanation": "Correct. When Claude requests several tools in one turn, all of the results belong in a single user message. Running independent tools concurrently also cuts latency."
+      },
+      {
+        "id": "B",
+        "text": "Set tool_choice to force a single named tool on each turn so Claude never requests several at once.",
+        "explanation": "Forcing a specific tool is rejected on several current models, and serializing independent lookups makes the latency worse."
+      },
+      {
+        "id": "C",
+        "text": "Keep separate messages but add a short sleep between them so the API can process each result in order.",
+        "explanation": "The structure is the problem, not timing. Delays add latency and the conversation would still be malformed."
+      },
+      {
+        "id": "D",
+        "text": "Merge the three tools into one large tool that returns injuries, weather and odds as a single string.",
+        "explanation": "Collapsing well-scoped tools into one blob reduces clarity and reuse, and it sidesteps rather than fixes the result-handling bug."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use"
+    ]
+  },
+  {
+    "id": "q-2.4-010",
+    "skillId": "2.3",
+    "difficulty": 1,
+    "stem": "A customer-support platform wants Claude to score 50,000 closed tickets each night for a quality report that managers read the next morning. The first version runs inside the web app's request handler and keeps timing out. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Raise the request handler's timeout to several hours so the whole job can finish in one call.",
+        "explanation": "Long-running work in a web request ties up server capacity and still fails on any dropped connection."
+      },
+      {
+        "id": "B",
+        "text": "Stream each scoring response so the handler sees progress and doesn't time out.",
+        "explanation": "Streaming helps an interactive user see progress, but nobody is waiting on this job. It still doesn't belong in a request handler."
+      },
+      {
+        "id": "C",
+        "text": "Move the job out of the request path into a queued worker or the Message Batches API.",
+        "explanation": "Correct. Work nobody waits for belongs in the background. Batch processing also lowers cost for latency-tolerant volume like this."
+      },
+      {
+        "id": "D",
+        "text": "Fire all 50,000 requests concurrently from the handler so the job finishes before the timeout.",
+        "explanation": "Unbounded concurrency at this scale will hit rate limits immediately, and it's still the wrong place to run a nightly job."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+    ]
+  },
+  {
+    "id": "q-5.2-026",
+    "skillId": "2.3",
+    "difficulty": 1,
+    "stem": "A nightly job submits 300 player-profile requests as one Message Batch, in roster order. When the batch ends, the job writes result 1 to player 1, result 2 to player 2 and so on. Some profiles end up attached to the wrong players. Which fix best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Give each request a custom_id such as the player's ID and match results by that ID.",
+        "explanation": "Correct. Batch results can come back in any order. The custom_id on each request is returned with its result, so matching on it is the reliable way to pair them."
+      },
+      {
+        "id": "B",
+        "text": "Sort the results by their message ID before matching them up with the roster order.",
+        "explanation": "Message IDs are not tied to the order of requests in the batch, so sorting on them doesn't restore the original order."
+      },
+      {
+        "id": "C",
+        "text": "Send the 300 requests as 300 single-request batches so each result has only one owner.",
+        "explanation": "This works around the problem at the cost of managing hundreds of batches. The built-in custom_id already pairs each result with its request."
+      },
+      {
+        "id": "D",
+        "text": "Wait a few minutes after the batch ends so the results finish sorting into request order.",
+        "explanation": "Results are not reordered over time. The documentation states they may not match the order in which requests were submitted."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+    ]
   }
 ]

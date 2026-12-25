@@ -206,14 +206,13 @@ Exam Guide v1.1 took effect on 2026-12-07 ([PDF](https://cc.sj-cdn.net/instructo
 - **6.4 done (2026-12-25):** lesson written, 18 questions (2 moved from 2.3, 2 from 5.1, 1 from 6.1, 2 from 6.3; 3 re-homed from archived 2.1 and 5.2; 8 new on not-found routing, search_result tool results, cited text in user turns on API version 2026-10-21, full set vs retrieval for small and fast-changing corpora, retrieval diagnosis, custom content granularity and citations with structured data). Facts checked against the citations, search-results, reduce-hallucinations and context-windows pages and Anthropic's Contextual Retrieval post. L3's citation lines now point at 6.4; L3 has no unanswerable question yet, so the lesson suggests adding one (a candidate for 7c's lab re-map). **Phase 7b is complete.**
 
 **Phase 7c: review the kept skills against the v1.1 descriptions.**
+
+- **Dropped topics done (2026-12-25):** archived the 4 items that test named third-party frameworks (q-1.3-007, -008, -009, -022 → `archive/v1.0/questions/1.3.json`) and the 3 that test fast mode (q-5.1-014, -015, -017 → `5.1.json`). Replaced out-of-scope distractors (fast mode, websockets, thinking budgets) in q-5.1-010, -012, -028, q-5.4-005 and q-5.2-011. Kept: items where `budget_tokens` is only a rejected distractor (adaptive thinking is in scope), the first-party vs. cloud-platform items (q-2.3-009, -015, q-2.6-007, re-homed q-2.2-013), and auto-mode items (3.1 names permission modes).
+- **Re-homing done (2026-12-25):** 50 archived items moved into the v1.1 skills they fit (2.7: 14, 2.6: 9, 5.3: 7, 2.3: 5, 3.1: 4, 7.4: 3, 6.3, 8.1: 2 each, 1.1, 4.1, 5.4, 7.2: 1 each), with life-cycle and requirements wording removed. Facts rechecked: ramp limits (now named in q-2.1-019 and q-5.2-014, formerly "acceleration limits"), cache-aware ITPM, deprecation statuses and the usage export, and the Claude Code commands and flags. Left in the archive: requirements and life-cycle process, general software practice, websockets, third-party client setup, and near-duplicates of bank items (q-5.2-012, q-2.1-007). The pages test now picks an archived id instead of hard-coding one.
+- **Found for the lesson rewrites:** a spend limit you set returns **400** `invalid_request_error`; only the tier's monthly cap returns a 429 with no `retry-after` and `error_code: enforced_spend_limit_reached`. Ramp limits can return 429 below the per-minute limits. Check the 4.1 and 2.7 lessons and q-4.1-002 / q-5.2-024 against this.
+
+Still to do:
 - Rewrite the lessons, archiving the v1.0 text first.
-- Retag or archive questions on topics v1.1 dropped:
-  - frameworks: about 1 item
-  - fast mode: about 3
-  - extended thinking: about 3
-  - websockets: about 1
-  - third-party platforms: about 6, but keep those on "first-party API vs. cloud-platform deployments", which §6 still names
-- Re-home the archived 2.1, 2.2, 2.4 and 5.2 items that still fit a v1.1 skill, such as SDLC/CI items into 2.6 and architecture-requirements items into 1.1.
 - Update the cheat sheet (archive its v1.0 copy as a guide snapshot).
 - Re-map the labs, and add a golden set to L9 if it lacks one.
 - Rerun `content:links`.

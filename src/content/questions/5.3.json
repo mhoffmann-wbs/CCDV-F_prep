@@ -586,5 +586,254 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/about-claude/model-deprecations"
     ]
+  },
+  {
+    "id": "q-2.1-004",
+    "skillId": "5.3",
+    "difficulty": 2,
+    "stem": "A retail company's requirement for an email classifier reads: \"Lowest cost that achieves at least 95% accuracy on our labeled set.\" The engineering team defaults to the most capable model available. Which approach best fits the requirement?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Use the most capable model to give the team a safety margin.",
+        "explanation": "The requirement asks for the cheapest model that passes, not the strongest. Extra capability adds cost the requirement doesn't call for."
+      },
+      {
+        "id": "B",
+        "text": "Evaluate candidate models on the labeled set and pick the cheapest that reaches 95%.",
+        "explanation": "Correct. Measuring candidates against the stated threshold and picking the least expensive passer meets both halves of the requirement."
+      },
+      {
+        "id": "C",
+        "text": "Use the smallest model available, since cost is the first constraint listed in the requirement.",
+        "explanation": "The cheapest model may miss the accuracy threshold. Both constraints have to hold."
+      },
+      {
+        "id": "D",
+        "text": "Pick a model from a public benchmark leaderboard rather than spending time on internal evals.",
+        "explanation": "Public benchmarks don't measure this company's emails. The requirement names its own labeled set."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.1-014",
+    "skillId": "5.3",
+    "difficulty": 2,
+    "stem": "A sports-medicine company's contract requires zero data retention (ZDR) for all player health data sent to Claude. The architect's design uses Claude Fable 5.1 because it scored best in early tests. Which step best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Check which models and features the ZDR arrangement allows, then choose from those",
+        "explanation": "Correct. Retention requirements limit which features and models you can use. Claude Fable 5.1, for example, requires 30-day retention unless Anthropic has expressly authorized otherwise, so eligibility must be checked before committing."
+      },
+      {
+        "id": "B",
+        "text": "Build on Claude Fable 5.1 first and look at retention terms once the system is in production",
+        "explanation": "A compliance constraint discovered after launch forces a redesign or a breach. Stated constraints should shape the design from the start."
+      },
+      {
+        "id": "C",
+        "text": "Strip player names from the data, which removes the need for ZDR altogether",
+        "explanation": "The contract requires ZDR for health data. Removing names doesn't change a contractual requirement."
+      },
+      {
+        "id": "D",
+        "text": "Choose the model with the best test scores, because data retention is handled by the cloud provider",
+        "explanation": "Retention terms depend on the arrangement and the model, so the requirement can't be left to the provider by default."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention"
+    ]
+  },
+  {
+    "id": "q-2.2-001",
+    "skillId": "5.3",
+    "difficulty": 1,
+    "stem": "A sports network's recap job uses a Claude model that has just been marked Deprecated, with a retirement date three months away. Which response best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep running unchanged until the retirement date, then switch the model ID in production.",
+        "explanation": "After retirement, requests fail. Waiting leaves no time to evaluate the replacement or fix prompts."
+      },
+      {
+        "id": "B",
+        "text": "Change the model ID in production today, then watch for complaints from viewers.",
+        "explanation": "Swapping first and testing later means users find the regressions. Evaluate before rolling out."
+      },
+      {
+        "id": "C",
+        "text": "Ignore the notice, since a pinned model ID keeps working indefinitely after deprecation.",
+        "explanation": "Pinning fixes the weights, not the lifetime. Deprecated models still have a retirement date, after which they fail."
+      },
+      {
+        "id": "D",
+        "text": "Evaluate the replacement on the recap evals, adjust prompts, and migrate before retirement.",
+        "explanation": "Correct. The notice period exists for evaluating and migrating. Treating it as a small project avoids a forced, untested cutover."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "https://platform.claude.com/docs/en/about-claude/models/migration-guide"
+    ]
+  },
+  {
+    "id": "q-2.2-007",
+    "skillId": "5.3",
+    "difficulty": 3,
+    "stem": "An enterprise with dozens of services, several API keys and no central inventory receives a deprecation notice for a model. The platform lead needs to find which services still call it before the retirement date. Which first step is most reliable?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Search the main application repository for the model ID and update every match found.",
+        "explanation": "Model IDs can live in other repos, config stores or environment variables. One repo search will miss them."
+      },
+      {
+        "id": "B",
+        "text": "Wait for retirement and fix whichever services start failing.",
+        "explanation": "After retirement, requests fail. That approach turns the notice period into an outage."
+      },
+      {
+        "id": "C",
+        "text": "Ask Anthropic support to migrate the remaining traffic automatically to the replacement model.",
+        "explanation": "Model IDs are never changed under you. Each caller must be updated and evaluated deliberately."
+      },
+      {
+        "id": "D",
+        "text": "Export the Console usage report and review it by API key and model.",
+        "explanation": "Correct. The usage export breaks down usage by key and model, which reveals every caller still on the deprecated model."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    ]
+  },
+  {
+    "id": "q-2.2-012",
+    "skillId": "5.3",
+    "difficulty": 3,
+    "stem": "A sportsbook compliance team must approve any change to its Claude-based bet-slip explainer. The team wants evidence of how a candidate replacement model behaves on real production inputs before any customer sees its output. Offline evals have already passed. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run the candidate in shadow mode: send it a copy of live requests, log and compare its outputs, and show customers only the current model's answers",
+        "explanation": "Correct. Shadow traffic produces evidence on real inputs with zero customer exposure, which is exactly the constraint the compliance team set."
+      },
+      {
+        "id": "B",
+        "text": "Canary the candidate to 5% of customers and compare complaint rates between the two groups",
+        "explanation": "A canary is a good rollout step, but it shows the new model's output to real customers, which the stated constraint rules out."
+      },
+      {
+        "id": "C",
+        "text": "Re-run the offline eval set several more times with different random seeds",
+        "explanation": "Repeating the same offline set adds no information about real production inputs, which is what the team asked for."
+      },
+      {
+        "id": "D",
+        "text": "Switch all traffic over at night when volume is low and switch back if anything looks wrong",
+        "explanation": "Low traffic still means real customers see unapproved output, and night-time volume is too small to be representative."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "https://platform.claude.com/docs/en/about-claude/models/migration-guide"
+    ]
+  },
+  {
+    "id": "q-2.2-013",
+    "skillId": "5.3",
+    "difficulty": 2,
+    "stem": "A club runs its recap service on Claude through Amazon Bedrock. Its maintenance calendar tracks model retirement dates taken only from Anthropic's model deprecations page. Which gap does this leave in the maintenance plan?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "None, because model lifecycles are identical on every platform that offers Claude",
+        "explanation": "Partner platforms run their own lifecycle schedules, so one platform's dates don't cover another."
+      },
+      {
+        "id": "B",
+        "text": "Bedrock models never retire, so the calendar is tracking dates that don't apply",
+        "explanation": "Models retire on Bedrock too, on Bedrock's own schedule."
+      },
+      {
+        "id": "C",
+        "text": "Bedrock sets its own retirement schedule, which the plan must track too",
+        "explanation": "Correct. Partner platforms set their own lifecycle dates. The maintenance plan has to follow the dates of the platform the service actually runs on."
+      },
+      {
+        "id": "D",
+        "text": "Retirement only matters on the first-party API, so the calendar can be dropped",
+        "explanation": "A retired model fails on any platform. Dropping the calendar invites an unplanned outage."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "https://code.claude.com/docs/en/model-config"
+    ]
+  },
+  {
+    "id": "q-2.2-018",
+    "skillId": "5.3",
+    "difficulty": 1,
+    "stem": "On Anthropic's model deprecations page, the model behind a club's recap service is listed as \"Legacy\". A new team member asks what this status means for the maintenance plan. Which reading is accurate?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Requests to the model already fail, so the service must switch to another model today",
+        "explanation": "That describes a retired model. Legacy models still serve requests."
+      },
+      {
+        "id": "B",
+        "text": "The model has a set retirement date and a named replacement, so a migration must be scheduled before that date",
+        "explanation": "That describes a deprecated model. Legacy is the earlier stage, before a retirement date is assigned."
+      },
+      {
+        "id": "C",
+        "text": "It gets no more updates and might be deprecated later, so watch it and plan to evaluate a successor",
+        "explanation": "Correct. Legacy means no further updates and possible future deprecation. The sensible plan is to monitor the status and prepare an evaluation of a replacement."
+      },
+      {
+        "id": "D",
+        "text": "The model is the current recommended default, and its weights will keep being improved",
+        "explanation": "Legacy models are not the recommended default and receive no further updates."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    ]
   }
 ]

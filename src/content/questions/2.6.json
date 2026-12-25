@@ -721,5 +721,360 @@
     "sourceLinks": [
       "https://code.claude.com/docs/en/memory"
     ]
+  },
+  {
+    "id": "q-2.1-018",
+    "skillId": "2.6",
+    "difficulty": 2,
+    "stem": "A league's compliance office requires that, for any disputed injury summary produced by a Claude feature, the team can reconstruct within 30 days exactly what produced it. Which design best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep the final summaries in the data warehouse for 30 days, so any disputed one can be pulled up again later",
+        "explanation": "The output alone doesn't show what produced it. Without the inputs, prompt version and model, nobody can explain or reproduce the summary."
+      },
+      {
+        "id": "B",
+        "text": "Log each request's prompt version, model ID, inputs, output and request ID, and keep them for 30 days",
+        "explanation": "Correct. The requirement is reconstruction, so every factor that shaped the output has to be recorded and retained for the stated period."
+      },
+      {
+        "id": "C",
+        "text": "Re-run the same prompt when a dispute arises, so the disputed summary can be regenerated on demand",
+        "explanation": "Outputs vary between runs, and the prompt or model may have changed since. A rerun shows what the system does now, not what it did then."
+      },
+      {
+        "id": "D",
+        "text": "Ask Claude to append a short explanation of its reasoning to the end of every summary it writes",
+        "explanation": "A self-description inside the output is not an audit trail. It records neither the configuration nor the exact inputs that were sent."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors",
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.2-005",
+    "skillId": "2.6",
+    "difficulty": 3,
+    "stem": "A league has approved a new version of its game-preview prompt after it passed the eval set. It now has to reach all 32 teams' apps during the season with minimal risk. Which TWO practices best fit the deployment? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Deploy to all 32 teams at once on a Sunday so the change lands during peak usage and is noticed quickly.",
+        "explanation": "A full rollout at peak exposes every user to an unknown failure at the worst moment."
+      },
+      {
+        "id": "B",
+        "text": "Release to one division first and watch quality, latency and error metrics before expanding.",
+        "explanation": "Correct. A canary release limits the blast radius and confirms in production what the evals predicted."
+      },
+      {
+        "id": "C",
+        "text": "Keep the previous prompt version deployable so it can be restored quickly if metrics drop.",
+        "explanation": "Correct. A ready rollback target turns a regression into a quick revert instead of an emergency fix."
+      },
+      {
+        "id": "D",
+        "text": "Skip monitoring for this release because the prompt already passed the eval set.",
+        "explanation": "Evals approximate production. Monitoring is how you catch what the eval set missed."
+      },
+      {
+        "id": "E",
+        "text": "Upgrade the model ID at the same time so the teams only see a single disruption.",
+        "explanation": "Combining changes makes any regression hard to attribute and roll back."
+      }
+    ],
+    "correct": [
+      "B",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.2-008",
+    "skillId": "2.6",
+    "difficulty": 2,
+    "stem": "A sports-data company is adding Claude features to its existing DevOps pipeline. The team wants every change to a prompt, model ID or SDK version to be checked before it can deploy. Which TWO pipeline steps best fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run the eval suite with a pass threshold as a required gate on every such change.",
+        "explanation": "Correct. Evals check output quality against success criteria, which ordinary tests can't do for non-deterministic outputs."
+      },
+      {
+        "id": "B",
+        "text": "Run the eval suite only when the model ID changes, since prompt edits are low risk.",
+        "explanation": "Prompt and SDK changes can shift behavior just as much. Each one needs the gate."
+      },
+      {
+        "id": "C",
+        "text": "Skip unit tests for prompt-only changes because no application code has changed.",
+        "explanation": "Prompt changes can break parsing or schema assumptions that the unit and integration tests protect."
+      },
+      {
+        "id": "D",
+        "text": "Run unit and integration tests, including validation of the output schema, alongside the evals.",
+        "explanation": "Correct. Conventional tests catch integration and parsing breaks, and they complement evals rather than being replaced by them."
+      },
+      {
+        "id": "E",
+        "text": "Have one engineer manually spot-check a single output before each deployment.",
+        "explanation": "A single manual check isn't repeatable and samples far too little of the input space."
+      }
+    ],
+    "correct": [
+      "A",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.2-011",
+    "skillId": "2.6",
+    "difficulty": 2,
+    "stem": "Two hours after a prompt update ships, a fantasy-football bot starts recommending injured players. The previous prompt version is still tagged in the repository. Which TWO actions best fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Roll back to the previous prompt version now, then investigate the regression offline",
+        "explanation": "Correct. Restoring a known-good version stops the user impact first; diagnosis can then happen without pressure."
+      },
+      {
+        "id": "B",
+        "text": "Hotfix the live prompt directly in production and keep adjusting it until complaints stop",
+        "explanation": "Untested edits in production can create new regressions and leave no reviewed version to roll back to."
+      },
+      {
+        "id": "C",
+        "text": "Add the failing injured-player cases to the eval set so the fix and future changes are tested against them",
+        "explanation": "Correct. Turning a production failure into a permanent eval case prevents the same regression from shipping again."
+      },
+      {
+        "id": "D",
+        "text": "Switch to a larger model at the same time, since a stronger model should avoid this kind of mistake",
+        "explanation": "Changing the model during an incident adds a second variable, makes the cause harder to find and may bring new behaviour of its own."
+      },
+      {
+        "id": "E",
+        "text": "Leave the new version running and wait for a week of data before deciding whether it is a real problem",
+        "explanation": "A clear, user-visible regression with a ready rollback target should be reverted now, not observed."
+      }
+    ],
+    "correct": [
+      "A",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-2.4-012",
+    "skillId": "2.6",
+    "difficulty": 2,
+    "stem": "A platform team wants every engineer who clones the payments repository to get the team's Claude Code permission rules and its release skill automatically. Personal preferences and credentials must never reach the remote. Which TWO paths should be committed to git? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "`.claude/settings.local.json`, so each engineer's approvals are shared across the team.",
+        "explanation": "This file holds personal, per-project overrides and is meant to stay out of git."
+      },
+      {
+        "id": "B",
+        "text": "`.claude/settings.json`, which holds the shared project permissions and hooks.",
+        "explanation": "Correct. The shared project settings file is designed to be committed so everyone gets the same rules."
+      },
+      {
+        "id": "C",
+        "text": "`.env`, so new engineers have the API keys they need to run the app locally.",
+        "explanation": "Secrets must never be committed. Each engineer should supply keys through a secret store or their own environment."
+      },
+      {
+        "id": "D",
+        "text": "`CLAUDE.local.md`, so the team can read each developer's private notes on the codebase.",
+        "explanation": "CLAUDE.local.md is for personal, project-specific notes and belongs in .gitignore."
+      },
+      {
+        "id": "E",
+        "text": "`.claude/skills/release/`, which contains the team's release procedure as a skill.",
+        "explanation": "Correct. Project skills under .claude/ are committed so that every teammate can invoke the same procedure."
+      }
+    ],
+    "correct": [
+      "B",
+      "E"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/settings",
+      "https://code.claude.com/docs/en/skills"
+    ]
+  },
+  {
+    "id": "q-2.4-014",
+    "skillId": "2.6",
+    "difficulty": 1,
+    "stem": "A software company wants Claude to draft a fix whenever a maintainer comments `@claude` on a GitHub issue. Fixes must still go through the repository's normal review and branch protection. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Install Claude Code GitHub Actions so Claude answers mentions by opening pull requests.",
+        "explanation": "Correct. The GitHub Action responds to @claude mentions and turns issues into pull requests, so the existing review and protection rules still apply."
+      },
+      {
+        "id": "B",
+        "text": "Give Claude a token that can push directly to main when it is mentioned.",
+        "explanation": "Pushing straight to main bypasses review and branch protection, which the requirement keeps in place."
+      },
+      {
+        "id": "C",
+        "text": "Run a cron job on a developer's laptop that polls issues and applies Claude's patches locally.",
+        "explanation": "A laptop cron job is fragile and invisible to the team, and it still doesn't route changes through pull requests."
+      },
+      {
+        "id": "D",
+        "text": "Replace the CI test stage with a Claude review step, since Claude will already have checked the fix.",
+        "explanation": "AI-written changes need the same automated tests as any other change. A review step doesn't replace them."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/github-actions"
+    ]
+  },
+  {
+    "id": "q-2.4-023",
+    "skillId": "2.6",
+    "difficulty": 1,
+    "stem": "A developer adds a line `// allow test runner` above a new permission rule in the repository's `.claude/settings.json`. Afterwards, none of the project's settings seem to take effect. What is the most likely cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Permission rules must be listed in alphabetical order, and the new rule is out of place",
+        "explanation": "Rule order isn't a JSON validity requirement. The file breaks for a more basic reason."
+      },
+      {
+        "id": "B",
+        "text": "JSON doesn't allow comments, so the file no longer parses as valid JSON",
+        "explanation": "Correct. JSON has no comment syntax (and no trailing commas). A single `//` line makes the whole file invalid, so none of its settings load."
+      },
+      {
+        "id": "C",
+        "text": "Project settings only load after `claude --resume`, so the session must be resumed",
+        "explanation": "Settings load at session start. Resuming doesn't repair an unparseable file."
+      },
+      {
+        "id": "D",
+        "text": "Comments are allowed, but only in `settings.local.json`, not in the shared file",
+        "explanation": "Both files are JSON. Neither accepts comments."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/settings"
+    ]
+  },
+  {
+    "id": "q-2.4-032",
+    "skillId": "2.6",
+    "difficulty": 2,
+    "stem": "After a teammate ran npm install on a fresh checkout, a service started failing because the Anthropic SDK had jumped to a new major version with breaking changes. Which TWO practices best prevent this? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Always install the latest SDK version so the service gets bug fixes as soon as they ship.",
+        "explanation": "Floating to the latest version is exactly how the breaking major version arrived."
+      },
+      {
+        "id": "B",
+        "text": "Declare a version range that stays within the current major version, and make major upgrades deliberately in a dedicated PR that runs the tests.",
+        "explanation": "Correct. Semantic versioning signals breaking changes through the major version. Upgrading on purpose, with tests, turns a surprise into a reviewed change."
+      },
+      {
+        "id": "C",
+        "text": "Commit the lockfile and install with npm ci in CI and deployments, so every environment gets the exact same dependency versions.",
+        "explanation": "Correct. A committed lockfile with npm ci makes installs reproducible, so no environment picks up a new major version by surprise."
+      },
+      {
+        "id": "D",
+        "text": "Drop the SDK and call the HTTP API directly, so that no dependency can change.",
+        "explanation": "This gives up typed errors, retries and streaming helpers. Version pinning solves the problem without that cost."
+      },
+      {
+        "id": "E",
+        "text": "Copy the SDK source into the repository and edit it locally whenever the API changes.",
+        "explanation": "Vendoring and patching the SDK creates a long-term maintenance burden and cuts the service off from upstream fixes."
+      }
+    ],
+    "correct": [
+      "B",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://docs.npmjs.com/cli/commands/npm-ci",
+      "https://semver.org/"
+    ]
+  },
+  {
+    "id": "q-5.2-029",
+    "skillId": "2.6",
+    "difficulty": 2,
+    "stem": "A stats-commentary service on Claude Sonnet 4.6 sends temperature 0.3 on every request. The team upgrades the official SDK to its newest major version and changes nothing else. Every request now fails with a 400 error, although the model ID is the same. Which two statements correctly explain or fix this? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "The model ID was silently pointed at a newer model that rejects sampling parameters.",
+        "explanation": "A model ID names a fixed model and doesn't change underneath you. What changed is the API version the new SDK sends."
+      },
+      {
+        "id": "B",
+        "text": "The new SDK major version sends API version 2026-10-21, which rejects sampling parameters.",
+        "explanation": "Correct. Each SDK major version sends the API version that was current at its release. In 2026-10-21, any request that sends temperature, top_p or top_k returns a 400 on every model."
+      },
+      {
+        "id": "C",
+        "text": "The 400 is a transient server error, so retrying with exponential backoff will clear it.",
+        "explanation": "A 400 means the request is invalid. The same request fails again on every retry until it changes."
+      },
+      {
+        "id": "D",
+        "text": "Stop sending temperature and steer consistency with clearer prompts, examples and validation.",
+        "explanation": "Correct. The migration guide says to stop sending the parameter (or keep that request on the older API version for now). Without it, requests sample with the defaults, so consistency has to come from prompt design and checks."
+      },
+      {
+        "id": "E",
+        "text": "Send temperature at its default value of 1.0 instead, which the new API version accepts.",
+        "explanation": "In 2026-10-21 a sampling parameter returns a 400 even at its default value. The parameter has to be left out entirely."
+      }
+    ],
+    "correct": [
+      "B",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/migration-2026-10-21",
+      "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python"
+    ]
   }
 ]

@@ -32,14 +32,25 @@ describe('question bank', () => {
     // Ids are permanent (progress is keyed by them), so a question that moves keeps its id. Each skill
     // lists the id prefixes it may take in besides its own:
     // - 7.2: v1.0 skill 7.3 Claude Hooks, merged into 7.2 by v1.1.
-    // - 2.7: retry, streaming and ingestion items from 2.3 and 4.1, and from archived v1.0 skills 2.4 and 5.2.
-    // - 3.2: Skills, plugins, subagents and hooks items from 2.5, 3.1 and 8.3.
+    // - 2.7, 3.2, 4.2, 6.4: the four new v1.1 skills, built partly from items of kept skills.
+    // - The 2.1, 2.2, 2.4 and 5.2 prefixes: items of those retired v1.0 skills that were re-homed from
+    //   the archive into a v1.1 skill they still fit (Phase 7c).
     const formerPrefixes: Record<string, string[]> = {
-      '7.2': ['7.3'],
-      '2.7': ['2.3', '2.4', '4.1', '5.2'],
+      '1.1': ['2.1'],
+      '2.3': ['2.1', '2.4', '5.2'],
+      '2.6': ['2.1', '2.2', '2.4', '5.2'],
+      '2.7': ['2.1', '2.2', '2.3', '2.4', '4.1', '5.2'],
+      '3.1': ['2.4'],
       '3.2': ['2.5', '3.1', '8.3'],
+      '4.1': ['5.2'],
       '4.2': ['2.1', '2.2', '4.1', '6.2'],
+      '5.3': ['2.1', '2.2'],
+      '5.4': ['2.1'],
+      '6.3': ['2.4'],
       '6.4': ['2.1', '2.3', '5.1', '5.2', '6.1', '6.3'],
+      '7.2': ['2.1', '7.3'],
+      '7.4': ['2.4', '5.2'],
+      '8.1': ['2.4'],
     }
     for (const q of QUESTIONS.filter((q) => !q.official)) {
       const prefix = q.id.match(/^q-(\d\.\d)-/)![1]

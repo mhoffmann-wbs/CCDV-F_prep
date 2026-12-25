@@ -693,5 +693,153 @@
       "https://code.claude.com/docs/en/permission-modes",
       "https://code.claude.com/docs/en/headless"
     ]
+  },
+  {
+    "id": "q-2.4-013",
+    "skillId": "3.1",
+    "difficulty": 2,
+    "stem": "A developer runs two Claude Code sessions in the same checkout of a league-stats repo: one fixes a scoring bug while the other builds a new playoff-odds feature. The sessions keep overwriting each other's files and switching branches under each other. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run both sessions in plan mode so neither one is allowed to edit files until the other finishes.",
+        "explanation": "Plan mode only defers editing. The two tasks would still collide in the same working directory once they start changing files."
+      },
+      {
+        "id": "B",
+        "text": "Have each session run git checkout on its own branch before editing.",
+        "explanation": "Both sessions share one working tree, so checking out a branch in one changes the files under the other."
+      },
+      {
+        "id": "C",
+        "text": "Copy the source folder to a temporary directory without git and merge the changes by hand later.",
+        "explanation": "Dropping version control loses history and makes the eventual merge manual and error-prone."
+      },
+      {
+        "id": "D",
+        "text": "Start each session in its own git worktree, for example with claude --worktree.",
+        "explanation": "Correct. Worktrees give each task its own working directory on its own branch while sharing the repository's history, so parallel sessions don't collide."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/worktrees",
+      "https://git-scm.com/docs/git-worktree"
+    ]
+  },
+  {
+    "id": "q-2.4-016",
+    "skillId": "3.1",
+    "difficulty": 1,
+    "stem": "Before opening a pull request, a developer wants Claude Code to check the changes on their current branch for correctness bugs. They don't need style cleanups right now. Which built-in option best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run /simplify, which reviews the changed code and applies cleanups to it.",
+        "explanation": "/simplify focuses on reuse and simplification cleanups. It explicitly doesn't hunt for bugs."
+      },
+      {
+        "id": "B",
+        "text": "Run /code-review, which reviews the branch's changes for correctness bugs.",
+        "explanation": "Correct. /code-review reviews the branch's diff and reports correctness bugs, which is what the developer wants."
+      },
+      {
+        "id": "C",
+        "text": "Run /security-review, which reviews the pending changes for vulnerabilities.",
+        "explanation": "A security review looks for vulnerabilities. It's useful, but it's not aimed at general correctness bugs."
+      },
+      {
+        "id": "D",
+        "text": "Run /context, which shows which files from the branch are loaded in context.",
+        "explanation": "/context visualizes context-window usage. It doesn't review code at all."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/code-review-local"
+    ]
+  },
+  {
+    "id": "q-2.4-026",
+    "skillId": "3.1",
+    "difficulty": 1,
+    "stem": "Before releasing a new login flow for a fan app, a developer wants Claude Code to look specifically for vulnerabilities in the branch's changes, such as injection or unsafe handling of tokens. Which built-in option best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "`/simplify`, which reviews the branch's changes and cleans them up",
+        "explanation": "`/simplify` suggests cleanups. It doesn't hunt for bugs or vulnerabilities."
+      },
+      {
+        "id": "B",
+        "text": "`/compact`, so Claude can hold the whole branch in context",
+        "explanation": "`/compact` summarizes the conversation. It isn't a review tool."
+      },
+      {
+        "id": "C",
+        "text": "`/init`, which re-scans the codebase and updates CLAUDE.md",
+        "explanation": "`/init` drafts or improves CLAUDE.md. It doesn't review changes."
+      },
+      {
+        "id": "D",
+        "text": "`/security-review`, which checks the changes for vulnerabilities",
+        "explanation": "Correct. `/security-review` is the built-in review focused on security issues in the pending changes."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/commands",
+      "https://code.claude.com/docs/en/code-review-local"
+    ]
+  },
+  {
+    "id": "q-2.4-037",
+    "skillId": "3.1",
+    "difficulty": 2,
+    "stem": "A team wants a CI job that runs Claude Code on each pull request to list functions that lack tests, and a later step parses the list. The first attempt hangs waiting for a permission prompt, and the parser chokes on prose. Which TWO changes best fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Run `claude -p` with `--allowedTools` listing only the tools the job needs, such as `Read`",
+        "explanation": "Correct. Non-interactive mode with pre-approved tools removes the prompt, and listing only what's needed keeps the job least-privilege."
+      },
+      {
+        "id": "B",
+        "text": "Add `--output-format json` with `--json-schema`, and read the `structured_output` field",
+        "explanation": "Correct. A schema gives the parser structured data instead of prose. The script should still check that the field is present."
+      },
+      {
+        "id": "C",
+        "text": "Start an interactive session in the CI container and pipe \"yes\" into every prompt it shows",
+        "explanation": "This approves whatever Claude asks for, without review, and is fragile to automate."
+      },
+      {
+        "id": "D",
+        "text": "Commit an allow rule for every Bash command to the repository, so no prompt can ever appear",
+        "explanation": "This grants far more than a read-only analysis job needs, to every developer and every run."
+      },
+      {
+        "id": "E",
+        "text": "Tell Claude in the prompt to answer in JSON only, and pull the list out with a regular expression",
+        "explanation": "A prompt request doesn't guarantee the format, and regex parsing of free text stays fragile."
+      }
+    ],
+    "correct": [
+      "A",
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/headless"
+    ]
   }
 ]

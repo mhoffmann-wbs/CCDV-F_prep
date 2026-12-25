@@ -506,5 +506,112 @@
       "https://platform.claude.com/docs/en/manage-claude/app-attest",
       "https://platform.claude.com/docs/en/manage-claude/authentication"
     ]
+  },
+  {
+    "id": "q-2.4-030",
+    "skillId": "7.4",
+    "difficulty": 1,
+    "stem": "A developer sets up a GitHub Actions workflow that runs Claude Code on pull requests and pastes the Claude API key directly into the committed workflow YAML so it works on the first try. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Use a repository secret in the workflow and rotate the exposed key",
+        "explanation": "Correct. Keys never go in git. A repository secret keeps the value out of the code, and the committed key must be treated as leaked."
+      },
+      {
+        "id": "B",
+        "text": "Keep the key in the YAML but make the repository private to the team",
+        "explanation": "Everyone with repo access, every clone and the git history still hold the key."
+      },
+      {
+        "id": "C",
+        "text": "Move the key into CLAUDE.md so Claude Code can find it during the run",
+        "explanation": "CLAUDE.md is committed too, and it puts the key into the model's context."
+      },
+      {
+        "id": "D",
+        "text": "Base64-encode the key in the YAML so it isn't readable",
+        "explanation": "Base64 is an encoding, not encryption. Anyone can decode it."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/github-actions"
+    ]
+  },
+  {
+    "id": "q-5.2-008",
+    "skillId": "7.4",
+    "difficulty": 2,
+    "stem": "A team building a fan-facing React app wants Claude's answers to type out live in the browser. A developer proposes putting the API key in the front-end bundle so the browser can stream directly from the API and skip the backend. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ship the key in the bundle but obfuscate it, and rotate it weekly to limit exposure.",
+        "explanation": "Anything shipped to the browser can be extracted. Obfuscation and rotation don't stop misuse of a leaked key in between."
+      },
+      {
+        "id": "B",
+        "text": "Create a separate low-limit key for the browser so that leaks cost less money.",
+        "explanation": "A leaked key is still usable by anyone until it's revoked. Lower limits only cap the damage."
+      },
+      {
+        "id": "C",
+        "text": "Have the browser call the API directly but require users to log in before the key is loaded.",
+        "explanation": "Once the key reaches the browser, any logged-in user can copy it and use it outside the app."
+      },
+      {
+        "id": "D",
+        "text": "Keep the key on the backend, stream from the API there, and relay the text deltas to the browser.",
+        "explanation": "Correct. The backend holds credentials and calls the API with the SDK's streaming support, then forwards deltas to the browser over SSE or a websocket. The key never leaves the server."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming",
+      "https://platform.claude.com/docs/en/api/overview"
+    ]
+  },
+  {
+    "id": "q-5.2-015",
+    "skillId": "7.4",
+    "difficulty": 1,
+    "stem": "A developer on a fantasy-sports team hardcodes the Claude API key into the source file of a new service so it works in local testing. The repository is shared with contractors. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Commit the key but restrict repository access to the core team members only.",
+        "explanation": "Secrets in source control spread to clones, forks and history. Access restrictions don't remove them."
+      },
+      {
+        "id": "B",
+        "text": "Encode the key in base64 inside the source file so it isn't readable at a glance.",
+        "explanation": "Base64 is an encoding, not encryption. Anyone can decode the key."
+      },
+      {
+        "id": "C",
+        "text": "Split the key into two string constants in different files and join them at runtime.",
+        "explanation": "The key is still in the repository and can be reassembled by anyone who reads the code."
+      },
+      {
+        "id": "D",
+        "text": "Load the key from an environment variable or secret store, as the SDK client expects.",
+        "explanation": "Correct. A zero-argument SDK client reads credentials from the environment, so the key stays out of code and can be rotated without code changes."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/cli-sdks-libraries/overview",
+      "https://platform.claude.com/docs/en/api/overview"
+    ]
   }
 ]

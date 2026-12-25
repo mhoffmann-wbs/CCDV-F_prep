@@ -805,5 +805,83 @@
       "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use",
       "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
     ]
+  },
+  {
+    "id": "q-2.4-003",
+    "skillId": "8.1",
+    "difficulty": 2,
+    "stem": "A stadium app lets Claude call a `purchase_tickets` tool, which your backend implements as a POST to the internal payments service. During a network blip the POST times out, and the agent loop retries it, so some fans were charged twice. Which TWO changes make the retry safe? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Send a client-generated idempotency key with each purchase so the payments service ignores duplicates.",
+        "explanation": "Correct. An idempotency key lets the server recognize a repeated POST and return the original result instead of charging again."
+      },
+      {
+        "id": "B",
+        "text": "Change the purchase call from POST to GET, because GET requests are idempotent by definition.",
+        "explanation": "Idempotency is a promise about semantics, not a property you gain by renaming the method. A GET that charges a card is still unsafe and violates REST conventions."
+      },
+      {
+        "id": "C",
+        "text": "Remove retries from the purchase path entirely and raise the request timeout to ten minutes.",
+        "explanation": "Long timeouts make fans wait and still leave the outcome unknown after a dropped connection. The real fix is making a retry harmless."
+      },
+      {
+        "id": "D",
+        "text": "Before retrying, look up the order by its client-generated ID and only resend if no charge exists.",
+        "explanation": "Correct. Checking the order's status first turns an unknown outcome into a known one, so the retry only happens when the first attempt really failed."
+      },
+      {
+        "id": "E",
+        "text": "Ask Claude in the system prompt to call the purchase tool only once per conversation.",
+        "explanation": "A prompt instruction can't stop the transport layer from replaying a request. Duplicate protection has to be enforced in code."
+      }
+    ],
+    "correct": [
+      "A",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors",
+      "https://developer.mozilla.org/en-US/docs/Glossary/Idempotent"
+    ]
+  },
+  {
+    "id": "q-2.4-035",
+    "skillId": "8.1",
+    "difficulty": 2,
+    "stem": "An internal roster service that a Claude tool calls returns HTTP 200 for every request and reports failures in the body, such as `{\"ok\": false, \"msg\": \"player not found\"}`. Monitoring shows no errors, the API gateway caches failed lookups, and every client must parse the body to detect a failure. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep 200 for every response, and add a numeric error-code field to the JSON body that every client has to check",
+        "explanation": "Clients still have to parse every body, and HTTP-level tools such as monitoring, caching and retries still see each failure as a success."
+      },
+      {
+        "id": "B",
+        "text": "Return 500 for every kind of failure, so that clients and the gateway always retry those requests",
+        "explanation": "500 means a server fault. Treating a missing player or bad input as one invites pointless retries of requests that can never succeed."
+      },
+      {
+        "id": "C",
+        "text": "Return 204 No Content for failures, since a failed lookup has no player data to send back",
+        "explanation": "204 is a success status, so monitoring and caching would still treat the failure as a successful response."
+      },
+      {
+        "id": "D",
+        "text": "Use status codes that fit each outcome, such as 404 or 400, and return failures to Claude as `is_error` results",
+        "explanation": "Correct. Accurate status codes let standard tooling see, cache and retry correctly, and an `is_error` tool result tells Claude the call failed so it can adapt."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+      "https://platform.claude.com/docs/en/agents-and-tools/tool-use/implement-tool-use"
+    ]
   }
 ]

@@ -196,8 +196,8 @@
       },
       {
         "id": "C",
-        "text": "Turn on fast mode so each note finishes sooner and uses less time.",
-        "explanation": "Fast mode costs more per token. It buys speed, not savings."
+        "text": "Switch to the most capable tier so each note needs fewer revision passes.",
+        "explanation": "There is no revision loop to shorten, and a more capable tier costs more per token, so the bill goes up."
       },
       {
         "id": "D",
@@ -768,6 +768,42 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "https://platform.claude.com/docs/en/build-with-claude/effort"
+    ]
+  },
+  {
+    "id": "q-2.1-011",
+    "skillId": "5.4",
+    "difficulty": 2,
+    "stem": "Every night, a club summarizes about 2,000 practice-report transcripts that coaches read the next morning. The job makes real-time API calls in a tight loop, hits 429 rate-limit errors and costs more than budgeted. Nobody waits on any single summary. Which design best fits the requirements?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep the real-time loop and add more parallel workers so the job finishes before the 429s accumulate",
+        "explanation": "More parallel calls push harder against the same rate limits and don't lower the cost."
+      },
+      {
+        "id": "B",
+        "text": "Stream every response so each summary starts arriving sooner",
+        "explanation": "Streaming improves perceived latency for a waiting user. Here nobody is waiting, so it addresses neither rate limits nor cost."
+      },
+      {
+        "id": "C",
+        "text": "Move to the most capable model so each summary needs fewer retries",
+        "explanation": "A larger model raises the cost per summary and does nothing about the request volume that triggers the 429s."
+      },
+      {
+        "id": "D",
+        "text": "Submit the transcripts through the Message Batches API and collect the results before morning",
+        "explanation": "Correct. Batch processing is asynchronous and lower-cost, and it suits work with an overnight deadline that nobody waits on in real time."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+      "https://platform.claude.com/docs/en/api/rate-limits"
     ]
   }
 ]
