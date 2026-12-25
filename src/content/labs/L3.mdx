@@ -52,7 +52,7 @@ Run `uv run pytest`, then open the PDF. Each page has a header, a legend, and a 
 
 TODO 1: `count`. `count_tokens` is free, so measure before you send a document a hundred times. Divide by the two pages. Claude reads each PDF page twice: as an **image** of the page and as its **extracted text**, which is why it understands tables and layout, and why a page costs more than its words suggest. The docs give a typical range of 1,500–3,000 text tokens per page, plus the image tokens.
 
-The limits apply to the whole request: 32 MB, and 600 pages (100 when the request's context window is under 1M tokens).
+The limits apply to the whole request: 128 MB on the first-party API (32 MB on the Anthropic-operated cloud platforms, less on Bedrock and Google-managed Vertex), and 600 pages (100 when the request's context window is under 1M tokens).
 
 ### 3. Extract the report into a schema and score it
 
@@ -101,7 +101,7 @@ TODO 6: `cleanup` deletes the upload and lists what's left. Then change one thin
 
 - **Three ways to send a document** (2.3). A URL for a public file, base64 for a one-off (the bytes go with every request), or a Files API `file_id` for a file you'll use repeatedly. On Bedrock and Google-managed Vertex, only base64 is available.
 - **A PDF page is an image plus text** (2.3). That's why charts and tables work, and why pages cost tokens accordingly. Count them with `count_tokens`.
-- **Limits are per request** (2.3): 32 MB and up to 600 pages (100 below a 1M context window). Split large documents, or use the Files API to keep payloads small.
+- **Limits are per request** (2.3): 128 MB on the first-party API and up to 600 pages (100 below a 1M context window). Split large documents, or use the Files API to keep payloads small.
 - **Files API** (2.3). Upload once and reference the `file_id`. Files persist until deleted unless you set an expiry, the content still bills as input tokens on every use, and file operations themselves are free.
 - **Citations ground answers** (2.3). They come back as `page_location` for PDFs, `cited_text` is free of output tokens, and citations can't be combined with structured outputs (a 400).
 - **Documents first, and cache repeated documents** (2.3). Put a `cache_control` breakpoint on the document block when you'll ask several questions about it.

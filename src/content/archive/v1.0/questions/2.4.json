@@ -35,41 +35,6 @@
     ]
   },
   {
-    "id": "q-2.4-002",
-    "skillId": "2.4",
-    "difficulty": 2,
-    "stem": "A ticketing service's support bot sees bursts of 529 `overloaded_error` responses during playoff ticket drops. It already uses the official Python SDK. A developer proposes wrapping every call in a custom loop that retries up to ten times immediately. Which approach best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Adopt the custom loop, since immediate retries recover fastest while capacity is briefly constrained.",
-        "explanation": "Immediate retries add load at the exact moment the API is overloaded, and stacking them on top of the SDK's own retries multiplies the request volume."
-      },
-      {
-        "id": "B",
-        "text": "Treat 529 as a permanent failure and return an error to the user on the first occurrence.",
-        "explanation": "A 529 is transient. Failing on the first one throws away requests that a short backoff would usually complete."
-      },
-      {
-        "id": "C",
-        "text": "Rely on the SDK's built-in exponential backoff and show a graceful fallback once it gives up.",
-        "explanation": "Correct. The SDK already retries 5xx and overload errors with exponential backoff. Tuning it and adding a graceful fallback avoids a second, aggressive retry layer."
-      },
-      {
-        "id": "D",
-        "text": "Catch the 529 and resend the same request with a larger max_tokens value so it gets queued with priority.",
-        "explanation": "max_tokens has no effect on overload handling or queue priority. It only caps the length of the response."
-      }
-    ],
-    "correct": [
-      "C"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/api/errors"
-    ]
-  },
-  {
     "id": "q-2.4-003",
     "skillId": "2.4",
     "difficulty": 2,
@@ -761,47 +726,6 @@
     "sourceLinks": [
       "https://code.claude.com/docs/en/commands",
       "https://code.claude.com/docs/en/worktrees"
-    ]
-  },
-  {
-    "id": "q-2.4-022",
-    "skillId": "2.4",
-    "difficulty": 2,
-    "stem": "A fan-engagement service sees a handful of 500 `api_error` responses from the Claude API each day. The team wants these failures to be both diagnosable with support and recoverable for users. Which TWO practices best fit? (Select TWO.)",
-    "selectCount": 2,
-    "options": [
-      {
-        "id": "A",
-        "text": "Log the request-id from each response so a failing request can be traced with Anthropic support.",
-        "explanation": "Correct. Every response carries a request ID. Logging it is what support needs to investigate a specific failure."
-      },
-      {
-        "id": "B",
-        "text": "Log the full API key next to each error so support can see which credential sent the request.",
-        "explanation": "Keys are secrets and must never be logged. The request ID already identifies the request."
-      },
-      {
-        "id": "C",
-        "text": "Retry 500 errors with exponential backoff, which the official SDK already does by default.",
-        "explanation": "Correct. 500 errors are transient server-side failures. Backoff retries recover most of them without user impact."
-      },
-      {
-        "id": "D",
-        "text": "Treat 500 errors as client bugs and rewrite the request body before sending it again.",
-        "explanation": "A 500 means an internal error on the API side. The request body isn't the cause."
-      },
-      {
-        "id": "E",
-        "text": "Parse the error's human-readable message with a regex to decide whether to retry.",
-        "explanation": "Retry decisions should use the status code or the structured error type, not free-text messages that can change."
-      }
-    ],
-    "correct": [
-      "A",
-      "C"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/api/errors"
     ]
   },
   {

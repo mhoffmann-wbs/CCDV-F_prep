@@ -19,7 +19,7 @@ Expect a symptom (an error code, a log excerpt or a bad answer) and a question a
 |---|---|---|
 | 400 `invalid_request_error` | Bad request shape or parameter, for example prefill or forced `tool_choice` on a model that rejects them, or any `temperature` on API version `2026-10-21` | **Fix the request.** Retrying the same body won't help |
 | 401 / 403 / 404 | Bad key, no permission, wrong model ID | Fix credentials, access or ID |
-| 413 `request_too_large` | Body over the size limit (32 MB for Messages) | Shrink or split the input |
+| 413 `request_too_large` | Body over the size limit (128 MB for Messages on the first-party API) | Shrink or split the input |
 | 429 `rate_limit_error` | Rate limit hit | Back off, honouring `retry-after` |
 | 500 `api_error` / 529 `overloaded_error` | Server-side or overload | Retry with exponential backoff |
 | 504 `timeout_error` | Long request timed out | Stream, or use Batches |

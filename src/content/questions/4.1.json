@@ -147,42 +147,6 @@
     ]
   },
   {
-    "id": "q-4.1-005",
-    "skillId": "4.1",
-    "difficulty": 3,
-    "stem": "A live game-day chat streams Claude's replies. During peak traffic, some replies stop mid-sentence. The logs show HTTP 200 for these calls, no exception, and no recorded stop_reason. The stream consumer only handles text deltas. What is the most likely gap?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "The consumer ignores SSE error events that can arrive after a 200, such as an overload.",
-        "explanation": "Correct. When streaming, an error can arrive mid-stream after the 200. Handle error events in the consumer and retry the transient ones."
-      },
-      {
-        "id": "B",
-        "text": "max_tokens is too low; raise it so the replies have room to finish.",
-        "explanation": "A token-limit stop ends normally with stop_reason max_tokens. Here, no stop reason was recorded at all."
-      },
-      {
-        "id": "C",
-        "text": "Streaming is unreliable; switch to non-streaming requests with very large max_tokens.",
-        "explanation": "Long non-streaming requests risk timeouts, which is why streaming is recommended. The fix is to handle the stream's errors."
-      },
-      {
-        "id": "D",
-        "text": "The prompt should tell Claude to always finish its sentences before stopping.",
-        "explanation": "This isn't a model-output problem. The stream ended on an error that the code never read."
-      }
-    ],
-    "correct": [
-      "A"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/api/errors",
-      "https://platform.claude.com/docs/en/build-with-claude/streaming"
-    ]
-  },
-  {
     "id": "q-4.1-006",
     "skillId": "4.1",
     "difficulty": 2,
@@ -327,41 +291,6 @@
     ],
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
-    ]
-  },
-  {
-    "id": "q-4.1-010",
-    "skillId": "4.1",
-    "difficulty": 2,
-    "stem": "A stats service wraps every Claude call in `try/except Exception` and retries anything that fails five more times with a fixed one-second delay. Invalid requests take minutes to surface as errors, and during overload spikes the service floods the API. The service uses the official Python SDK with default settings. Which change best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Catch the SDK's typed errors, most specific first; fail fast on 4xx and let the SDK's built-in backoff retry 429s and 5xx",
-        "explanation": "Correct. The SDK already retries connection errors, 429 and 5xx with exponential backoff, so the extra loop multiplies the retries. A 400 fails the same way every time and should surface at once."
-      },
-      {
-        "id": "B",
-        "text": "Keep the broad catch but raise the delay to ten seconds so retries spread out further",
-        "explanation": "Invalid requests would then take even longer to surface, and a fixed delay still isn't backoff."
-      },
-      {
-        "id": "C",
-        "text": "Match the error message text for words like \"overloaded\" or \"rate\" and retry only those",
-        "explanation": "Message text isn't a stable interface. The SDK raises typed exceptions so callers don't have to string-match."
-      },
-      {
-        "id": "D",
-        "text": "Set the SDK's `max_retries` to 0 and keep the custom five-retry loop as the only retry layer",
-        "explanation": "This still retries 400s and still uses a fixed delay, so neither problem goes away."
-      }
-    ],
-    "correct": [
-      "A"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/api/errors"
     ]
   },
   {
@@ -656,54 +585,6 @@
     ],
     "sourceLinks": [
       "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
-    ]
-  },
-  {
-    "id": "q-4.1-019",
-    "skillId": "4.1",
-    "difficulty": 2,
-    "stem": "An overnight job generates scouting summaries for every player in the league. Its error log shows six kinds of failed requests. The team wants its retry wrapper to retry only the failures that can succeed later without any change to the request. Which THREE should it retry with backoff? (Select THREE.)",
-    "selectCount": 3,
-    "options": [
-      {
-        "id": "A",
-        "text": "413 request_too_large on calls that attach a full season of play-by-play data.",
-        "explanation": "The body is over the size limit and stays over it on every attempt. The input has to be shrunk or split."
-      },
-      {
-        "id": "B",
-        "text": "529 overloaded_error during a period of heavy traffic across the API.",
-        "explanation": "Correct. Overload is temporary and server-side. The same request can succeed once load drops, so retry with exponential backoff."
-      },
-      {
-        "id": "C",
-        "text": "400 invalid_request_error naming a parameter that the model rejects.",
-        "explanation": "The request itself is invalid and fails the same way every time. Fix the parameter instead of retrying."
-      },
-      {
-        "id": "D",
-        "text": "500 api_error returned on a few scattered requests during the night.",
-        "explanation": "Correct. An internal server error is a service-side problem, not a fault in the request, so a retry with backoff can succeed."
-      },
-      {
-        "id": "E",
-        "text": "401 authentication_error after the job's API key was rotated.",
-        "explanation": "The credential is invalid. Every retry fails until the job is given the new key."
-      },
-      {
-        "id": "F",
-        "text": "429 rate_limit_error carrying a retry-after header of a few seconds.",
-        "explanation": "Correct. The rate limit resets over time, and the retry-after header says how long to wait before sending the same request again."
-      }
-    ],
-    "correct": [
-      "B",
-      "D",
-      "F"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/api/errors",
-      "https://platform.claude.com/docs/en/api/rate-limits"
     ]
   }
 ]

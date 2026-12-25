@@ -1,0 +1,99 @@
+export const meta = {
+  skillId: '2.7',
+  updated: '2026-12-25',
+  tldr: 'Read the error output before you touch the code. A stream ends at message_stop, and its stop reason arrives in message_delta. An error can arrive inside a 200 stream. Retry only what can succeed unchanged (429 with retry-after, 500, 529, timeouts), and fix everything else. Match each Files API upload to the block type its MIME type needs.',
+  links: [
+    { title: 'Streaming messages (event types, error events, recovery)', url: 'https://platform.claude.com/docs/en/build-with-claude/streaming' },
+    { title: 'API errors', url: 'https://platform.claude.com/docs/en/api/errors' },
+    { title: 'Rate limits (headers, spend limits)', url: 'https://platform.claude.com/docs/en/api/rate-limits' },
+    { title: 'API overview (request size limits)', url: 'https://platform.claude.com/docs/en/api/overview' },
+    { title: 'Files API', url: 'https://platform.claude.com/docs/en/build-with-claude/files' },
+    { title: 'Vision (image limits)', url: 'https://platform.claude.com/docs/en/build-with-claude/vision' },
+  ],
+}
+
+The questions show **integration code that fails or degrades**, together with its error output: a log line, an error body, a stream that stops early. Your job is to find the defect. The answer is almost always a code change, and almost never "ask the model to try harder".
+
+## Key concepts
+
+### 1. Streaming: events and where a response really ends
+
+A streamed Messages response is a sequence of server-sent events:
+
+| Event | What it carries | What the consumer must do |
+|---|---|---|
+| `message_start` | The message shell, with **starting** usage | Don't record final usage here: output tokens are near zero at this point |
+| `content_block_start` / `_delta` / `_stop` | One content block (text, `tool_use`, thinking) | `content_block_stop` closes **one block**, not the message |
+| `message_delta` | The `stop_reason` and **cumulative** usage | Read the stop reason here. Take the last usage value; don't add values up |
+| `message_stop` | The end of the message | **This** is the terminal event |
+| `ping` | Nothing | Skip it. Pings can appear anywhere in the stream |
+| `error` | An error such as `overloaded_error` | Handle it inside the stream loop. It can arrive **after an HTTP 200** |
+
+Defects the exam likes:
+- **The first `content_block_stop` is treated as the end.** Responses with several blocks get cut off, which is the official sample's defect.
+- **The stop reason is never read.** A response that hit `max_tokens` is shown as if it were complete.
+- **Only text deltas are handled.** An `error` event mid-stream ends the reply with no banner, because the HTTP status was 200.
+- **The parser throws on an unknown event type.** New event types can be added under the versioning policy, so log unknown events and skip them.
+- **Usage is read from `message_start`, or every `message_delta` is summed.** The first under-counts and the second over-counts.
+
+The SDK helpers (`get_final_message()` / `finalMessage()`) assemble the stream for you, so prefer them when you don't need individual events.
+
+**Recovering a dropped stream:** save the partial text, then send a new request whose **user** message quotes it and asks Claude to continue. Current models reject assistant prefill with a 400, so the old "send the partial text back as an assistant message" pattern no longer works. A stream with structured outputs or strict tools can't be continued: discard it and send the request again.
+
+### 2. Retry and fallback by error class
+
+Retry only what can succeed **without changing the request**:
+
+| Status (`error.type`) | Retry? | Fix |
+|---|---|---|
+| 400 `invalid_request_error` | No | Fix the request: read the message, which names the field |
+| 401 `authentication_error`, 403 `permission_error`, 404 `not_found_error` | No | Fix the key, the access or the model ID |
+| 413 `request_too_large` | No | Make the request smaller: downscale, use `file_id`, split the work |
+| 429 `rate_limit_error` | Yes, after `retry-after` | Unless it's the **spend cap** (below) |
+| 500 `api_error`, 529 `overloaded_error` | Yes, with backoff | Fall back gracefully once the retries run out |
+| 504 `timeout_error`, connection errors | Yes | Stream long requests, or move them to Batches |
+
+- **The SDKs already retry** connection errors, 408, 409, 429 and 5xx with exponential backoff, twice by default (`max_retries`). Don't wrap the SDK in a second, aggressive retry loop: during overload that multiplies the traffic.
+- **Catch the SDK's typed errors, most specific first** (for example `RateLimitError` before `APIStatusError`). Never branch on message text, because the wording can change in any release.
+- **The spend-cap 429:** the error type is `rate_limit_error`, but `error.details.error_code` is `enforced_spend_limit_reached` and there is no `retry-after`. It doesn't clear in seconds, so alert a human and stop retrying.
+- **Slow down before the 429s start:** the `anthropic-ratelimit-*` response headers show the capacity that remains. Ramp traffic up gradually before an event, and cache shared prefixes.
+- **Log the `request-id`** of every failure; support needs it.
+- **Timeouts:** the default is 10 minutes, and **the units differ by SDK**: seconds in Python, milliseconds in TypeScript. Timeouts are retried too, so wall-clock time can reach `timeout × (max_retries + 1)`. A route with a hard deadline needs its own short timeout and fewer retries.
+
+### 3. Multi-format ingestion through the Files API
+
+The Files API is out of beta (no beta header). You upload once and reference the `file_id`, and **the block type must match the file**:
+
+| File | MIME type | Block |
+|---|---|---|
+| PDF | `application/pdf` | `document` |
+| Plain text, including .csv and .md uploaded as `text/plain` | `text/plain` | `document` |
+| JPEG, PNG, GIF, WebP | `image/*` | `image` |
+| Datasets and other formats (.xlsx and so on) for the code execution tool | varies | `container_upload` |
+
+Errors that point to an ingestion defect:
+- **400 invalid file type:** the block doesn't match the file, for example an image in a `document` block. Binary formats such as .xlsx or .docx never work in document blocks: convert them, or hand them to code execution.
+- **404 file not found:** the `file_id` doesn't exist in this workspace.
+- **A request that fails before inference** on a file that worked yesterday: the file passed its `expires_at` (set with `expires_in_seconds` at upload).
+- **413 `request_too_large`:** the body exceeds the size limit (128 MB for Messages on the first-party API, less on cloud platforms). Retrying won't help. Move the files to the Files API or split the request.
+- **400 mentioning "many-image requests":** a request with **more than 20 images** gets a stricter per-image limit. Resize each image to 3,000 px or less per side, or send 20 or fewer images. The normal limit is 8000×8000 px.
+
+Files are scoped to the **workspace**, not to a user or session. Never accept a `file_id` from an end user; keep the user-to-file mapping on your server.
+
+## Exam traps
+
+- **Raising `max_tokens`** as the fix for a stream that stops mid-sentence. If the code never reads the stop reason, truncation is still invisible.
+- **"Switch to non-streaming"** to hide a stream-handling bug. That fixes nothing and costs the user experience.
+- **Retrying a 400 or a 413.** The same request fails the same way.
+- **A broad `except Exception` with fixed-delay retries.** Invalid requests surface late, and overload gets worse.
+- **Treating every 429 as a rate limit.** Check the error code: the spend cap needs a human, not a backoff.
+- **Assuming an HTTP 200 means the stream succeeded.**
+- **Labelling a binary file `text/plain`** so that a document block accepts it.
+
+## On the field
+
+**Gridiron Assistant: Sunday at kickoff.** The live play-by-play explainer streams its answers. At kickoff, fans report half-finished explanations with no error. The trace shows HTTP 200, then an `error` event carrying `overloaded_error`, which the consumer drops because it only reads text deltas. Meanwhile the injury bot's retry wrapper retries a 400 five times, and the medical staff's upload of a practice photo fails because it was referenced as a `document`.
+
+*Fixes:* end the stream at `message_stop`, read the stop reason from `message_delta`, and turn `error` events into a visible "try again" state. Delete the custom retry loop and let the SDK back off on 429 and 5xx, failing fast on 4xx. Pick the block type from the upload's MIME type.
+
+Try it in **Lab L1** (streaming the play-by-play), with the Files API in **Lab L3** and error classification in **Lab L9**.

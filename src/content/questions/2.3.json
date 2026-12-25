@@ -217,48 +217,6 @@
     ]
   },
   {
-    "id": "q-2.3-007",
-    "skillId": "2.3",
-    "difficulty": 2,
-    "stem": "A play-by-play summarizer calls the Messages API on game day, when traffic is high. Which errors should the client normally retry with exponential backoff, respecting any retry-after header? (Select TWO.)",
-    "selectCount": 2,
-    "options": [
-      {
-        "id": "A",
-        "text": "400 invalid_request_error",
-        "explanation": "A malformed request fails the same way every time. Fix the request instead of retrying it."
-      },
-      {
-        "id": "B",
-        "text": "429 rate_limit_error",
-        "explanation": "Correct. Rate limits are temporary. Back off, honoring retry-after when it is present, then retry."
-      },
-      {
-        "id": "C",
-        "text": "401 authentication_error",
-        "explanation": "A bad or missing API key won't fix itself. Retrying only adds noise and can trigger alerts."
-      },
-      {
-        "id": "D",
-        "text": "529 overloaded_error",
-        "explanation": "Correct. Overload is a temporary, service-side condition, and retrying with backoff is the recommended response."
-      },
-      {
-        "id": "E",
-        "text": "413 request_too_large",
-        "explanation": "The payload stays too large on every retry. Shrink the request or use a different input method instead."
-      }
-    ],
-    "correct": [
-      "B",
-      "D"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/api/errors",
-      "https://platform.claude.com/docs/en/api/rate-limits"
-    ]
-  },
-  {
     "id": "q-2.3-008",
     "skillId": "2.3",
     "difficulty": 2,
@@ -1294,76 +1252,6 @@
     ],
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
-    ]
-  },
-  {
-    "id": "q-2.3-037",
-    "skillId": "2.3",
-    "difficulty": 2,
-    "stem": "A team charges internal departments for Claude usage based on the token counts in each streamed response. Long answers show almost no output tokens. The code records usage only from the `message_start` event. Which fix best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Count the characters in every text delta and divide by four to estimate the output tokens",
-        "explanation": "This is a rough estimate, not the billed count, and it ignores tokens that aren't visible text."
-      },
-      {
-        "id": "B",
-        "text": "Turn streaming off, because streamed responses do not report output token usage at all",
-        "explanation": "Streamed responses do report usage. The code is just reading it from the wrong event."
-      },
-      {
-        "id": "C",
-        "text": "Read the cumulative usage in the final `message_delta` event, or take it from the SDK's final message",
-        "explanation": "Correct. `message_start` arrives before any output is generated. The cumulative usage in the final `message_delta` reflects the whole response."
-      },
-      {
-        "id": "D",
-        "text": "Send each finished answer to the token-counting endpoint and record the number it returns as output usage",
-        "explanation": "Token counting estimates the size of a prompt. It doesn't report what this response was actually billed for."
-      }
-    ],
-    "correct": [
-      "C"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/build-with-claude/streaming"
-    ]
-  },
-  {
-    "id": "q-2.3-038",
-    "skillId": "2.3",
-    "difficulty": 2,
-    "stem": "A film-review tool sends 30 sideline screenshots, each 3000×2000 pixels, as image blocks in one Messages API request. The request is rejected with an `invalid_request_error` that mentions many-image requests. Sending 15 of the same screenshots works. Which change best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Upload the screenshots through the Files API instead, which lifts the per-image limits for the request",
-        "explanation": "Referencing images by `file_id` keeps the payload small, but the per-image limits still apply to the request."
-      },
-      {
-        "id": "B",
-        "text": "Resize each screenshot so neither side exceeds 2000 px, or send 20 images or fewer per request",
-        "explanation": "Correct. Above 20 images in one request, a stricter per-image dimension limit applies. Smaller images or smaller groups both stay within it."
-      },
-      {
-        "id": "C",
-        "text": "Combine the screenshots into one PDF, so that the request no longer contains any image blocks at all",
-        "explanation": "Each PDF page is still processed as an image, and on some platforms document blocks count toward the same threshold, so this only moves the problem."
-      },
-      {
-        "id": "D",
-        "text": "Retry the same request with exponential backoff until the API has enough capacity to accept it",
-        "explanation": "This is an invalid request, not a capacity problem. The same request fails the same way on every retry."
-      }
-    ],
-    "correct": [
-      "B"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/build-with-claude/vision"
     ]
   },
   {

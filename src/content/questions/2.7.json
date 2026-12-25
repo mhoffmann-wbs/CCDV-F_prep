@@ -34,5 +34,672 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/streaming"
     ]
+  },
+  {
+    "id": "q-2.3-007",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A play-by-play summarizer calls the Messages API on game day, when traffic is high. Which errors should the client normally retry with exponential backoff, respecting any retry-after header? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "400 invalid_request_error",
+        "explanation": "A malformed request fails the same way every time. Fix the request instead of retrying it."
+      },
+      {
+        "id": "B",
+        "text": "429 rate_limit_error",
+        "explanation": "Correct. Rate limits are temporary. Back off, honoring retry-after when it is present, then retry."
+      },
+      {
+        "id": "C",
+        "text": "401 authentication_error",
+        "explanation": "A bad or missing API key won't fix itself. Retrying only adds noise and can trigger alerts."
+      },
+      {
+        "id": "D",
+        "text": "529 overloaded_error",
+        "explanation": "Correct. Overload is a temporary, service-side condition, and retrying with backoff is the recommended response."
+      },
+      {
+        "id": "E",
+        "text": "413 request_too_large",
+        "explanation": "The payload stays too large on every retry. Shrink the request or use a different input method instead."
+      }
+    ],
+    "correct": [
+      "B",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors",
+      "https://platform.claude.com/docs/en/api/rate-limits"
+    ]
+  },
+  {
+    "id": "q-2.3-037",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A team charges internal departments for Claude usage based on the token counts in each streamed response. Long answers show almost no output tokens. The code records usage only from the `message_start` event. Which fix best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Count the characters in every text delta and divide by four to estimate the output tokens",
+        "explanation": "This is a rough estimate, not the billed count, and it ignores tokens that aren't visible text."
+      },
+      {
+        "id": "B",
+        "text": "Turn streaming off, because streamed responses do not report output token usage at all",
+        "explanation": "Streamed responses do report usage. The code is just reading it from the wrong event."
+      },
+      {
+        "id": "C",
+        "text": "Read the cumulative usage in the final `message_delta` event, or take it from the SDK's final message",
+        "explanation": "Correct. `message_start` arrives before any output is generated. The cumulative usage in the final `message_delta` reflects the whole response."
+      },
+      {
+        "id": "D",
+        "text": "Send each finished answer to the token-counting endpoint and record the number it returns as output usage",
+        "explanation": "Token counting estimates the size of a prompt. It doesn't report what this response was actually billed for."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  },
+  {
+    "id": "q-2.3-038",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A film-review tool sends 30 sideline screenshots, each 4000×3000 pixels, as image blocks in one Messages API request. The request is rejected with an `invalid_request_error` that mentions many-image requests. Sending 15 of the same screenshots works. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Upload the screenshots through the Files API instead, which lifts the per-image limits for the request",
+        "explanation": "Referencing images by `file_id` keeps the payload small, but the per-image limits still apply to the request."
+      },
+      {
+        "id": "B",
+        "text": "Resize each screenshot so neither side exceeds 3000 px, or send 20 images or fewer per request",
+        "explanation": "Correct. Above 20 images in one request, a stricter per-image dimension limit applies. Smaller images or smaller groups both stay within it."
+      },
+      {
+        "id": "C",
+        "text": "Combine the screenshots into one PDF, so that the request no longer contains any image blocks at all",
+        "explanation": "Each PDF page is still processed as an image, and on some platforms document blocks count toward the same threshold, so this only moves the problem."
+      },
+      {
+        "id": "D",
+        "text": "Retry the same request with exponential backoff until the API has enough capacity to accept it",
+        "explanation": "This is an invalid request, not a capacity problem. The same request fails the same way on every retry."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/vision"
+    ]
+  },
+  {
+    "id": "q-4.1-005",
+    "skillId": "2.7",
+    "difficulty": 3,
+    "stem": "A live game-day chat streams Claude's replies. During peak traffic, some replies stop mid-sentence. The logs show HTTP 200 for these calls, no exception, and no recorded stop_reason. The stream consumer only handles text deltas. What is the most likely gap?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The consumer ignores SSE error events that can arrive after a 200, such as an overload.",
+        "explanation": "Correct. When streaming, an error can arrive mid-stream after the 200. Handle error events in the consumer and retry the transient ones."
+      },
+      {
+        "id": "B",
+        "text": "max_tokens is too low; raise it so the replies have room to finish.",
+        "explanation": "A token-limit stop ends normally with stop_reason max_tokens. Here, no stop reason was recorded at all."
+      },
+      {
+        "id": "C",
+        "text": "Streaming is unreliable; switch to non-streaming requests with very large max_tokens.",
+        "explanation": "Long non-streaming requests risk timeouts, which is why streaming is recommended. The fix is to handle the stream's errors."
+      },
+      {
+        "id": "D",
+        "text": "The prompt should tell Claude to always finish its sentences before stopping.",
+        "explanation": "This isn't a model-output problem. The stream ended on an error that the code never read."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors",
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  },
+  {
+    "id": "q-4.1-010",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A stats service wraps every Claude call in `try/except Exception` and retries anything that fails five more times with a fixed one-second delay. Invalid requests take minutes to surface as errors, and during overload spikes the service floods the API. The service uses the official Python SDK with default settings. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Catch the SDK's typed errors, most specific first; fail fast on 4xx and let the SDK's built-in backoff retry 429s and 5xx",
+        "explanation": "Correct. The SDK already retries connection errors, 429 and 5xx with exponential backoff, so the extra loop multiplies the retries. A 400 fails the same way every time and should surface at once."
+      },
+      {
+        "id": "B",
+        "text": "Keep the broad catch but raise the delay to ten seconds so retries spread out further",
+        "explanation": "Invalid requests would then take even longer to surface, and a fixed delay still isn't backoff."
+      },
+      {
+        "id": "C",
+        "text": "Match the error message text for words like \"overloaded\" or \"rate\" and retry only those",
+        "explanation": "Message text isn't a stable interface. The SDK raises typed exceptions so callers don't have to string-match."
+      },
+      {
+        "id": "D",
+        "text": "Set the SDK's `max_retries` to 0 and keep the custom five-retry loop as the only retry layer",
+        "explanation": "This still retries 400s and still uses a fixed delay, so neither problem goes away."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-4.1-019",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "An overnight job generates scouting summaries for every player in the league. Its error log shows six kinds of failed requests. The team wants its retry wrapper to retry only the failures that can succeed later without any change to the request. Which THREE should it retry with backoff? (Select THREE.)",
+    "selectCount": 3,
+    "options": [
+      {
+        "id": "A",
+        "text": "413 request_too_large on calls that attach a full season of play-by-play data.",
+        "explanation": "The body is over the size limit and stays over it on every attempt. The input has to be shrunk or split."
+      },
+      {
+        "id": "B",
+        "text": "529 overloaded_error during a period of heavy traffic across the API.",
+        "explanation": "Correct. Overload is temporary and server-side. The same request can succeed once load drops, so retry with exponential backoff."
+      },
+      {
+        "id": "C",
+        "text": "400 invalid_request_error naming a parameter that the model rejects.",
+        "explanation": "The request itself is invalid and fails the same way every time. Fix the parameter instead of retrying."
+      },
+      {
+        "id": "D",
+        "text": "500 api_error returned on a few scattered requests during the night.",
+        "explanation": "Correct. An internal server error is a service-side problem, not a fault in the request, so a retry with backoff can succeed."
+      },
+      {
+        "id": "E",
+        "text": "401 authentication_error after the job's API key was rotated.",
+        "explanation": "The credential is invalid. Every retry fails until the job is given the new key."
+      },
+      {
+        "id": "F",
+        "text": "429 rate_limit_error carrying a retry-after header of a few seconds.",
+        "explanation": "Correct. The rate limit resets over time, and the retry-after header says how long to wait before sending the same request again."
+      }
+    ],
+    "correct": [
+      "B",
+      "D",
+      "F"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors",
+      "https://platform.claude.com/docs/en/api/rate-limits"
+    ]
+  },
+  {
+    "id": "q-2.4-002",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A ticketing service's support bot sees bursts of 529 `overloaded_error` responses during playoff ticket drops. It already uses the official Python SDK. A developer proposes wrapping every call in a custom loop that retries up to ten times immediately. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Adopt the custom loop, since immediate retries recover fastest while capacity is briefly constrained.",
+        "explanation": "Immediate retries add load at the exact moment the API is overloaded, and stacking them on top of the SDK's own retries multiplies the request volume."
+      },
+      {
+        "id": "B",
+        "text": "Treat 529 as a permanent failure and return an error to the user on the first occurrence.",
+        "explanation": "A 529 is transient. Failing on the first one throws away requests that a short backoff would usually complete."
+      },
+      {
+        "id": "C",
+        "text": "Rely on the SDK's built-in exponential backoff and show a graceful fallback once it gives up.",
+        "explanation": "Correct. The SDK already retries 5xx and overload errors with exponential backoff. Tuning it and adding a graceful fallback avoids a second, aggressive retry layer."
+      },
+      {
+        "id": "D",
+        "text": "Catch the 529 and resend the same request with a larger max_tokens value so it gets queued with priority.",
+        "explanation": "max_tokens has no effect on overload handling or queue priority. It only caps the length of the response."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-2.4-022",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A fan-engagement service sees a handful of 500 `api_error` responses from the Claude API each day. The team wants these failures to be both diagnosable with support and recoverable for users. Which TWO practices best fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Log the request-id from each response so a failing request can be traced with Anthropic support.",
+        "explanation": "Correct. Every response carries a request ID. Logging it is what support needs to investigate a specific failure."
+      },
+      {
+        "id": "B",
+        "text": "Log the full API key next to each error so support can see which credential sent the request.",
+        "explanation": "Keys are secrets and must never be logged. The request ID already identifies the request."
+      },
+      {
+        "id": "C",
+        "text": "Retry 500 errors with exponential backoff, which the official SDK already does by default.",
+        "explanation": "Correct. 500 errors are transient server-side failures. Backoff retries recover most of them without user impact."
+      },
+      {
+        "id": "D",
+        "text": "Treat 500 errors as client bugs and rewrite the request body before sending it again.",
+        "explanation": "A 500 means an internal error on the API side. The request body isn't the cause."
+      },
+      {
+        "id": "E",
+        "text": "Parse the error's human-readable message with a regex to decide whether to retry.",
+        "explanation": "Retry decisions should use the status code or the structured error type, not free-text messages that can change."
+      }
+    ],
+    "correct": [
+      "A",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-5.2-003",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A scouting tool sends several high-resolution scanned playbooks as base64 PDF blocks in a single Messages request. The request fails immediately with a 413 request_too_large error. The scouts still need Claude to read all the playbooks. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Retry the same request with exponential backoff until capacity frees up for the larger payload.",
+        "explanation": "A 413 means the request exceeds the endpoint's size limit. Sending the same bytes again fails the same way."
+      },
+      {
+        "id": "B",
+        "text": "Switch the request to streaming so the large payload is sent to the API in smaller chunks.",
+        "explanation": "Streaming changes how the response arrives. The request body still has to fit within the size limit."
+      },
+      {
+        "id": "C",
+        "text": "Raise max_tokens so the API reserves enough room to accept the larger set of documents.",
+        "explanation": "max_tokens limits output. It has no effect on the maximum request size."
+      },
+      {
+        "id": "D",
+        "text": "Upload the PDFs via the Files API and reference them by file_id, or split the work.",
+        "explanation": "Correct. Request size is capped per endpoint. Uploading the files separately keeps the Messages request small, and splitting the work is another way to stay under the limit."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/errors",
+      "https://platform.claude.com/docs/en/build-with-claude/files"
+    ]
+  },
+  {
+    "id": "q-5.2-004",
+    "skillId": "2.7",
+    "difficulty": 1,
+    "stem": "A TypeScript developer wants each Claude request in a scoring-alert service to give up after one minute, so they configure the official SDK client with timeout set to 60. Every request now fails almost immediately with a timeout error. What is the most likely cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The SDK requires streaming to be enabled before any timeout value is respected by the client.",
+        "explanation": "Timeouts apply to non-streaming requests too. The issue is the unit of the configured value."
+      },
+      {
+        "id": "B",
+        "text": "The TypeScript SDK reads the timeout in milliseconds, so 60 means 60 ms rather than one minute.",
+        "explanation": "Correct. Timeout units differ by SDK: seconds in Python, milliseconds in TypeScript. One minute is 60000 in TypeScript."
+      },
+      {
+        "id": "C",
+        "text": "Timeouts below the SDK's default are ignored, so the client falls back to an immediate cancel.",
+        "explanation": "Shorter timeouts are valid and are applied as given. There is no fallback to immediate cancellation."
+      },
+      {
+        "id": "D",
+        "text": "The API rejects requests from clients that set custom timeouts, returning a timeout-style error.",
+        "explanation": "Timeouts are client-side settings that the API never sees. Nothing on the server rejects them."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/cli-sdks-libraries/overview"
+    ]
+  },
+  {
+    "id": "q-5.2-005",
+    "skillId": "2.7",
+    "difficulty": 3,
+    "stem": "A league's partner webhook must respond within 30 seconds, and the handler calls Claude synchronously with the SDK's default client settings. During an incident, the handler hung for many minutes before failing, and the partner disabled the integration. The work behind each call usually takes 5–10 seconds. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Give this route a short per-request timeout and fewer retries, and queue slow work for later.",
+        "explanation": "Correct. SDK defaults use a long timeout and retry twice, so wall-clock time can reach several timeouts in a row. A route with a hard deadline needs its own tight timeout and retry budget, with longer work handed off asynchronously."
+      },
+      {
+        "id": "B",
+        "text": "Disable retries entirely across the whole application so no request can ever wait longer than one attempt.",
+        "explanation": "Retries are valuable for other routes and transient errors. The fix belongs on the deadline-bound route, not globally."
+      },
+      {
+        "id": "C",
+        "text": "Increase the SDK's maximum retries so transient failures are more likely to succeed within the handler.",
+        "explanation": "More retries make the wall-clock problem worse. The handler would wait even longer before the partner's deadline."
+      },
+      {
+        "id": "D",
+        "text": "Switch the handler to the Message Batches API so the partner gets its response from the batch results.",
+        "explanation": "Batches are asynchronous with no response-time guarantee. They can't meet a 30-second synchronous deadline."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/cli-sdks-libraries/overview",
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-5.2-011",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A hand-written SSE parser in a sports-betting news service handles message_start, the content block events, message_delta and message_stop. It crashes intermittently in production on events it doesn't recognize. Which two changes best fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Skip ping events, which can appear anywhere in the stream and carry no content.",
+        "explanation": "Correct. Streams may include any number of ping events. They should be ignored, not treated as errors."
+      },
+      {
+        "id": "B",
+        "text": "Abort the stream on any event type the parser doesn't recognize, then retry the request.",
+        "explanation": "New event types can be added over time. Aborting on them causes needless failures and repeated spend."
+      },
+      {
+        "id": "C",
+        "text": "Retry the request whenever a ping event arrives, since it means the connection stalled.",
+        "explanation": "Ping events are normal keep-alive traffic. Retrying on them would discard good responses."
+      },
+      {
+        "id": "D",
+        "text": "Handle unknown event types gracefully, by logging and skipping them instead of throwing.",
+        "explanation": "Correct. The docs say new event types may be added, so clients should tolerate events they don't recognize."
+      },
+      {
+        "id": "E",
+        "text": "Switch to websockets, whose message framing prevents unrecognized events from appearing.",
+        "explanation": "The Messages API streams over SSE. There is no websocket option, and the parser still has to tolerate new events."
+      }
+    ],
+    "correct": [
+      "A",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  },
+  {
+    "id": "q-5.2-013",
+    "skillId": "2.7",
+    "difficulty": 3,
+    "stem": "A long streamed season-review article on a current Claude model is cut off by a network drop after about 70% of the text has arrived. Regenerating it from scratch is slow and costly, and the partial text is saved. Which recovery approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Send a new request with a user message that quotes the partial text and asks Claude to continue from there.",
+        "explanation": "Correct. On current models, the continuation goes in a user message containing the partial response and an instruction to continue. Then stream the rest."
+      },
+      {
+        "id": "B",
+        "text": "Send the partial text back as a final assistant message so the model continues it as a prefill.",
+        "explanation": "That was the recovery pattern for older models. Current models reject assistant prefill with a 400 error."
+      },
+      {
+        "id": "C",
+        "text": "Reconnect to the same stream with the last event ID so the API resumes from where it stopped.",
+        "explanation": "The documented recovery for a dropped stream is a new request, not resuming the old one from an event ID."
+      },
+      {
+        "id": "D",
+        "text": "Re-run the request with a higher max_tokens value, because the drop was caused by hitting the limit.",
+        "explanation": "The cause was a network failure, not the output cap. A higher limit regenerates the whole article anyway."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  },
+  {
+    "id": "q-5.2-020",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A usage dashboard for a streaming recap service adds up the `output_tokens` value from every `message_delta` event in each stream. Its totals come out well above what the billing console shows for the same requests. What is the most likely cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Streaming is billed at a premium, so the billing console under-reports streamed usage",
+        "explanation": "Streaming doesn't change the price, and the console reflects real billed usage."
+      },
+      {
+        "id": "B",
+        "text": "Each `message_delta` count is cumulative; use the final value instead of summing",
+        "explanation": "Correct. Each count already includes the earlier ones. Summing them counts the same tokens several times."
+      },
+      {
+        "id": "C",
+        "text": "`ping` events also carry token counts, and the code is missing them",
+        "explanation": "`ping` events are keep-alives with no usage. Missing them would make totals lower, not higher."
+      },
+      {
+        "id": "D",
+        "text": "The console only counts input tokens for streamed requests",
+        "explanation": "Billing covers both input and output. The difference comes from how the dashboard aggregates."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/streaming"
+    ]
+  },
+  {
+    "id": "q-5.2-024",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A ticket-pricing assistant's nightly job suddenly fails every request with a 429 rate_limit_error. The response has no retry-after header, the error details carry the code enforced_spend_limit_reached, and the SDK's automatic retries keep failing. Traffic was normal all evening. Which response best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Raise max_retries and the backoff delay so the job keeps on trying until enough capacity frees up again.",
+        "explanation": "This 429 comes from the organization's monthly spend cap, not from per-minute capacity. Retries keep failing until access resumes, so more of them only burn time."
+      },
+      {
+        "id": "B",
+        "text": "Treat it as the monthly spend cap: alert a human and raise the limit or wait for access to resume.",
+        "explanation": "Correct. A spend-cap 429 has the same error type as a rate limit but no retry-after header, and its error code identifies it. It won't clear by waiting seconds; it needs a higher limit or the next billing month."
+      },
+      {
+        "id": "C",
+        "text": "Spread the job's requests over more API keys in the organization so each key gets its own quota.",
+        "explanation": "Spend caps and rate limits apply at the organization level, so extra keys in the same organization share the same cap."
+      },
+      {
+        "id": "D",
+        "text": "Ramp the request rate up more gradually so the job stops triggering acceleration limits.",
+        "explanation": "Acceleration limits come from sudden traffic spikes, and traffic was normal. The error code points to the spend cap, which no ramp-up will lift."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/api/rate-limits",
+      "https://platform.claude.com/docs/en/api/errors"
+    ]
+  },
+  {
+    "id": "q-2.7-001",
+    "skillId": "2.7",
+    "difficulty": 1,
+    "stem": "A scouting app uploads coaches' whiteboard photos (PNG) and their typed game plans (PDF) through the Files API, then references every upload in a Messages request as a `document` block with a `file` source. Requests that include a game plan work. Every request that includes a whiteboard photo fails with a 400 `invalid_request_error`. Which change fixes the defect?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Encode the photos as base64 inside the document block instead of referencing them by `file_id`",
+        "explanation": "A document block takes PDFs and plain text. Changing how the photo bytes are delivered leaves an image in a block that cannot hold one, so the request still fails."
+      },
+      {
+        "id": "B",
+        "text": "Retry the failing requests with exponential backoff, since the uploads may still be processing",
+        "explanation": "A 400 marks the request itself as invalid. The same request fails the same way on every retry, so backoff only delays the error."
+      },
+      {
+        "id": "C",
+        "text": "Convert each photo to a single-page PDF before upload, so that all files use one block type",
+        "explanation": "This would make the request valid, but it adds a conversion step to work around a mapping bug. Referencing the PNG in an image block fixes the cause directly."
+      },
+      {
+        "id": "D",
+        "text": "Choose the block from the file's MIME type: reference the PNG uploads in `image` blocks",
+        "explanation": "Correct. The block type must match the file type: `document` for PDF and plain text, `image` for JPEG, PNG, GIF and WebP. Using an image file in a document block is a 400 invalid file type error."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/files"
+    ]
+  },
+  {
+    "id": "q-2.7-002",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A cap-analytics assistant lets staff upload a season's salary data as an .xlsx workbook through the Files API and ask for totals by position group. The request references the workbook in a `document` block and fails with a 400. A developer suggests uploading it again with a different content type. What is the defect, and which fix fits the goal of computing totals?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The upload was corrupted in transit; upload the workbook again and keep the same document block",
+        "explanation": "Nothing points to a damaged upload. Document blocks do not support .xlsx files at all, so a clean upload fails the same way."
+      },
+      {
+        "id": "B",
+        "text": "Spreadsheets exceed the Files API size limit; split the workbook into one file per position group",
+        "explanation": "The error comes from the unsupported block type, not from size. A Files API upload can be up to 500 MB, so splitting the workbook changes nothing."
+      },
+      {
+        "id": "C",
+        "text": "Document blocks don't take binary formats such as .xlsx; give it to code execution in a `container_upload` block",
+        "explanation": "Correct. Document blocks take PDFs and plain text only. A dataset to compute over belongs in a container_upload block, where code can read the workbook and calculate exact totals. Converting it to text would also make it readable, but leaves the arithmetic to the model."
+      },
+      {
+        "id": "D",
+        "text": "The content type was wrong; upload the workbook as `text/plain` so that the document block accepts it",
+        "explanation": "Labelling a binary workbook as plain text does not turn it into text. That route works only for files that already are plain text, such as .csv or .md."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/files",
+      "https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool"
+    ]
+  },
+  {
+    "id": "q-2.7-003",
+    "skillId": "2.7",
+    "difficulty": 2,
+    "stem": "A film-room assistant uploads each week's game-plan PDF through the Files API with `expires_in_seconds` set to 86,400, then stores the `file_id` in the conversation history. Coaches who come back to a conversation the next morning get an error on every new message, before any model output. Fresh conversations work. What is the most likely cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The API is overloaded in the morning, so requests from the older conversations are rejected",
+        "explanation": "Overload would hit fresh conversations too, and the SDK would retry it. Only conversations holding day-old file references fail."
+      },
+      {
+        "id": "B",
+        "text": "The history has grown past the context window and needs to be compacted",
+        "explanation": "One game plan and a night's break do not fill the context window, and a context overflow would not depend on when the file was uploaded."
+      },
+      {
+        "id": "C",
+        "text": "Each `file_id` is tied to the session that uploaded it, so a later session cannot use it",
+        "explanation": "Files are scoped to the workspace, not to a session or conversation. Any request in the same workspace can reference them until they expire."
+      },
+      {
+        "id": "D",
+        "text": "The files expired after 24 hours, and a request that references an expired file fails",
+        "explanation": "Correct. The upload set a one-day expiry, and a Messages request that references a file past its `expires_at` fails before inference. Upload with an expiry that matches how long conversations stay open, or check `expires_at` and upload the file again before reusing it."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/files"
+    ]
   }
 ]

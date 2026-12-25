@@ -58,6 +58,9 @@ Model behavior changes between releases. Where a line says "current models", it 
 
 - The SDKs retry 429 and 5xx automatically (2 retries by default). Catch typed errors, never match on message text. Log the `request-id` header for support.
 - **Errors can arrive after a 200**, as an `error` event inside a stream, and server tools such as web search report errors inside a successful response.
+- **A stream ends at `message_stop`**, not at `content_block_stop`, which closes one block. Read the stop reason and the **cumulative** usage from `message_delta`. Skip `ping` and unknown events. To resume a dropped stream, quote the partial text in a new **user** message.
+- **A 429 with `enforced_spend_limit_reached`** and no `retry-after` is the monthly spend cap: alert a human, don't retry. SDK timeouts are seconds in Python, milliseconds in TypeScript.
+- **Files API block types:** PDF and plain text go in `document`, images in `image`, datasets such as .xlsx in `container_upload` for code execution. A mismatch is a 400. Above 20 images per request, keep each image at 3,000 px or less per side. Messages requests are capped at 128 MB on the first-party API.
 - **Streaming** fixes time to first token and HTTP timeouts. **Batch** fixes cost: 50% off every token, results within 24 hours, **in any order**, so join on `custom_id`.
 - **Structured outputs:** `output_config.format` for the response, `strict: true` on a tool for its input. They guarantee the **shape**, not the truth or cross-field rules.
 - **Citations:** enable them on all documents or none. PDFs cite with `page_location`, plain text with `char_location`. Use `search_result` blocks to cite your own retrieved content. Citations can't be combined with `output_config.format`.

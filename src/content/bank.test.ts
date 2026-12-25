@@ -29,12 +29,18 @@ describe('question bank', () => {
   })
 
   it('numbered ids name their skill, or the v1.0 skill they were first written for', () => {
-    // Ids are permanent (progress is keyed by them). Questions of v1.0 skill 7.3 Claude Hooks moved to
-    // 7.2 when v1.1 merged the two skills, and keep their q-7.3- ids.
-    const formerSkill: Record<string, string> = { '7.3': '7.2' }
+    // Ids are permanent (progress is keyed by them), so a question that moves keeps its id. Each skill
+    // lists the id prefixes it may take in besides its own:
+    // - 7.2: v1.0 skill 7.3 Claude Hooks, merged into 7.2 by v1.1.
+    // - 2.7: retry, streaming and ingestion items from 2.3 and 4.1, and from archived v1.0 skills 2.4 and 5.2.
+    const formerPrefixes: Record<string, string[]> = {
+      '7.2': ['7.3'],
+      '2.7': ['2.3', '2.4', '4.1', '5.2'],
+    }
     for (const q of QUESTIONS.filter((q) => !q.official)) {
       const prefix = q.id.match(/^q-(\d\.\d)-/)![1]
-      expect(formerSkill[prefix] ?? prefix, q.id).toBe(q.skillId)
+      const allowed = [q.skillId, ...(formerPrefixes[q.skillId] ?? [])]
+      expect(allowed, q.id).toContain(prefix)
     }
   })
 

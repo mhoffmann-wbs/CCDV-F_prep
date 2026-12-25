@@ -70,113 +70,6 @@
     ]
   },
   {
-    "id": "q-5.2-003",
-    "skillId": "5.2",
-    "difficulty": 2,
-    "stem": "A scouting tool sends several high-resolution scanned playbooks as base64 PDF blocks in a single Messages request. The request fails immediately with a 413 request_too_large error. The scouts still need Claude to read all the playbooks. Which approach best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Retry the same request with exponential backoff until capacity frees up for the larger payload.",
-        "explanation": "A 413 means the request exceeds the endpoint's size limit. Sending the same bytes again fails the same way."
-      },
-      {
-        "id": "B",
-        "text": "Switch the request to streaming so the large payload is sent to the API in smaller chunks.",
-        "explanation": "Streaming changes how the response arrives. The request body still has to fit within the size limit."
-      },
-      {
-        "id": "C",
-        "text": "Raise max_tokens so the API reserves enough room to accept the larger set of documents.",
-        "explanation": "max_tokens limits output. It has no effect on the maximum request size."
-      },
-      {
-        "id": "D",
-        "text": "Upload the PDFs via the Files API and reference them by file_id, or split the work.",
-        "explanation": "Correct. Request size is capped per endpoint. Uploading the files separately keeps the Messages request small, and splitting the work is another way to stay under the limit."
-      }
-    ],
-    "correct": [
-      "D"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/api/errors",
-      "https://platform.claude.com/docs/en/build-with-claude/files"
-    ]
-  },
-  {
-    "id": "q-5.2-004",
-    "skillId": "5.2",
-    "difficulty": 1,
-    "stem": "A TypeScript developer wants each Claude request in a scoring-alert service to give up after one minute, so they configure the official SDK client with timeout set to 60. Every request now fails almost immediately with a timeout error. What is the most likely cause?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "The SDK requires streaming to be enabled before any timeout value is respected by the client.",
-        "explanation": "Timeouts apply to non-streaming requests too. The issue is the unit of the configured value."
-      },
-      {
-        "id": "B",
-        "text": "The TypeScript SDK reads the timeout in milliseconds, so 60 means 60 ms rather than one minute.",
-        "explanation": "Correct. Timeout units differ by SDK: seconds in Python, milliseconds in TypeScript. One minute is 60000 in TypeScript."
-      },
-      {
-        "id": "C",
-        "text": "Timeouts below the SDK's default are ignored, so the client falls back to an immediate cancel.",
-        "explanation": "Shorter timeouts are valid and are applied as given. There is no fallback to immediate cancellation."
-      },
-      {
-        "id": "D",
-        "text": "The API rejects requests from clients that set custom timeouts, returning a timeout-style error.",
-        "explanation": "Timeouts are client-side settings that the API never sees. Nothing on the server rejects them."
-      }
-    ],
-    "correct": [
-      "B"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/cli-sdks-libraries/overview"
-    ]
-  },
-  {
-    "id": "q-5.2-005",
-    "skillId": "5.2",
-    "difficulty": 3,
-    "stem": "A league's partner webhook must respond within 30 seconds, and the handler calls Claude synchronously with the SDK's default client settings. During an incident, the handler hung for many minutes before failing, and the partner disabled the integration. The work behind each call usually takes 5–10 seconds. Which approach best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Give this route a short per-request timeout and fewer retries, and queue slow work for later.",
-        "explanation": "Correct. SDK defaults use a long timeout and retry twice, so wall-clock time can reach several timeouts in a row. A route with a hard deadline needs its own tight timeout and retry budget, with longer work handed off asynchronously."
-      },
-      {
-        "id": "B",
-        "text": "Disable retries entirely across the whole application so no request can ever wait longer than one attempt.",
-        "explanation": "Retries are valuable for other routes and transient errors. The fix belongs on the deadline-bound route, not globally."
-      },
-      {
-        "id": "C",
-        "text": "Increase the SDK's maximum retries so transient failures are more likely to succeed within the handler.",
-        "explanation": "More retries make the wall-clock problem worse. The handler would wait even longer before the partner's deadline."
-      },
-      {
-        "id": "D",
-        "text": "Switch the handler to the Message Batches API so the partner gets its response from the batch results.",
-        "explanation": "Batches are asynchronous with no response-time guarantee. They can't meet a 30-second synchronous deadline."
-      }
-    ],
-    "correct": [
-      "A"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/cli-sdks-libraries/overview",
-      "https://platform.claude.com/docs/en/api/errors"
-    ]
-  },
-  {
     "id": "q-5.2-006",
     "skillId": "5.2",
     "difficulty": 2,
@@ -353,47 +246,6 @@
     ]
   },
   {
-    "id": "q-5.2-011",
-    "skillId": "5.2",
-    "difficulty": 2,
-    "stem": "A hand-written SSE parser in a sports-betting news service handles message_start, the content block events, message_delta and message_stop. It crashes intermittently in production on events it doesn't recognize. Which two changes best fit? (Select TWO.)",
-    "selectCount": 2,
-    "options": [
-      {
-        "id": "A",
-        "text": "Skip ping events, which can appear anywhere in the stream and carry no content.",
-        "explanation": "Correct. Streams may include any number of ping events. They should be ignored, not treated as errors."
-      },
-      {
-        "id": "B",
-        "text": "Abort the stream on any event type the parser doesn't recognize, then retry the request.",
-        "explanation": "New event types can be added over time. Aborting on them causes needless failures and repeated spend."
-      },
-      {
-        "id": "C",
-        "text": "Retry the request whenever a ping event arrives, since it means the connection stalled.",
-        "explanation": "Ping events are normal keep-alive traffic. Retrying on them would discard good responses."
-      },
-      {
-        "id": "D",
-        "text": "Handle unknown event types gracefully, by logging and skipping them instead of throwing.",
-        "explanation": "Correct. The docs say new event types may be added, so clients should tolerate events they don't recognize."
-      },
-      {
-        "id": "E",
-        "text": "Switch to websockets, whose message framing prevents unrecognized events from appearing.",
-        "explanation": "The Messages API streams over SSE. There is no websocket option, and the parser still has to tolerate new events."
-      }
-    ],
-    "correct": [
-      "A",
-      "D"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/build-with-claude/streaming"
-    ]
-  },
-  {
     "id": "q-5.2-012",
     "skillId": "5.2",
     "difficulty": 3,
@@ -427,41 +279,6 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/streaming",
       "https://platform.claude.com/docs/en/api/errors"
-    ]
-  },
-  {
-    "id": "q-5.2-013",
-    "skillId": "5.2",
-    "difficulty": 3,
-    "stem": "A long streamed season-review article on a current Claude model is cut off by a network drop after about 70% of the text has arrived. Regenerating it from scratch is slow and costly, and the partial text is saved. Which recovery approach best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Send a new request with a user message that quotes the partial text and asks Claude to continue from there.",
-        "explanation": "Correct. On current models, the continuation goes in a user message containing the partial response and an instruction to continue. Then stream the rest."
-      },
-      {
-        "id": "B",
-        "text": "Send the partial text back as a final assistant message so the model continues it as a prefill.",
-        "explanation": "That was the recovery pattern for older models. Current models reject assistant prefill with a 400 error."
-      },
-      {
-        "id": "C",
-        "text": "Reconnect to the same stream with the last event ID so the API resumes from where it stopped.",
-        "explanation": "The documented recovery for a dropped stream is a new request, not resuming the old one from an event ID."
-      },
-      {
-        "id": "D",
-        "text": "Re-run the request with a higher max_tokens value, because the drop was caused by hitting the limit.",
-        "explanation": "The cause was a network failure, not the output cap. A higher limit regenerates the whole article anyway."
-      }
-    ],
-    "correct": [
-      "A"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/build-with-claude/streaming"
     ]
   },
   {
@@ -689,41 +506,6 @@
     ]
   },
   {
-    "id": "q-5.2-020",
-    "skillId": "5.2",
-    "difficulty": 2,
-    "stem": "A usage dashboard for a streaming recap service adds up the `output_tokens` value from every `message_delta` event in each stream. Its totals come out well above what the billing console shows for the same requests. What is the most likely cause?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Streaming is billed at a premium, so the billing console under-reports streamed usage",
-        "explanation": "Streaming doesn't change the price, and the console reflects real billed usage."
-      },
-      {
-        "id": "B",
-        "text": "Each `message_delta` count is cumulative; use the final value instead of summing",
-        "explanation": "Correct. Each count already includes the earlier ones. Summing them counts the same tokens several times."
-      },
-      {
-        "id": "C",
-        "text": "`ping` events also carry token counts, and the code is missing them",
-        "explanation": "`ping` events are keep-alives with no usage. Missing them would make totals lower, not higher."
-      },
-      {
-        "id": "D",
-        "text": "The console only counts input tokens for streamed requests",
-        "explanation": "Billing covers both input and output. The difference comes from how the dashboard aggregates."
-      }
-    ],
-    "correct": [
-      "B"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/build-with-claude/streaming"
-    ]
-  },
-  {
     "id": "q-5.2-021",
     "skillId": "5.2",
     "difficulty": 2,
@@ -826,42 +608,6 @@
     ],
     "sourceLinks": [
       "https://platform.claude.com/docs/en/api/rate-limits"
-    ]
-  },
-  {
-    "id": "q-5.2-024",
-    "skillId": "5.2",
-    "difficulty": 2,
-    "stem": "A ticket-pricing assistant's nightly job suddenly fails every request with a 429 rate_limit_error. The response has no retry-after header, the error details carry the code enforced_spend_limit_reached, and the SDK's automatic retries keep failing. Traffic was normal all evening. Which response best fits?",
-    "selectCount": 1,
-    "options": [
-      {
-        "id": "A",
-        "text": "Raise max_retries and the backoff delay so the job keeps on trying until enough capacity frees up again.",
-        "explanation": "This 429 comes from the organization's monthly spend cap, not from per-minute capacity. Retries keep failing until access resumes, so more of them only burn time."
-      },
-      {
-        "id": "B",
-        "text": "Treat it as the monthly spend cap: alert a human and raise the limit or wait for access to resume.",
-        "explanation": "Correct. A spend-cap 429 has the same error type as a rate limit but no retry-after header, and its error code identifies it. It won't clear by waiting seconds; it needs a higher limit or the next billing month."
-      },
-      {
-        "id": "C",
-        "text": "Spread the job's requests over more API keys in the organization so each key gets its own quota.",
-        "explanation": "Spend caps and rate limits apply at the organization level, so extra keys in the same organization share the same cap."
-      },
-      {
-        "id": "D",
-        "text": "Ramp the request rate up more gradually so the job stops triggering acceleration limits.",
-        "explanation": "Acceleration limits come from sudden traffic spikes, and traffic was normal. The error code points to the spend cap, which no ramp-up will lift."
-      }
-    ],
-    "correct": [
-      "B"
-    ],
-    "sourceLinks": [
-      "https://platform.claude.com/docs/en/api/rate-limits",
-      "https://platform.claude.com/docs/en/api/errors"
     ]
   },
   {
