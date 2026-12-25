@@ -1,90 +1,105 @@
 export const meta = {
   skillId: '1.2',
-  updated: '2026-10-20',
-  tldr: 'Ask two questions: who supplies the harness (the loop and context management) and who supplies the deployment (where it runs)? A manual loop gives you neither, the Tool Runner and the Agent SDK give you a harness you host yourself, and Managed Agents gives you both. Use hooks, not prompts, for anything that must always or never happen.',
+  updated: '2026-12-25',
+  tldr: 'Know what each build option gives you (a manual loop, the Tool Runner, the Claude Agent SDK), then read agent definitions, loops and hook configurations for the defect: a tool list that is too broad, a loop that drops tool results or never stops, a hook whose matcher, event or output field means it never fires or never blocks. Anything that must always or never happen belongs in a hook or a permission rule, not a prompt.',
   links: [
     { title: 'Agent SDK overview', url: 'https://code.claude.com/docs/en/agent-sdk/overview' },
     { title: 'Agent SDK: how the agent loop works', url: 'https://code.claude.com/docs/en/agent-sdk/agent-loop' },
     { title: 'Agent SDK: hooks', url: 'https://code.claude.com/docs/en/agent-sdk/hooks' },
-    { title: 'Hosting the Agent SDK', url: 'https://code.claude.com/docs/en/agent-sdk/hosting' },
-    { title: 'Managed Agents overview', url: 'https://platform.claude.com/docs/en/managed-agents/overview' },
+    { title: 'Agent SDK: subagents', url: 'https://code.claude.com/docs/en/agent-sdk/subagents' },
+    { title: 'Agent SDK: permissions', url: 'https://code.claude.com/docs/en/agent-sdk/permissions' },
     { title: 'Tool Runner (client SDKs)', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner' },
   ],
 }
 
-This is the **heaviest skill in Domain 1 (5.3%)**. Questions give a team's constraints (data stays in their VPC, no ops team, needs built-in file tools, must block certain actions) and ask which build or deployment option fits.
+Questions show a piece of agent code or configuration (an `options` object, a hook registration, a loop) plus what went wrong, and ask for the fix. Or they give a requirement ("must never", "every run must stop at") and ask which construct enforces it. Where the agent should *run* is skill 1.1; this skill is about building it correctly.
 
 ## Key concepts
 
-### 1. Four ways to build an agent
+### 1. Three ways to build the harness
 
-Ask two questions: **who supplies the harness** (loop plus context management) and **who supplies the deployment** (where it runs)?
+A **harness** is everything around the model: the loop, tool execution, permissions, context management, retries and logging.
 
-| Approach | You write | Harness | Deployment | Tools |
-|---|---|---|---|---|
-| **Manual loop** (Messages API) | The whole `while stop_reason == "tool_use"` loop | You | You | Only the ones you define |
-| **Tool Runner** (client SDK beta helper) | Just the tool functions | SDK | You | Only the ones you define |
-| **Claude Agent SDK** | A prompt plus options to `query()` | SDK (Claude Code's harness) | You | Built-in Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch, plus MCP and subagents |
-| **Managed Agents** (beta) | An agent config, then sessions | Anthropic | Anthropic (or a self-hosted sandbox) | Hosted toolset (bash, files, web), MCP, skills, plus your custom tools |
+| Approach | You write | Harness | Tools |
+|---|---|---|---|
+| **Manual loop** (Messages API) | The whole `while stop_reason == "tool_use"` loop | You | Only the ones you define |
+| **Tool Runner** (client SDK beta helper) | Just the tool functions | The SDK, with per-turn hooks for interception and retries | Only the ones you define |
+| **Claude Agent SDK** | A prompt plus options to `query()` | Claude Code's harness | Built-in Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch, plus MCP, custom tools and subagents |
 
-Watch the names: the **Tool Runner** is a helper in the regular client SDK (`@anthropic-ai/sdk`); the **Claude Agent SDK** (`@anthropic-ai/claude-agent-sdk`) is Claude Code packaged as a library.
+Watch the names: the **Tool Runner** is a helper in the regular client SDK (`@anthropic-ai/sdk`). The **Claude Agent SDK** (`@anthropic-ai/claude-agent-sdk`) is Claude Code packaged as a library. Only the Agent SDK ships file and shell tools. (Managed Agents supplies a hosted harness and sandbox; see 1.1.)
 
-### 2. Custom loops and harnesses
+### 2. Custom loops: what correct looks like, and the usual defects
 
-A **harness** is everything around the model: loop, tool execution, permissions, context management, retries, logging. A minimal manual loop:
+A correct manual loop:
 1. Send `messages` plus `tools`.
-2. If `stop_reason` is `tool_use`, run **every** `tool_use` block and return **all** `tool_result` blocks in **one** user message (use `is_error: true` for failures).
-3. Append and repeat until `end_turn`. Add a turn cap so it can't run forever.
+2. Append the **whole** assistant `content` (tool calls, and thinking blocks unchanged), not just its text.
+3. If `stop_reason` is `tool_use`, run **every** `tool_use` block and return **all** `tool_result` blocks in **one** user message, each with its `tool_use_id`. A failed tool returns `is_error: true` with a useful message; it is never dropped.
+4. Repeat until `end_turn`. Handle `max_tokens` (truncated, maybe a half-written tool call), `pause_turn` (resend to continue) and `refusal`. Cap the number of turns.
 
-Hand-write it for unusual control flow or to avoid a beta dependency; otherwise the Tool Runner's per-turn hooks still give you approval gates and error interception.
+| Symptom | Defect |
+|---|---|
+| API error about a missing `tool_result` | One of several parallel `tool_use` blocks wasn't answered |
+| Claude stops making parallel calls | Tool results split across several user messages |
+| Claude repeats a failing call or invents its result | The error was swallowed instead of returned with `is_error: true` |
+| The loop runs until the bill arrives | No turn or budget cap; the loop only checks for `end_turn` |
+| A tool runs with half its arguments | Code ran a tool after `stop_reason: "max_tokens"` |
 
-### 3. The Claude Agent SDK
+Hand-write the loop when you need unusual control flow (pausing for a person mid-loop) or must avoid a beta dependency; otherwise the Tool Runner saves the boilerplate.
 
-- `query()` runs Claude Code as a **subprocess** that owns a shell, a working directory and session files on local disk, so hosting it means running stateful containers.
-- Key options: `allowedTools`, `permissionMode` (such as `acceptEdits`, `plan`, `bypassPermissions`), `canUseTool` for runtime approval, `agents`, `mcpServers`, `hooks`, `maxTurns`, `maxBudgetUsd`.
-- **System prompt:** without a `systemPrompt` option you get a **minimal default** (tool calling only, no Claude Code safety guidance). Choose the `claude_code` preset (optionally with `append`) for CLI-like behavior.
-- **`settingSources`:** omitting it loads user, project and local settings, CLAUDE.md and `.claude/` skills, agents and commands, just like the CLI. Pass `[]` for an isolated, fully programmatic agent (recommended for multi-tenant servers).
-- **Sessions:** capture `session_id`, then `resume` it, `continue` the latest, or **fork** to branch.
+### 3. Agent SDK definitions: options that commonly go wrong
 
-### 4. Deployment: self-hosted vs. Anthropic-hosted
+- **`allowedTools` pre-approves; it doesn't restrict.** Unlisted tools fall through to the permission mode. For a strictly read-only headless agent, keep the allowlist **and** set `permissionMode: 'dontAsk'` (unlisted calls are denied), or list the rest in `disallowedTools`.
+- **`canUseTool` runs only when a call would otherwise prompt.** A blocklist there is skipped once a rule or mode approves the call. Put must-block checks in a `PreToolUse` hook.
+- **Caps:** `maxTurns` and `maxBudgetUsd` stop a runaway run; check the result subtype (`error_max_turns`, `error_max_budget_usd`) to tell why it stopped.
+- **System prompt:** without `systemPrompt` you get a minimal default with no Claude Code safety guidance. Choose the `claude_code` preset for CLI-like behavior.
+- **`settingSources`:** by default the SDK loads user and project settings, CLAUDE.md and their hooks, like the CLI. Pass `[]` for an isolated agent, which you want on a multi-tenant server.
+- **Subagents** (`agents` option or `.claude/agents/*.md`): Claude delegates **by the `description`**, so "Helper agent" is never chosen. Leaving out `tools` gives the subagent **every** tool; a read-only reviewer needs an explicit list. A subagent sees only its prompt and the delegation message.
+- **Custom tools:** wrap an existing function as an in-process tool (`tool()` plus an SDK MCP server) rather than shelling out to it.
+- **Sessions:** capture `session_id`, then `resume`, `continue` or fork. A container that scales to zero needs the session files persisted, or the resume finds nothing.
 
-| | Self-hosted (Agent SDK, Tool Runner, manual loop) | Anthropic-hosted (Managed Agents) |
-|---|---|---|
-| Agent loop runs | In your process | On Anthropic's orchestration layer |
-| Tools execute | In your container | In a per-session cloud container, or in a **self-hosted sandbox** your worker runs |
-| You operate | Containers, scaling, session persistence, secrets, observability | Your client code: create an agent once, start sessions, stream events |
-| Fits when | Full control, your own runtime | No loop or infra code, long-running sessions, versioned configs |
+### 4. Hooks for deterministic actions
 
-Managed Agents essentials: an **agent** is a persisted, **versioned** config (model, prompt, tools, MCP servers, skills). Create it **once**, then start a **session** per run, pinned to a version. Credentials live in **vaults**. Careful: with a `self_hosted` environment only **tool execution** moves to your infrastructure; the loop still runs at Anthropic.
-
-### 5. Hooks for deterministic actions
-
-A prompt *asks*; a **hook** *guarantees*. Hooks are callbacks in your process that fire at fixed points in the loop and use no context.
+A prompt *asks*; a **hook** *guarantees*. SDK hooks are callbacks in your process, registered under an event name with an optional matcher.
 
 | Hook | Fires | Typical use |
 |---|---|---|
-| `PreToolUse` | Before a tool runs | Block or rewrite a call (`permissionDecision: "deny"`, `updatedInput`) |
-| `PostToolUse` | After a tool returns | Audit, append context, replace output |
-| `Stop` | When the agent finishes | Validate the result, save state |
+| `PreToolUse` | Before a tool runs | Block (`permissionDecision: "deny"`), rewrite (`updatedInput`), require approval (`"ask"`) |
+| `PostToolUse` | After a tool returns | Audit, add context (`additionalContext`), replace output (`updatedToolOutput`), such as redacting phone numbers before Claude sees them |
+| `Stop` / `SubagentStop` | When the agent or a subagent finishes | Validate the result, save state |
 | `PreCompact` | Before compaction | Archive the full transcript |
+| `UserPromptSubmit` | When a prompt is submitted | Inject context |
 
-- A **matcher** such as `"Write|Edit"` limits which tools trigger the hook. A Bash command that writes the same file is a different tool, so match it too (or sandbox it).
-- When several hooks disagree, **deny wins**. A hook returning `allow` does **not** override a deny or ask permission rule.
+**Why a hook doesn't fire or doesn't block** (the "correcting" half of the skill):
+
+| What you see | Defect | Fix |
+|---|---|---|
+| The hook never runs | Event name in the wrong case (`preToolUse`) | Event names are case-sensitive: `PreToolUse` |
+| A `.env` guard on `"Write\|Edit"` misses a Bash `echo > .env` | Bash is a different tool | Match `Bash` too, or sandbox it |
+| A matcher of `"*.md"` matches nothing | Matchers test the **tool name**, not paths | Match the tool, then check `tool_input.file_path` in the callback |
+| An MCP tool slips past | MCP tools are named `mcp__<server>__<action>` | Match that name, or `^mcp__` |
+| The guard crashed and the call ran anyway | A failing callback lets the action through by default | Let the error propagate and set `onFailure: "block"` on the matcher |
+| The rewritten input was ignored, or the tool rejected it | `updatedInput` placed at the top level, or missing the other fields | Put it inside `hookSpecificOutput`; it **replaces** the whole input |
+| The model never saw the hook's message | `systemMessage` goes to the user | Use `additionalContext`, or `permissionDecisionReason` on a deny |
+| A logging hook was meant to block | It returned an async output | Async hooks can't block or modify; return a decision synchronously |
+| `PostToolUse` was meant to stop a delete | The tool already ran | Block in `PreToolUse` |
+
+Precedence: when hooks disagree, **deny beats defer, defer beats ask, ask beats allow**. A hook's `allow` doesn't override a deny rule.
 
 ## Exam traps
 
 - **Confusing the Tool Runner with the Agent SDK.** Only the Agent SDK ships built-in file and shell tools.
-- **Thinking the Agent SDK is hosted.** It is a library you deploy. Only Managed Agents adds Anthropic-hosted deployment.
-- **Creating a Managed Agent on every request.** Create once, store the ID, start sessions; update the agent to get a new version.
-- **Enforcing a hard rule with the system prompt.** "Never delete files" belongs in a `PreToolUse` hook or a deny rule.
-- **Assuming the SDK starts empty.** By default it loads filesystem settings and CLAUDE.md; set `settingSources: []` when isolation matters.
+- **Enforcing a hard rule with the system prompt** or with `canUseTool`. "Never" belongs in a `PreToolUse` hook or a deny rule.
+- **Reading `allowedTools` as a restriction.** It pre-approves; pair it with `dontAsk` or `disallowedTools`.
+- **A subagent without a `tools` list** described as "read-only". It inherits everything.
+- **Fixing a hook by editing the prompt.** If the hook didn't fire, check its event name, matcher and output fields.
+- **Dropping a failed tool call from the results.** Return it with `is_error: true` so Claude can recover.
 
 ## On the field
 
 **Gridiron Assistant: the scouting agent goes to production.** You build it with the Agent SDK because it reads play-by-play files and writes Markdown reports, and the built-in Read, Grep and Write tools cover that.
 
-The coach worries the agent might overwrite the playbook. Adding "only write to `reports/`" to the prompt is a request, not a guarantee. So you register a `PreToolUse` hook with matcher `"Write|Edit"` that returns `permissionDecision: "deny"` with a reason whenever `file_path` is outside `reports/`. Claude sees the denial and adjusts.
+The coach worries the agent might overwrite the playbook. "Only write to `reports/`" in the prompt is a request. So you register a `PreToolUse` hook with matcher `"Write|Edit"` that denies any `file_path` outside `reports/`, with a `permissionDecisionReason` Claude can act on. In testing, the agent writes `playbook.md` through `cat >` in Bash, and the hook never sees it. *Fix:* add a `Bash` matcher (or sandbox the shell), and set `onFailure: "block"` so a crash in the guard fails closed.
 
-Then IT says nobody can run containers. **Managed Agents** gives you a hosted loop and per-session sandbox, with versioned configs so last week's reports stay reproducible.
+The film-breakdown subagent is described as "Helper" and has no `tools` list. Claude never delegates to it, and when forced to, it can write files. *Fix:* a description that says when to use it ("Use proactively to break down play-by-play film"), and `tools: ['Read', 'Grep', 'Glob']`.
 
 Try it in **Lab L6** (scouting report agent), including the hook that blocks writes outside `reports/`.
