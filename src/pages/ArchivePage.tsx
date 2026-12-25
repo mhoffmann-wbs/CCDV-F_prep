@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentProps } from 'react'
 import { Link, useParams } from 'react-router'
-import { EXAM_GUIDE } from '../content/blueprint'
+import { EXAM_GUIDE, getSkill } from '../content/blueprint'
 import { ARCHIVES, getArchive, type Archive } from '../content/archive'
 import type { Question } from '../content/schema'
 import { ItemView } from '../quiz/ItemView'
@@ -100,6 +100,7 @@ function ArchivedSkillView({ version, skillId }: { version: string; skillId: str
   const lesson = archive.lessons.get(skillId)
   const questions = archive.questions.filter((q) => q.skillId === skillId)
   const label = `v${version} · ${skill.id} ${skill.title}`
+  const current = getSkill(skillId)
 
   return (
     <article className="space-y-6">
@@ -115,11 +116,24 @@ function ArchivedSkillView({ version, skillId }: { version: string; skillId: str
         </h1>
         <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
           Written for Exam Guide v{version}, where this skill was {skill.weight}% of the exam. The current exam (v
-          {EXAM_GUIDE.version}) no longer covers this content in this form. See the{' '}
-          <Link to="/learn" className="underline">
-            current lessons
-          </Link>
-          .
+          {EXAM_GUIDE.version}) no longer covers this content in this form.{' '}
+          {current ? (
+            <>
+              The skill continues as{' '}
+              <Link to={`/learn/${current.id}`} className="underline">
+                {current.id} {current.title}
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              See the{' '}
+              <Link to="/learn" className="underline">
+                current lessons
+              </Link>
+              .
+            </>
+          )}
         </p>
         <p className="text-sm text-slate-600">{skill.summary}</p>
       </header>

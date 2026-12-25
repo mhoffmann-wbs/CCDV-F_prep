@@ -1,19 +1,18 @@
 export const meta = {
   skillId: '2.5',
-  updated: '2026-10-20',
-  tldr: 'Know exactly what instructions Claude sees on each surface (API, SDKs, Claude Code, claude.ai), keep trusted instructions apart from untrusted data, design schemas that are hard to misuse, keep sessions clean, and treat plugins as code that runs and costs context in every session.',
+  updated: '2026-12-25',
+  tldr: 'Know what each surface puts in front of Claude (API, Agent SDK, Claude Code, claude.ai), decide what may cross the application boundary in each direction, and check every schema and session decision against the stated requirement: advisory text where guidance is enough, enforced mechanisms where the requirement says "must" or "never".',
   links: [
     { title: 'Prompting best practices', url: 'https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview' },
     { title: 'Structured outputs', url: 'https://platform.claude.com/docs/en/build-with-claude/structured-outputs' },
     { title: 'Define tools (schemas and descriptions)', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools' },
     { title: 'Agent SDK: modifying system prompts', url: 'https://code.claude.com/docs/en/agent-sdk/modifying-system-prompts' },
     { title: 'Claude Code: how Claude remembers your project (CLAUDE.md)', url: 'https://code.claude.com/docs/en/memory' },
-    { title: 'Claude Code plugins overview', url: 'https://code.claude.com/docs/en/plugins' },
     { title: 'Mitigate jailbreaks and prompt injections', url: 'https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks' },
   ],
 }
 
-This is the **heaviest single skill on the exam (8.6%)**. Its questions are usually design scenarios: *"Claude behaves differently in X than in Y. Why?"* or *"Which design keeps this app reliable?"*
+The questions describe an application and a requirement, then ask why Claude behaves differently than expected, or whether a design decision meets the requirement. Three habits answer most of them: ask what is actually in Claude's context on this surface, ask which side of the boundary each piece of content comes from, and ask whether the requirement is met by something enforced or only by something Claude is asked to do.
 
 ## Key concepts
 
@@ -23,67 +22,83 @@ The same model behaves differently depending on **what ends up in its context**.
 
 | Surface | System prompt | Extra context added for you |
 |---|---|---|
-| **Messages API / client SDKs** | Exactly what you send in `system`. Nothing else is added. | Only your tool definitions and messages. The API is **stateless**, so you resend history every call. |
-| **Claude Agent SDK** | A **minimal default** prompt unless you choose the `claude_code` preset (optionally with `append`) or a custom string | CLAUDE.md loads **by default** and is injected **into the conversation**, not the system prompt. An explicit `settingSources` list controls which levels load, and an empty list turns it off. |
-| **Claude Code (CLI, IDE, desktop)** | Claude Code's own prompt (tools, safety, coding guidance) | CLAUDE.md hierarchy, rules, skills list, hook output and file-change notes, added as reminders in the conversation |
-| **claude.ai / Desktop** | Anthropic's product prompt | Your profile preferences, project instructions and knowledge, styles, connectors |
+| **Messages API / client SDKs** | Exactly what you send in `system`. Nothing else is added. | Only your tool definitions and messages. The API is **stateless**, so you resend the history on every call. |
+| **Claude Agent SDK** | A **minimal default** (tool calling only, no safety or coding guidance) unless you choose the `claude_code` preset (optionally with `append`) or write a custom string | CLAUDE.md loads **by default** and is injected **into the conversation**, not the system prompt. An explicit `settingSources` list controls which levels load; an empty list loads none. |
+| **Claude Code (CLI, IDE, desktop)** | Claude Code's own prompt (tools, safety, coding guidance) | CLAUDE.md hierarchy, rules, the skills list, hook output and file-change notes, added as reminders in the conversation |
+| **claude.ai / Desktop** | Anthropic's product prompt | Profile preferences, project instructions and knowledge, styles, connectors |
 
 Consequences you should be able to reason about:
-- A prompt that works in claude.ai may fail through the API, because the product prompt, project knowledge and tools it relied on are missing.
-- The Agent SDK's minimal default **omits Claude Code's safety and tool guidance**. If you want CLI-like behavior, choose the `claude_code` preset explicitly. Note that `claude -p` uses the Claude Code prompt by default; the SDK does not.
-- CLAUDE.md is **context, not enforced configuration**. To *guarantee* that something can't happen, use a hook or a permission rule, not a sentence in CLAUDE.md.
+- A prompt that works in claude.ai may fail through the API, because the product prompt, project knowledge, current date and tools it relied on are missing. Supply them yourself.
+- The Agent SDK's minimal default **omits Claude Code's safety and tool guidance**. `claude -p` uses the Claude Code prompt by default; the SDK does not. For CLI-like behavior, choose the `claude_code` preset.
+- Choose the starting point by how close the agent is to Claude Code. A coding agent in a repository: the preset, with `append` for house rules. A different identity, surface or permission model (a support bot, a non-coding agent): a custom prompt, and you replace whatever tool and safety guidance it still needs.
+- Agent SDK sessions **record the system prompt on their first request**. A changed `append` on a resumed session isn't seen until the session compacts. To change instructions mid-session, say so in the next user message or return `additionalContext` from a hook.
+- Current models follow instructions **literally**. "Can you suggest improvements?" gets suggestions, not edits. State the action you want.
 
-### 2. Content boundaries
+### 2. What crosses the boundary
 
-Keep **trusted instructions** (your system prompt, or operator instructions) apart from **untrusted data** (user uploads, web pages, tool results, emails).
-- Deliver **third-party content** (web pages, emails, uploaded files) inside **`tool_result` blocks**, JSON-encoded where possible. Claude is trained to be skeptical of instructions it finds in tool results. Don't put that content in the system prompt or a plain user text block.
-- **State the policy in the system prompt:** content returned by tools is untrusted data, and it must never change the goal or trigger tools the user didn't ask for.
-- **Your own data** (for example a stats table you fetched) can go in clearly labelled XML tags such as `<team_stats>…</team_stats>`, which help Claude tell data apart from instructions. Tags structure the prompt; they're not an injection defense.
-- Never put your own instructions inside a tool result. Claude may ignore them or flag them as an injection. Send instructions in a following user turn, or in a mid-conversation system message on supported models.
-- Never put user-controlled text into the system prompt. It would gain operator-level authority.
-- Send operator instructions that change mid-session through an operator channel, not by editing earlier turns. On models that support it, that channel is a mid-conversation `system` message, which also keeps the prompt cache intact.
-- Boundaries reduce risk but don't enforce anything. Pair them with least-privilege tools and approval gates (see 7.1 and 7.2).
+Content moves in both directions, and each direction has its own rule.
 
-### 3. Schema design
+**Inbound (into Claude's context).** Keep **trusted instructions** (your system prompt, operator instructions) apart from **untrusted data** (user uploads, emails and their attachments, web pages, third-party MCP results).
+- Deliver third-party content inside **`tool_result` blocks**. Claude is trained to be skeptical of instructions it finds there. State the policy in the system prompt as well: tool content is data and never changes the goal.
+- **Never put user-controlled text in the system prompt.** It would gain operator authority.
+- **Never put your own instructions inside a tool result.** Claude may ignore them or flag them as an injection. Send them in the next user turn, or as a mid-conversation `system` message on models that support it, which also keeps the prompt cache intact.
+- **Your own data** (a stats table your pipeline produced) goes in labelled XML tags such as `<team_stats>`. Tags separate data from instructions; they aren't an injection defense.
+- **Long documents go first**, each in its own tag with its source, and the question goes last.
 
-Schemas apply to tool inputs **and** to structured outputs. Good schemas make the wrong thing hard to do.
-- Use clear, specific names (`get_player_injury_status`, not `lookup`) and a **description that says when to use the tool, and when not to**.
-- Use `enum` for closed sets (positions, injury designations), mark fields `required`, and set `additionalProperties: false`.
-- Use `strict: true` on tools, or structured outputs (`output_config.format`) when downstream code must parse the result. Validate anyway when it matters (see 6.3).
-- Prefer flat, well-named fields over deep nesting, and give units in descriptions (`weight_lbs`, not `weight`).
-- Version schemas the same way you version prompts. A renamed field is a breaking change for every consumer.
+**Outbound (what your app sends).** The API sees only what you send, so you decide what leaves.
+- Send what the task needs and nothing more: no API keys or secrets in prompts, and no personal data the task doesn't use.
+- Every call carries the full history you choose to resend. Leaking one user's turns into another user's request is your bug, not the model's.
 
-### 4. Session hygiene
+**Back into your app.** Claude's output is untrusted input to your code. Validate it before it drives an action or a database write (6.3), and gate side effects behind least-privilege tools and approvals (7.1, 7.2).
+
+### 3. Schema decisions against the requirement
+
+Schemas cover tool inputs **and** structured outputs. For each requirement, ask which schema feature delivers it.
+
+| Requirement | Schema decision that meets it | Decision that doesn't |
+|---|---|---|
+| "Always one of these values" | `enum` | A free string plus a sentence in the prompt |
+| "Downstream code must parse it" | `output_config.format` or `strict: true` on the tool, plus `required` and `additionalProperties: false` | Asking for "valid JSON" in the prompt |
+| "Pick the right tool" | Specific names (`get_player_injury_status`) and descriptions that say when, and when not, to use each | `lookup`, `search`, `fetch` with one-line descriptions |
+| "Right units" | Units in the name or description (`weight_lbs`) | `weight`, "Player weight" |
+| "Don't invent missing values" | A nullable field, described as null when the source is silent | A required string, which forces Claude to fill it |
+| "A range of 0–99" | State the range in the description and check it in code | `minimum` / `maximum`, which structured outputs don't support (a 400 with a raw schema) |
+| "Don't break consumers" | Version the schema; treat a renamed field as a breaking change | Renaming a field in place because the new name is clearer |
+
+Also: prefer flat fields to deep nesting, and keep `strict` for the tools where bad input does real harm. There are per-request limits on strict tools and optional parameters.
+
+### 4. Session decisions against the requirement
 
 Context is a budget, and stale context hurts quality.
-- Start a **fresh session per unrelated task**. Leftovers from earlier work (old tool results, abandoned plans) distract the model and cost tokens.
-- In Claude Code: use `/clear` between tasks and `/compact` to summarize a long session. Resume deliberately (`--continue` / `--resume`) instead of piling everything into one endless session.
-- In your own apps: isolate conversation state **per user and per task**, never share histories between users, and prune or compact long histories (see 6.1).
-- Persist what must survive (decisions, progress) **outside** the transcript, in files, memory or a database, so that a fresh session can pick it up.
+- **One conversation per user and per task.** Never share a `messages` array between users.
+- **Fresh session per unrelated task.** In Claude Code, `/clear` between tasks and `/compact` to keep going on the same task with a summary.
+- **Resume deliberately.** `--continue` / `--resume` to pick a task back up, `--fork-session` to try two approaches from the same history without mixing their transcripts. In a large repository, hand the wide reading to a subagent so only its summary enters the main context.
+- **Persist what must survive outside the transcript.** A rule stated mid-session can be lost when the session compacts. Standing rules belong in CLAUDE.md or a rule file; progress belongs in a file or database a fresh session can read.
+- **Keep CLAUDE.md short.** Move rules that apply to one area into `.claude/rules/` files scoped with `paths`.
 
-### 5. Plugin management
+### 5. Advisory or enforced?
 
-A Claude Code **plugin** bundles skills, subagents, hooks, MCP servers and other components into one installable unit. Its manifest lives at `.claude-plugin/plugin.json`. A **marketplace** is a catalog of plugins (`.claude-plugin/marketplace.json`).
-- **Install scopes:** *user* (you, every project), *project* (shared through the committed `.claude/settings.json`), *local* (you, this repo only).
-- An enabled plugin is part of **every** session. Its skill and agent descriptions use context on every turn, its MCP servers run, and its hooks fire, **with your user privileges**. Review it before installing, and disable plugins you don't use.
-- Organizations can allowlist or block marketplaces, and force-install plugins, through managed settings.
-- Use a plugin when you need to **package and share several components together**. A single skill or MCP server works on its own without a plugin.
+The most common question shape: a requirement says **must** or **never**, and the design relies on text.
+- CLAUDE.md, the system prompt, skills and XML tags are **advisory**. Claude reads them and usually complies.
+- Hooks, permission rules, tool design (a tool that can't delete), schemas with constrained decoding and validation in code are **enforced**.
+- "Never edit `db/migrations`" in CLAUDE.md is a request. A deny rule or a `PreToolUse` hook is a guarantee.
 
 ## Exam traps
 
-- **"Add it to the system prompt / CLAUDE.md"** as the answer to a *guarantee* requirement. Instructions are advisory. Enforcement comes from hooks, permissions, tool design or code.
-- **Assuming the API remembers anything.** It doesn't: no history, no "project", no memory unless you build it.
-- **Assuming the Agent SDK behaves like `claude -p` by default.** It uses a minimal prompt unless you choose the `claude_code` preset.
-- **Putting untrusted content in the system prompt** "so Claude takes it seriously." That gives it operator authority, which is exactly wrong.
-- **One giant session for everything.** It looks efficient, but quality drops and cost rises. Fresh, focused sessions win.
-- **Installing plugins casually.** They run code as you and cost context even when unused.
+- **"Add it to the system prompt / CLAUDE.md"** as the answer to a *guarantee*. Instructions are advisory; enforcement comes from hooks, permissions, tool design or code.
+- **Assuming the API remembers anything**, or knows the date. No history, no project, no memory unless you send it.
+- **Assuming the Agent SDK behaves like `claude -p` by default.** It starts from a minimal prompt.
+- **Changing `append` and resuming the session**, then wondering why nothing changed. The recorded prompt stays until compaction.
+- **Putting untrusted content in the system prompt** "so Claude takes it seriously." That gives it operator authority.
+- **A required field for data that may be absent.** Claude will fill it, plausibly and wrongly.
+- **One shared or endless session.** It looks efficient, but quality drops, cost rises and users can leak into each other.
 
 ## On the field
 
-**Gridiron Assistant: one feature, four surfaces.** Your team built a "game preview" prompt in a claude.ai Project that holds the season's stats as project knowledge. It works well. You port it to the API, and the previews suddenly invent player stats.
+**Gridiron Assistant: one feature, four surfaces.** Your team built a "game preview" prompt in a claude.ai Project that holds the season's stats as project knowledge. It works well. You port it to the API, and the previews start inventing player stats.
 
-*Why:* the API call has none of the project knowledge, so Claude has no stats to work from. *Fix:* fetch the stats yourself and pass them as data inside `<team_stats>` tags (or through a `get_team_stats` tool with a strict schema). Tell Claude to use only that data and to say so when something is missing.
+*Why:* the API call has none of the project knowledge, so Claude has nothing to work from. *Fix:* fetch the stats yourself and send them as data inside `<team_stats>` tags, or through a `get_team_stats` tool with a strict schema. Tell Claude to use only that data and to say when something is missing, and make the schema's `injury_note` nullable so a missing note stays missing.
 
-Later you move the same feature into an Agent SDK service. Reviewers notice the agent edits files without the usual Claude Code caution. *Why:* the SDK's minimal default prompt, which lacks Claude Code's tool and safety guidance. Your CLAUDE.md still loads, but it's project context, not a safety policy. *Fix:* use the `claude_code` preset with `append` for your preview rules. If you set `settingSources` explicitly, keep `'project'` in it so the repo's CLAUDE.md still loads.
+Later you move the feature into an Agent SDK service. Reviewers notice the agent edits files without the usual Claude Code caution. *Why:* the SDK's minimal default prompt. Your CLAUDE.md still loads, but it's project context, not a safety policy. *Fix:* the `claude_code` preset with `append` for your preview rules, and a deny rule for the files the service must never touch, because "must never" needs enforcement.
 
 Try it in **Lab L1** (play-by-play summarizer) and **Lab L7** (Claude Code on the repo).

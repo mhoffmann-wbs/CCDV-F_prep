@@ -211,8 +211,11 @@ Exam Guide v1.1 took effect on 2026-12-07 ([PDF](https://cc.sj-cdn.net/instructo
 - **Re-homing done (2026-12-25):** 50 archived items moved into the v1.1 skills they fit (2.7: 14, 2.6: 9, 5.3: 7, 2.3: 5, 3.1: 4, 7.4: 3, 6.3, 8.1: 2 each, 1.1, 4.1, 5.4, 7.2: 1 each), with life-cycle and requirements wording removed. Facts rechecked: ramp limits (now named in q-2.1-019 and q-5.2-014, formerly "acceleration limits"), cache-aware ITPM, deprecation statuses and the usage export, and the Claude Code commands and flags. Left in the archive: requirements and life-cycle process, general software practice, websockets, third-party client setup, and near-duplicates of bank items (q-5.2-012, q-2.1-007). The pages test now picks an archived id instead of hard-coding one.
 - **Found for the lesson rewrites:** a spend limit you set returns **400** `invalid_request_error`; only the tier's monthly cap returns a 429 with no `retry-after` and `error_code: enforced_spend_limit_reached`. Ramp limits can return 429 below the per-minute limits. Check the 4.1 and 2.7 lessons and q-4.1-002 / q-5.2-024 against this.
 
+- **Lesson rewrites (in progress):** each v1.0 text is copied to `archive/v1.0/lessons/` first; the Archive page links an archived lesson of a kept skill to its current lesson.
+  - 2.5 done (2026-12-25): plugin management dropped (now 3.2); new sections on outbound content, schema and session decisions checked against requirements, and advisory vs. enforced; the Agent SDK's recorded system prompt on resume. Facts checked against the Agent SDK system-prompt page and the structured-outputs limits.
+
 Still to do:
-- Rewrite the lessons, archiving the v1.0 text first.
+- Rewrite the other kept lessons (1.1, 1.2, 1.3, 2.3, 2.6, 3.1, 4.1, 5.1, 5.3, 5.4, 6.1, 6.2, 6.3, 7.1, 7.2, 7.4, 8.1, 8.2, 8.3), archiving the v1.0 text first.
 - Update the cheat sheet (archive its v1.0 copy as a guide snapshot).
 - Re-map the labs, and add a golden set to L9 if it lacks one.
 - Rerun `content:links`.

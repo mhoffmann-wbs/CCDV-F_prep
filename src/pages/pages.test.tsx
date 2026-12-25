@@ -276,7 +276,7 @@ describe('learn', () => {
       await screen.findByRole('heading', { level: 1, name: /2.5 Application Boundary and Surface Behavior/ }),
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Exam traps' })).toBeInTheDocument()
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getAllByRole('table').length).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('button', { name: 'Mark as read' }))
     expect(getProgress().lessonsRead).toEqual(['2.5'])
