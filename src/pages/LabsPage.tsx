@@ -13,8 +13,8 @@ function LabIndex() {
   const { labSteps } = useProgress()
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Practice field</h1>
-      <p className="text-neutral-600">
+      <h1 className="text-3xl font-bold">Labs</h1>
+      <p className="text-slate-600">
         Ten hands-on labs that together build one app, the <strong>Gridiron Assistant</strong>, on a fictional football
         league. You run them locally with your own API key; the code lives in the repo's <code>labs/</code> folder.
       </p>
@@ -23,25 +23,25 @@ function LabIndex() {
           const lab = LAB_CONTENT.get(id)
           const done = labSteps[id]?.length ?? 0
           return (
-            <li key={id} className="rounded-lg border border-neutral-200 bg-white p-4">
+            <li key={id} className="rounded-lg border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 {lab ? (
-                  <Link to={`/labs/${id}`} className="font-semibold text-field-dark hover:underline">
+                  <Link to={`/labs/${id}`} className="font-semibold text-brand-dark hover:underline">
                     {id}: {LABS[id]}
                   </Link>
                 ) : (
-                  <span className="font-semibold text-neutral-400">
+                  <span className="font-semibold text-slate-400">
                     {id}: {LABS[id]} (coming soon)
                   </span>
                 )}
                 {lab && (
-                  <span className="text-sm text-neutral-500">
+                  <span className="text-sm text-slate-500">
                     {lab.meta.minutes} min · {done}/{lab.meta.steps.length} steps
                   </span>
                 )}
               </div>
-              {lab && <p className="mt-1 text-sm text-neutral-600">{lab.meta.goal}</p>}
-              <p className="mt-2 text-xs text-neutral-500">
+              {lab && <p className="mt-1 text-sm text-slate-600">{lab.meta.goal}</p>}
+              <p className="mt-2 text-xs text-slate-500">
                 Skills: {skillsForLab(id).map((s) => s.id).join(' · ')}
               </p>
             </li>
@@ -63,7 +63,7 @@ function LabView({ labId }: { labId: string }) {
   if (!lab) {
     return (
       <p>
-        This lab isn't written yet. <Link to="/labs" className="underline">Back to the practice field</Link>
+        This lab isn't written yet. <Link to="/labs" className="underline">Back to the labs</Link>
       </p>
     )
   }
@@ -73,21 +73,21 @@ function LabView({ labId }: { labId: string }) {
   return (
     <article className="space-y-6">
       <header className="space-y-2">
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-slate-500">
           <Link to="/labs" className="hover:underline">
-            Practice field
+            Labs
           </Link>
         </p>
         <h1 className="text-3xl font-bold">
           {labId}: {LABS[labId as LabId]}
         </h1>
-        <p className="text-neutral-700">{meta.goal}</p>
-        <p className="text-sm text-neutral-600">
+        <p className="text-slate-700">{meta.goal}</p>
+        <p className="text-sm text-slate-600">
           About {meta.minutes} min · code in <code>labs/{meta.folder}/</code> · skills:{' '}
           {skillsForLab(labId as LabId).map((s, i) => (
             <span key={s.id}>
               {i > 0 && ', '}
-              <Link to={`/learn/${s.id}`} className="text-field-dark underline">
+              <Link to={`/learn/${s.id}`} className="text-brand-dark underline">
                 {s.id} {s.title}
               </Link>
             </span>
@@ -95,7 +95,7 @@ function LabView({ labId }: { labId: string }) {
         </p>
       </header>
 
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="font-semibold">
           Checklist ({done.size}/{meta.steps.length})
         </h2>
@@ -107,16 +107,16 @@ function LabView({ labId }: { labId: string }) {
                   type="checkbox"
                   checked={done.has(step.id)}
                   onChange={(e) => setLabStep(labId, step.id, e.target.checked)}
-                  className="accent-field"
+                  className="accent-brand"
                 />
-                <span className={done.has(step.id) ? 'text-neutral-500 line-through' : ''}>{step.title}</span>
+                <span className={done.has(step.id) ? 'text-slate-500 line-through' : ''}>{step.title}</span>
               </label>
             </li>
           ))}
         </ul>
       </section>
 
-      <div className="prose prose-neutral dark:prose-invert max-w-none prose-a:text-field-dark prose-code:before:content-none prose-code:after:content-none">
+      <div className="prose max-w-none prose-a:text-brand-dark prose-code:before:content-none prose-code:after:content-none">
         <Content components={{ a: ExternalLink }} />
       </div>
     </article>

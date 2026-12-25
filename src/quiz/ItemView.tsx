@@ -10,11 +10,11 @@ interface Props {
   onChange: (selected: string[]) => void
   /** When true, inputs lock and every option's explanation is shown. */
   revealed?: boolean
-  /** Select options with 1–6 or A–F. Only one QuestionView on screen should enable this. */
+  /** Select options with 1–6 or A–F. Only one ItemView on screen should enable this. */
   keyboard?: boolean
 }
 
-export default function QuestionView({ question, selected, onChange, revealed = false, keyboard = false }: Props) {
+export function ItemView({ question, selected, onChange, revealed = false, keyboard = false }: Props) {
   const multi = question.selectCount > 1
   const skill = getSkill(question.skillId)!
 
@@ -34,17 +34,17 @@ export default function QuestionView({ question, selected, onChange, revealed = 
   useShortcuts(optionKeys, keyboard && !revealed)
 
   return (
-    <article className="space-y-4">
-      <p className="text-xs uppercase tracking-wide text-neutral-500">
+    <article className="space-y-4" data-question-id={question.id}>
+      <p className="text-xs uppercase tracking-wide text-slate-500">
         {skill.id} {skill.title}
         {question.official && (
-          <span className="ml-2 rounded bg-field px-1.5 py-0.5 normal-case text-chalk">
+          <span className="ml-2 rounded bg-brand px-1.5 py-0.5 normal-case text-chalk">
             Official sample
           </span>
         )}
       </p>
       <p className="text-lg leading-relaxed">{question.stem}</p>
-      <p className="text-sm font-medium text-neutral-600">
+      <p className="text-sm font-medium text-slate-600">
         {multi ? `Select ${COUNT_WORDS[question.selectCount - 1]}.` : 'Select ONE.'}
       </p>
 
@@ -55,13 +55,13 @@ export default function QuestionView({ question, selected, onChange, revealed = 
           const isKey = question.correct.includes(option.id)
           const tone = !revealed
             ? isSelected
-              ? 'border-field bg-field/5'
-              : 'border-neutral-200 bg-white hover:border-neutral-400'
+              ? 'border-brand bg-brand/5'
+              : 'border-slate-200 bg-white hover:border-slate-400'
             : isKey
               ? 'border-green-600 bg-green-50'
               : isSelected
                 ? 'border-red-600 bg-red-50'
-                : 'border-neutral-200 bg-white opacity-80'
+                : 'border-slate-200 bg-white opacity-80'
           return (
             <label
               key={option.id}
@@ -75,7 +75,7 @@ export default function QuestionView({ question, selected, onChange, revealed = 
                   checked={isSelected}
                   disabled={revealed}
                   onChange={() => toggle(option.id)}
-                  className="mt-1 accent-field"
+                  className="mt-1 accent-brand"
                 />
                 <span>
                   <span className="mr-2 font-semibold">{option.id}.</span>
@@ -83,7 +83,7 @@ export default function QuestionView({ question, selected, onChange, revealed = 
                 </span>
               </span>
               {revealed && (
-                <span className="mt-2 block pl-7 text-sm text-neutral-700">
+                <span className="mt-2 block pl-7 text-sm text-slate-700">
                   <span className="font-semibold">{isKey ? '✓ ' : '✗ '}</span>
                   {option.explanation}
                 </span>
@@ -94,7 +94,7 @@ export default function QuestionView({ question, selected, onChange, revealed = 
       </fieldset>
 
       {revealed && (
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-slate-600">
           Learn more:{' '}
           {question.sourceLinks.map((url, i) => (
             <span key={url}>

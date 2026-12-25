@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { EXAM_FORMAT } from '../content/blueprint'
-import { QUESTIONS } from '../content/questions'
+import { QUESTIONS } from '../content/bank'
 import { recordAnswer, recordMockResult } from '../progress/store'
-import QuestionView from '../quiz/QuestionView'
-import ShortcutHint from '../quiz/ShortcutHint'
+import { ItemView } from '../quiz/ItemView'
+import { ShortcutHint } from '../quiz/ShortcutHint'
 import { useShortcuts } from '../quiz/shortcuts'
-import ScoreReportView from '../quiz/ScoreReportView'
-import { isCorrect, scoreExam, type ScoreReport } from '../quiz/grading'
+import { ScoreTable } from '../quiz/ScoreTable'
+import { isCorrect, scoreExam, type ScoreReport } from '../quiz/grade'
 import { buildMockExam, type MockExam } from '../quiz/sampler'
 
 type Answers = Record<string, string[]>
@@ -56,16 +56,16 @@ function MockIntro({ onStart }: { onStart: () => void }) {
   const preview = buildMockExam(QUESTIONS)
   return (
     <div className="max-w-2xl space-y-4">
-      <h1 className="text-3xl font-bold">Mock exam: game day</h1>
+      <h1 className="text-3xl font-bold">Mock exam</h1>
       <p>
         The real CCDV-F has {EXAM_FORMAT.items} items in {EXAM_FORMAT.minutes} minutes. Items are drawn by
         blueprint weight. There is no feedback until you submit, and you can flag items and review them before
         submitting.
       </p>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-slate-600">
         Want a mixed set without the clock and with feedback after every item? Run a{' '}
-        <Link to="/practice" className="text-field-dark underline">
-          mixed scrimmage
+        <Link to="/practice" className="text-brand-dark underline">
+          mixed set
         </Link>{' '}
         on the Practice page.
       </p>
@@ -75,7 +75,7 @@ function MockIntro({ onStart }: { onStart: () => void }) {
           and its time limit is scaled to the real exam's pace: <strong>{preview.minutes} min</strong>.
         </p>
       )}
-      <button onClick={onStart} className="rounded bg-field px-5 py-2 font-medium text-chalk">
+      <button onClick={onStart} className="rounded bg-brand px-5 py-2 font-medium text-chalk">
         Kick off
       </button>
     </div>
@@ -161,7 +161,7 @@ function MockRunner({ exam, onSubmit }: { exam: MockExam; onSubmit: (answers: An
                     setReviewing(false)
                   }}
                   className={`w-full rounded border px-2 py-1 text-sm ${
-                    isAnswered(q.id, q.selectCount) ? 'border-field bg-field/10' : 'border-neutral-300 bg-white'
+                    isAnswered(q.id, q.selectCount) ? 'border-brand bg-brand/10' : 'border-slate-300 bg-white'
                   } ${flagged.has(q.id) ? 'ring-2 ring-amber-400' : ''}`}
                 >
                   {i + 1}
@@ -174,14 +174,14 @@ function MockRunner({ exam, onSubmit }: { exam: MockExam; onSubmit: (answers: An
             <button onClick={() => setReviewing(false)} className="rounded border px-4 py-2">
               Back to items
             </button>
-            <button onClick={submit} className="rounded bg-pigskin px-4 py-2 font-medium text-chalk">
+            <button onClick={submit} className="rounded bg-brand px-4 py-2 font-medium text-chalk">
               Submit exam
             </button>
           </div>
         </div>
       ) : (
         <>
-          <QuestionView
+          <ItemView
             question={question}
             selected={answers[question.id] ?? []}
             onChange={(sel) => setAnswers((a) => ({ ...a, [question.id]: sel }))}
@@ -203,7 +203,7 @@ function MockRunner({ exam, onSubmit }: { exam: MockExam; onSubmit: (answers: An
                 Back to review
               </button>
             )}
-            <button onClick={goNext} className="rounded bg-field px-4 py-2 text-chalk">
+            <button onClick={goNext} className="rounded bg-brand px-4 py-2 text-chalk">
               {isLast ? 'Review' : 'Next'}
             </button>
           </div>
@@ -236,20 +236,32 @@ function MockResults({
   const [showReview, setShowReview] = useState(false)
   return (
     <div className="space-y-8">
-      <ScoreReportView report={report} />
+      {/* Mirrors the official score report: pass/fail, scaled score, percent correct by domain. */}
+      <section className="space-y-4">
+        <h1 className="text-3xl font-bold">{report.passed ? 'Pass' : 'Not yet: keep practising'}</h1>
+        <p className="text-lg">
+          Estimated scaled score: <strong>{report.scaledEstimate}</strong> (pass at {EXAM_FORMAT.passingScaled}) ·{' '}
+          {report.correct}/{report.total} correct
+        </p>
+        <p className="text-xs text-slate-500">
+          This is a linear estimate. The official exam uses an unpublished, criterion-referenced scale, so treat this
+          number as a rough guide only.
+        </p>
+        <ScoreTable byDomain={report.byDomain} />
+      </section>
       <div className="flex gap-3">
         <button onClick={() => setShowReview((v) => !v)} className="rounded border px-4 py-2">
           {showReview ? 'Hide answers' : 'Review answers'}
         </button>
-        <button onClick={onRestart} className="rounded bg-field px-4 py-2 text-chalk">
+        <button onClick={onRestart} className="rounded bg-brand px-4 py-2 text-chalk">
           Start a new mock exam
         </button>
       </div>
       {showReview &&
         exam.questions.map((q, i) => (
-          <section key={q.id} className="border-t border-neutral-200 pt-6">
-            <p className="mb-2 text-sm text-neutral-500">Item {i + 1}</p>
-            <QuestionView question={q} selected={answers[q.id] ?? []} onChange={() => {}} revealed />
+          <section key={q.id} className="border-t border-slate-200 pt-6">
+            <p className="mb-2 text-sm text-slate-500">Item {i + 1}</p>
+            <ItemView question={q} selected={answers[q.id] ?? []} onChange={() => {}} revealed />
           </section>
         ))}
     </div>

@@ -1,13 +1,13 @@
 import { useState, type ChangeEvent } from 'react'
 import { Link } from 'react-router'
 import { EXAM_FORMAT, LABS, SKILLS, getSkill } from '../content/blueprint'
-import { QUESTIONS } from '../content/questions'
+import { QUESTIONS } from '../content/bank'
 import { skillReadiness, weightedReadiness } from '../progress/readiness'
 import { exportProgress, importProgress, useProgress } from '../progress/store'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 
-export default function DashboardPage() {
+export default function ProgressPage() {
   const progress = useProgress()
   const skills = skillReadiness(QUESTIONS, progress)
   const { overall, domains } = weightedReadiness(skills)
@@ -18,8 +18,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       <section className="space-y-2">
-        <h1 className="text-3xl font-bold">Scoreboard</h1>
-        <p className="text-neutral-600">
+        <h1 className="text-3xl font-bold">Progress</h1>
+        <p className="text-slate-600">
           Readiness is the share of each skill's question pool you can currently answer, weighted by the exam
           blueprint. It's a study guide, not a score prediction.
         </p>
@@ -36,7 +36,7 @@ export default function DashboardPage() {
         <Stat label="Labs started" value={`${labsStarted}/${Object.keys(LABS).length}`} />
       </section>
 
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="font-semibold">By domain</h2>
         <ul className="mt-3 space-y-2">
           {domains.map((d) => (
@@ -47,28 +47,28 @@ export default function DashboardPage() {
                 </span>
                 <span className="font-mono">{pct(d.readiness)}</span>
               </div>
-              <div className="mt-1 h-2 rounded bg-neutral-100" role="presentation">
-                <div className="h-2 rounded bg-field" style={{ width: pct(d.readiness) }} />
+              <div className="mt-1 h-2 rounded bg-slate-100" role="presentation">
+                <div className="h-2 rounded bg-brand" style={{ width: pct(d.readiness) }} />
               </div>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold">Weakest skills</h2>
-          <Link to="/practice?weak=1" className="rounded bg-pigskin px-4 py-2 text-sm font-medium text-chalk">
-            Run the weak-area drill
+          <Link to="/practice?weak=1" className="rounded bg-brand px-4 py-2 text-sm font-medium text-chalk">
+            Run the weak-spot drill
           </Link>
         </div>
         <ul className="mt-3 space-y-1 text-sm">
           {weakest.map((s) => (
             <li key={s.skillId} className="flex justify-between gap-4">
-              <Link to={`/learn/${s.skillId}`} className="text-field-dark hover:underline">
+              <Link to={`/learn/${s.skillId}`} className="text-brand-dark hover:underline">
                 {s.skillId} {getSkill(s.skillId)!.title}
               </Link>
-              <span className="text-neutral-500">
+              <span className="text-slate-500">
                 {pct(s.coverage)} seen · {pct(s.accuracy)} right
               </span>
             </li>
@@ -89,7 +89,7 @@ function YourData() {
     const url = URL.createObjectURL(new Blob([exportProgress()], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = `gridiron-prep-progress-${new Date().toISOString().slice(0, 10)}.json`
+    link.download = `ccdvf-prep-progress-${new Date().toISOString().slice(0, 10)}.json`
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -108,9 +108,9 @@ function YourData() {
   }
 
   return (
-    <section className="rounded-lg border border-neutral-200 bg-white p-4">
+    <section className="rounded-lg border border-slate-200 bg-white p-4">
       <h2 className="font-semibold">Your data</h2>
-      <p className="mt-1 text-sm text-neutral-600">
+      <p className="mt-1 text-sm text-slate-600">
         Progress is saved in this browser only. Export it to keep a backup or to continue on another device, then
         import the file there.
       </p>
@@ -134,10 +134,10 @@ function YourData() {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4">
-      <p className="text-xs uppercase tracking-wide text-neutral-500">{label}</p>
+    <div className="rounded-lg border border-slate-200 bg-white p-4">
+      <p className="text-xs uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-bold">{value}</p>
-      {hint && <p className="text-xs text-neutral-500">{hint}</p>}
+      {hint && <p className="text-xs text-slate-500">{hint}</p>}
     </div>
   )
 }

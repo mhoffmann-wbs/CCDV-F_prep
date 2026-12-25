@@ -1,28 +1,6 @@
 import { EXAM_FORMAT, SKILLS, allocateItems } from '../content/blueprint'
 import type { Question } from '../content/schema'
-
-export type Rng = () => number
-
-/** Deterministic PRNG (mulberry32) so tests can pin a seed. */
-export function seededRng(seed: number): Rng {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-export function shuffle<T>(items: readonly T[], rng: Rng = Math.random): T[] {
-  const out = [...items]
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1))
-    ;[out[i], out[j]] = [out[j], out[i]]
-  }
-  return out
-}
+import { type Rng, shuffle } from './random'
 
 export interface MockExam {
   questions: Question[]
@@ -84,7 +62,7 @@ export function buildMixedSet(bank: readonly Question[], size: number, rng: Rng 
 
 /**
  * Draws a "least mastered" mixed set. The number of questions per skill comes from the same
- * weighted draw as `buildMixedSet`, so the topic mix matches a normal scrimmage; within each
+ * weighted draw as `buildMixedSet`, so the topic mix matches a normal mixed set; within each
  * skill, the questions with the lowest correct-answer streak are chosen (never answered counts
  * as 0), in random order among equal streaks.
  */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUESTIONS } from '../content/questions'
+import { QUESTIONS } from '../content/bank'
 import { masteryOf, skillReadiness, weakAreaQuestions, weightedReadiness } from './readiness'
 import type { Progress } from './store'
 

@@ -14,7 +14,7 @@ export default function GuidePage() {
   if (!guide) {
     return (
       <p>
-        No such guide. <Link to="/" className="underline">Back to the playbook</Link>
+        No such guide. <Link to="/" className="underline">Back to the home page</Link>
       </p>
     )
   }
@@ -23,15 +23,15 @@ export default function GuidePage() {
     <article className="space-y-6">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold">{meta.title}</h1>
-        <p className="text-neutral-600">{meta.summary}</p>
-        <p className="flex items-center gap-3 text-sm text-neutral-500">
+        <p className="text-slate-600">{meta.summary}</p>
+        <p className="flex items-center gap-3 text-sm text-slate-500">
           Checked against the docs on {meta.updated}
           <button onClick={() => window.print()} className="rounded border px-3 py-1 print:hidden">
             Print
           </button>
         </p>
       </header>
-      <div className="prose prose-neutral dark:prose-invert max-w-none prose-a:text-field-dark prose-code:before:content-none prose-code:after:content-none">
+      <div className="prose max-w-none prose-a:text-brand-dark prose-code:before:content-none prose-code:after:content-none">
         <Content components={{ a: GuideLink }} />
       </div>
     </article>

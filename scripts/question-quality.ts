@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Question } from '../src/content/schema.ts'
-import { analyzeQuestions } from '../src/content/questionQuality.ts'
+import { analyzeQuestions } from '../src/content/quality.ts'
 
 const questionsDir = join(import.meta.dirname, '../src/content/questions')
 const args = process.argv.slice(2)

@@ -1,16 +1,12 @@
-# Gridiron Prep 🏈
+# CCDV-F_prep
 
-An interactive study app for the **Claude Certified Developer – Foundations (CCDV-F)** exam.
+A free self-study web app for the **Claude Certified Developer – Foundations (CCDV-F)** exam.
 
-It has three parts:
+- **Learn**: one lesson for each of the 25 blueprint skills, with exam traps and links to the official docs and Skilljar courses.
+- **Check**: 585 practice questions in the style of the real exam with explanations, a question bank, and a timed mock exam of 53 questions in 120 minutes with a score report.
+- **Build**: ten hands-on Python labs that together make one app, the Gridiron Assistant, built around an invented football league.
 
-| | What you get |
-|---|---|
-| **Learn** | One lesson for each of the 25 exam skills, with links to the official docs and the Skilljar courses |
-| **Check** | 585 practice questions in the style of the real exam, plus a timed 53-item mock exam with a score report |
-| **Build** | Ten hands-on Python labs, themed around a fictional NFL-style league, that together make one app ("Gridiron Assistant") |
-
-**Use it online:** https://mhoffmann-wbs.github.io/CCDV-F_prep/ (nothing to install).
+Live site: https://mhoffmann-wbs.github.io/CCDV-F_prep/ (nothing to install).
 
 The web app runs entirely in your browser. It has no backend, never calls the Claude API and never asks for an API key. Your progress (answers, mastery and lab checklists) is stored in your browser's `localStorage`.
 
@@ -33,14 +29,16 @@ Open the URL Vite prints (usually <http://localhost:5173>). That's it.
 
 ### Where to start
 
-- **`/`**: the exam blueprint: 8 domains, 25 skills and their weights. Start here to see what the exam covers.
-- **Learn**: read the lesson for a skill, then follow its links to the official docs.
-- **Practice**: drill one skill, one domain, a weighted mixed set, or only your weak spots. Each answer is revealed with an explanation for every option.
-- **Questions**: browse the whole bank, filtered by skill and by mastery.
-- **Mock exam**: 53 items in 120 minutes, like the real exam. The report shows pass/fail, an *estimated* scaled score (pass mark 720) and percent correct per domain.
+- **Home** (`/`): the exam format and the blueprint: 8 domains, 25 skills and their weights. Start here to see what the exam covers.
+- **Learn → Lessons**: read the lesson for a skill, then follow its links to the official docs.
+- **Quiz → Practice**: drill one skill, one domain, a weighted mixed set, or only your weak spots. Each answer is revealed with an explanation for every option.
+- **Quiz → Questions**: browse the whole bank, filtered by skill and by mastery.
+- **Quiz → Mock exam**: 53 items in 120 minutes, like the real exam. The report shows pass/fail, an *estimated* scaled score (pass mark 720) and percent correct per domain.
 - **Labs**: step-by-step instructions and a checklist for each hands-on lab.
+- **Progress**: weighted readiness, your weakest skills, and export/import of your progress as a file.
+- **Learn → Cheat sheet / Exam day**: printable one-page summaries for the last days before the exam.
 
-> Progress lives in the browser you use. A different browser or a private window starts fresh, and clearing site data resets it.
+> Progress lives in the browser you use. A different browser or a private window starts fresh, and clearing site data resets it. Use **Progress → Your data** to move it to another browser.
 
 ---
 
@@ -118,7 +116,7 @@ npm run content:status  # question count per skill vs. target
 
 ### Deployment
 
-Every push to `main` runs `.github/workflows/deploy.yml`: it runs the tests, builds with `BASE_PATH=/<repo>/` (the site lives under a sub-path on GitHub Pages), copies `index.html` to `404.html` so deep links like `/learn/2.5` work, and publishes to GitHub Pages. In a fork, enable it once under **Settings → Pages → Source: GitHub Actions**.
+Every push to `main` runs `.github/workflows/deploy.yml`: it lints, runs the tests, builds with `BASE_PATH=/<repo>/` (the site lives under a sub-path on GitHub Pages), copies `index.html` to `404.html` so deep links like `/learn/2.5` work, and publishes to GitHub Pages. In a fork, enable it once under **Settings → Pages → Source: GitHub Actions**.
 
 Any other static host works too: run `npm run build` and serve `dist/` from the root of a domain, with unknown paths falling back to `index.html`. Set `BASE_PATH` only when serving from a sub-path.
 
@@ -135,10 +133,11 @@ Any other static host works too: run `npm run build` and serve `dist/` from the 
 
 ```
 src/
-  content/        lessons (MDX), questions (JSON per skill), labs (MDX), blueprint.ts
-  quiz/           grading, mock-exam sampling, question view
-  progress/       localStorage progress store
-  pages/          app pages
+  app/            Layout.tsx (header nav, footer) and routes.tsx (lazy-loaded pages)
+  content/        blueprint.ts, bank.ts, lessons (MDX), questions (JSON per skill), labs and guides (MDX)
+  quiz/           grading, sampling, ItemView, ScoreTable, keyboard shortcuts
+  progress/       localStorage progress store and readiness
+  pages/          one component per page
 labs/             Python labs workspace (uv)
   gridiron/       shared client and data loaders
   fixtures/       fictional league data
@@ -146,3 +145,5 @@ labs/             Python labs workspace (uv)
 ```
 
 To add a lesson, question or lab, add data under `src/content/`. See `CLAUDE.md` for the content rules and the checks that `npm test` enforces.
+
+Not affiliated with or endorsed by Anthropic. Claude is a trademark of Anthropic. The league, teams and players in the labs are invented.

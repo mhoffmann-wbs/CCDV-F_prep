@@ -1,4 +1,4 @@
-# Build Plan — CCDV-F Prep App ("Gridiron Prep")
+# Build Plan — CCDV-F Prep App (formerly "Gridiron Prep")
 
 This plan is based on two official sources:
 - **Exam Guide v1.0** (effective July 2026, exam code CCDV-F). It is the authoritative blueprint. [PDF](https://everpath-course-content.s3-accelerate.amazonaws.com/instructor%2F6nizmqk8tpzpfjvt6qmmav7rh%2Fpublic%2F1783542875%2FClaude+Certified+Developer+%E2%80%93+Foundations+Exam+Guide.pdf)

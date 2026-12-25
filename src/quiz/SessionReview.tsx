@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
 import type { Question } from '../content/schema'
-import QuestionView from './QuestionView'
-import { isCorrect } from './grading'
+import { ItemView } from './ItemView'
+import { isCorrect } from './grade'
 
 /**
  * End-of-session review: every answered question, misses first, each expandable to the
  * full item with the learner's answer and all explanations.
  */
-export default function SessionReview({
+export function SessionReview({
   questions,
   answers,
 }: {
@@ -20,8 +20,8 @@ export default function SessionReview({
 
   return (
     <section className="space-y-2">
-      <h2 className="text-xl font-semibold">Film review</h2>
-      <p className="text-sm text-neutral-600">
+      <h2 className="text-xl font-semibold">Session review</h2>
+      <p className="text-sm text-slate-600">
         {missed.length > 0 ? 'Misses first. ' : ''}Open a question to see your answer and every explanation.
       </p>
       <ul className="space-y-2">
@@ -37,8 +37,8 @@ export default function SessionReview({
                   <span className="line-clamp-2">{q.stem}</span>
                 </summary>
                 <div className="mt-4 space-y-3">
-                  <QuestionView question={q} selected={answers[q.id]} onChange={() => {}} revealed />
-                  <Link to={`/questions/${q.id}`} className="text-sm text-field-dark underline">
+                  <ItemView question={q} selected={answers[q.id]} onChange={() => {}} revealed />
+                  <Link to={`/questions/${q.id}`} className="text-sm text-brand-dark underline">
                     Try this question again
                   </Link>
                 </div>

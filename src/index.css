@@ -2,41 +2,50 @@
 @plugin '@tailwindcss/typography';
 
 @theme {
-  --color-field: #1f5f3a;
-  --color-field-dark: #143f27;
-  --color-chalk: #f5f5f0;
-  --color-pigskin: #8a4b2a;
+  --color-brand: #1f5f3a;
+  --color-brand-dark: #143f27;
+  --color-accent: #e3a94b;
+  --color-chalk: #f7f8f5;
+  /* Text on accent (gold) surfaces; not remapped in dark mode. */
+  --color-ink: #0f172a;
   /* Surfaces that differ between light and dark mode. */
-  --color-page: #f5f5f0;
+  --color-page: #f4f6f3;
   --color-header: #143f27;
+  --color-code: #0f172a;
+  /* Tailwind's slate-500 is 4.4:1 on the page colour; this one passes WCAG AA (about 5:1). */
+  --color-slate-500: #5b6c85;
 }
 
 /*
- * Dark mode follows the OS setting. Instead of adding dark: variants to every component,
- * the theme tokens the UI uses are remapped once here: the neutral scale is inverted,
- * "white" cards become dark surfaces, and field-dark (used for link text) becomes a light green.
+ * Dark mode follows the OS setting. Instead of adding dark: variants to every
+ * component, the tokens the UI uses are remapped once here: the slate scale is
+ * inverted, "white" cards become dark surfaces, and brand-dark (link text)
+ * becomes a light green.
  */
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --color-page: #0f1411;
+    --color-header: #0c2416;
     --color-white: #171d19;
-    --color-field-dark: #7fd1a0;
-    --color-pigskin: #b8693f;
-    --color-neutral-50: #1c221e;
-    --color-neutral-100: #232a25;
-    --color-neutral-200: #2f3731;
-    --color-neutral-300: #3d463f;
-    --color-neutral-400: #6b746d;
-    --color-neutral-500: #8f978f;
-    --color-neutral-600: #b3b9b2;
-    --color-neutral-700: #cfd4ce;
-    --color-neutral-800: #e2e6e1;
-    --color-neutral-900: #f0f2ef;
+    --color-brand: #2f8a55;
+    --color-brand-dark: #7fd1a0;
+    --color-code: #0a0f0c;
+    --color-slate-50: #1c221e;
+    --color-slate-100: #232a25;
+    --color-slate-200: #2f3731;
+    --color-slate-300: #3d463f;
+    --color-slate-400: #6b746d;
+    --color-slate-500: #8f978f;
+    --color-slate-600: #b3b9b2;
+    --color-slate-700: #cfd4ce;
+    --color-slate-800: #e2e6e1;
+    --color-slate-900: #f0f2ef;
     --color-green-50: #12301f;
     --color-green-600: #3fa66b;
     --color-red-50: #3a1717;
     --color-red-600: #e05a5a;
+    --color-red-700: #f08080;
     --color-amber-50: #33280f;
     --color-amber-300: #8a6a1f;
   }
@@ -47,12 +56,71 @@ body {
   overflow-wrap: break-word;
 }
 
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/*
+ * Lesson prose: the typography plugin ships fixed colours, so point its variables
+ * at the theme tokens (which dark mode remaps). Unlayered, so it beats the plugin.
+ */
+.prose {
+  --tw-prose-body: var(--color-slate-700);
+  --tw-prose-headings: var(--color-slate-900);
+  --tw-prose-lead: var(--color-slate-600);
+  --tw-prose-links: var(--color-brand-dark);
+  --tw-prose-bold: var(--color-slate-900);
+  --tw-prose-counters: var(--color-slate-500);
+  --tw-prose-bullets: var(--color-slate-400);
+  --tw-prose-hr: var(--color-slate-200);
+  --tw-prose-quotes: var(--color-slate-900);
+  --tw-prose-quote-borders: var(--color-slate-200);
+  --tw-prose-captions: var(--color-slate-500);
+  --tw-prose-code: var(--color-slate-900);
+  --tw-prose-th-borders: var(--color-slate-300);
+  --tw-prose-td-borders: var(--color-slate-200);
+}
+
+.prose :where(code):not(:where(pre *)) {
+  background: var(--color-slate-100);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.3em;
+  font-weight: 500;
+  /* Keep repeated spaces in inline code. */
+  white-space: pre-wrap;
+}
+
 .prose table {
   display: block;
   overflow-x: auto;
 }
 
-.prose pre {
-  max-width: 100%;
-  overflow-x: auto;
+/*
+ * Print (guides, lessons): dark mode only applies on screen, so paper always gets
+ * the light tokens. Browsers drop background colours when printing, so code
+ * blocks switch to dark text on white with a border.
+ */
+@media print {
+  .bg-code,
+  .prose pre {
+    background: #fff !important;
+    color: #000 !important;
+    border: 1px solid #94a3b8;
+  }
+  .bg-code *,
+  .prose pre * {
+    color: #000 !important;
+  }
+  main {
+    padding-top: 0;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  table,
+  pre {
+    break-inside: avoid;
+  }
 }

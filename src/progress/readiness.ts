@@ -37,7 +37,7 @@ export function weightedReadiness(skills: SkillReadiness[]) {
 }
 
 /**
- * Weak-area drill: questions from the lowest-readiness skills, preferring items
+ * Weak-spot drill: questions from the lowest-readiness skills, preferring items
  * never attempted or last answered wrong. Heavier skills win ties.
  */
 export function weakAreaQuestions(bank: readonly Question[], progress: Progress, skillCount = 5, size = 15): Question[] {
@@ -57,7 +57,7 @@ export type Mastery = 'untested' | 'recentError' | 'reviewed' | 'alwaysCorrect'
 export const MASTERY_LEVELS: { id: Mastery; label: string; tone: string }[] = [
   { id: 'recentError', label: 'Recent error', tone: 'border-red-600 bg-red-50' },
   { id: 'reviewed', label: 'Past error, since correct', tone: 'border-amber-300 bg-amber-50' },
-  { id: 'untested', label: 'Not tested', tone: 'border-neutral-300 bg-neutral-100' },
+  { id: 'untested', label: 'Not tested', tone: 'border-slate-300 bg-slate-100' },
   { id: 'alwaysCorrect', label: 'Always correct', tone: 'border-green-600 bg-green-50' },
 ]
 

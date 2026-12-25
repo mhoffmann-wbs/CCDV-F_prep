@@ -18,5 +18,7 @@ export default defineConfig({
     // labs/ is a separate npm workspace with its own tests (cd labs && npm test).
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
+    // UI tests click through whole practice sets against the real bank; 5 s is too tight on a cold run.
+    testTimeout: 15000,
   },
 })

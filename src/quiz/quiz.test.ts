@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { EXAM_FORMAT, SKILLS, allocateItems } from '../content/blueprint'
 import type { Question } from '../content/schema'
-import { estimateScaled, isCorrect, scoreExam } from './grading'
-import { buildFocusSet, buildMixedSet, buildMockExam, orderLeastMastered, seededRng, shuffle } from './sampler'
+import { estimateScaled, isCorrect, scoreExam } from './grade'
+import { seededRng, shuffle } from './random'
+import { buildFocusSet, buildMixedSet, buildMockExam, orderLeastMastered } from './sampler'
 
 function q(id: string, skillId: string, correct: string[] = ['A']): Question {
   return {
@@ -107,7 +108,7 @@ describe('buildFocusSet', () => {
   const countBySkill = (items: Question[]) =>
     items.reduce((m, x) => m.set(x.skillId, (m.get(x.skillId) ?? 0) + 1), new Map<string, number>())
 
-  it('keeps the same topic mix as a normal scrimmage', () => {
+  it('keeps the same topic mix as a normal mixed set', () => {
     for (let seed = 0; seed < 10; seed++) {
       const focus = buildFocusSet(bank, 25, streakOf, seededRng(seed))
       const mixed = buildMixedSet(bank, 25, seededRng(seed))

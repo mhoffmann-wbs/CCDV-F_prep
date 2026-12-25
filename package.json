@@ -1,7 +1,8 @@
 {
-  "name": "gridiron-prep",
+  "name": "ccdv-f-prep",
   "private": true,
   "version": "0.0.0",
+  "description": "CCDV-F_prep: self-study web app for the Claude Certified Developer – Foundations (CCDV-F) exam.",
   "type": "module",
   "scripts": {
     "dev": "vite",

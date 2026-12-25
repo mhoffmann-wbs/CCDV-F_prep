@@ -1,21 +1,24 @@
 import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { RouterProvider, createMemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../App'
+import { routes } from '../app/routes'
 import { EXAM_FORMAT, SKILLS } from '../content/blueprint'
-import { QUESTIONS } from '../content/questions'
+import { QUESTIONS } from '../content/bank'
+import type { Question } from '../content/schema'
 import { exportProgress, getProgress, recordAnswer, resetProgress } from '../progress/store'
 
 /** Renders the app at `path` and waits for the lazy-loaded page to replace the fallback. */
 async function renderAt(path: string) {
-  const result = render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  )
-  if (screen.queryByText('Loading…')) await waitForElementToBeRemoved(() => screen.queryByText('Loading…'))
+  const result = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
+  if (screen.queryByText('Loading…')) await waitForElementToBeRemoved(() => screen.queryByText('Loading…'), { timeout: 5000 })
   return result
+}
+
+/** The question on screen (sessions are shuffled). */
+function shownQuestion(pool: readonly Question[] = QUESTIONS): Question {
+  const id = document.querySelector('[data-question-id]')?.getAttribute('data-question-id')
+  return pool.find((q) => q.id === id)!
 }
 
 function escapeRegExp(text: string) {
@@ -32,7 +35,7 @@ describe('practice', () => {
     const user = userEvent.setup()
     await renderAt('/practice?skill=7.1')
     // The session is shuffled, so find whichever question is showing.
-    const shown = QUESTIONS.filter((q) => q.skillId === '7.1').find((q) => screen.queryByText(q.stem))!
+    const shown = shownQuestion(QUESTIONS.filter((q) => q.skillId === '7.1'))
     expect(shown).toBeDefined()
 
     const wrong = shown.options.filter((o) => !shown.correct.includes(o.id)).slice(0, shown.selectCount)
@@ -48,11 +51,12 @@ describe('practice', () => {
   it('limits multiple-response items to the stated number of selections', async () => {
     const user = userEvent.setup()
     await renderAt('/practice?skill=2.3')
-    // Advance until the multi-select tool-results item is shown.
-    for (let i = 0; i < 20 && !screen.queryByText('Select TWO.'); i++) {
+    // Advance until a multi-select item is shown. The session is shuffled, so allow the whole pool.
+    const poolSize = QUESTIONS.filter((q) => q.skillId === '2.3').length
+    for (let i = 0; i < poolSize && !screen.queryByText('Select TWO.'); i++) {
       await user.click(screen.getAllByRole('radio')[0])
       await user.click(screen.getByRole('button', { name: 'Check answer' }))
-      await user.click(screen.getByRole('button', { name: /Next play|Finish/ }))
+      await user.click(screen.getByRole('button', { name: /Next question|Finish/ }))
     }
     const boxes = screen.getAllByRole('checkbox')
     await user.click(boxes[0])
@@ -61,15 +65,15 @@ describe('practice', () => {
     expect(boxes.filter((b) => (b as HTMLInputElement).checked)).toHaveLength(2)
   })
 
-  it('runs an untimed mixed scrimmage across domains with immediate feedback', async () => {
+  it('runs an untimed mixed set across domains with immediate feedback', async () => {
     const user = userEvent.setup()
     await renderAt('/practice')
     await user.click(screen.getByRole('link', { name: '10 questions' }))
-    expect(screen.getByText('Mixed scrimmage')).toBeInTheDocument()
+    expect(screen.getByText('Mixed set')).toBeInTheDocument()
     expect(screen.getByText(/Question 1 of 10/)).toBeInTheDocument()
     expect(screen.queryByLabelText('time remaining')).not.toBeInTheDocument()
 
-    const shown = QUESTIONS.find((q) => screen.queryByText(q.stem))!
+    const shown = shownQuestion()
     const pick = shown.options.slice(0, shown.selectCount)
     for (const option of pick) {
       await user.click(screen.getByRole(shown.selectCount > 1 ? 'checkbox' : 'radio', { name: new RegExp(escapeRegExp(option.text)) }))
@@ -79,15 +83,15 @@ describe('practice', () => {
     expect(getProgress().questions[shown.id]).toMatchObject({ attempts: 1 })
 
     // Play out the rest of the set; the end screen breaks the score down by domain.
-    await user.click(screen.getByRole('button', { name: 'Next play' }))
+    await user.click(screen.getByRole('button', { name: 'Next question' }))
     for (let i = 1; i < 10; i++) {
-      const current = QUESTIONS.find((q) => screen.queryByText(q.stem))!
+      const current = shownQuestion()
       const role = current.selectCount > 1 ? 'checkbox' : 'radio'
       for (const box of screen.getAllByRole(role).slice(0, current.selectCount)) await user.click(box)
       await user.click(screen.getByRole('button', { name: 'Check answer' }))
-      await user.click(screen.getByRole('button', { name: /Next play|Finish/ }))
+      await user.click(screen.getByRole('button', { name: /Next question|Finish/ }))
     }
-    expect(screen.getByText(/Drive complete: Mixed scrimmage/)).toBeInTheDocument()
+    expect(screen.getByText(/Session complete: Mixed set/)).toBeInTheDocument()
     expect(screen.getByText(/\/ 10 correct/)).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Domain' })).toBeInTheDocument()
     expect(getProgress().mockResults).toHaveLength(0)
@@ -95,10 +99,10 @@ describe('practice', () => {
     // Running it again starts a fresh set of the same kind straight away.
     await user.click(screen.getByRole('button', { name: 'Run it again' }))
     expect(screen.getByText('Question 1 of 10 · 0/0 correct')).toBeInTheDocument()
-    expect(screen.getByText('Mixed scrimmage')).toBeInTheDocument()
+    expect(screen.getByText('Mixed set')).toBeInTheDocument()
   })
 
-  it('runs a least-mastered scrimmage that picks unmastered questions within each topic', async () => {
+  it('runs a least-mastered mixed set that picks unmastered questions within each topic', async () => {
     const user = userEvent.setup()
     // Leave five questions per skill unmastered: more than a 10-item set draws from one skill.
     const unmastered = new Set(SKILLS.flatMap((s) => QUESTIONS.filter((q) => q.skillId === s.id).slice(0, 5).map((q) => q.id)))
@@ -106,8 +110,8 @@ describe('practice', () => {
     await renderAt('/practice')
     await user.click(screen.getByRole('button', { name: 'Least mastered' }))
     await user.click(screen.getByRole('link', { name: '10 questions' }))
-    expect(screen.getByText('Mixed scrimmage: least mastered')).toBeInTheDocument()
-    const shown = QUESTIONS.find((q) => screen.queryByText(q.stem))!
+    expect(screen.getByText('Mixed set: least mastered')).toBeInTheDocument()
+    const shown = shownQuestion()
     expect(unmastered.has(shown.id)).toBe(true)
   })
 
@@ -121,7 +125,7 @@ describe('practice', () => {
     await user.click(screen.getByRole('link', { name: /7\.3 Claude Hooks/ }))
     expect(screen.getByText(new RegExp(`Question 1 of ${pool.length}`))).toBeInTheDocument()
     expect(screen.getByText(/: least mastered$/)).toBeInTheDocument()
-    expect(unmastered).toContain(pool.find((q) => screen.queryByText(q.stem))!.id)
+    expect(unmastered).toContain(shownQuestion(pool).id)
   })
   it('ends with a review that lists the misses first', async () => {
     const user = userEvent.setup()
@@ -129,7 +133,7 @@ describe('practice', () => {
     const pool = QUESTIONS.filter((q) => q.skillId === '7.3')
     let missed: string | undefined
     for (let i = 0; i < pool.length; i++) {
-      const current = pool.find((q) => screen.queryByText(q.stem))!
+      const current = shownQuestion(pool)
       // Miss the last question so the review has to reorder it to the top.
       const last = i === pool.length - 1
       const pick = current.options.filter((o) => current.correct.includes(o.id) !== last).slice(0, current.selectCount)
@@ -137,10 +141,10 @@ describe('practice', () => {
         await user.click(screen.getByRole(current.selectCount > 1 ? 'checkbox' : 'radio', { name: new RegExp(escapeRegExp(option.text)) }))
       }
       await user.click(screen.getByRole('button', { name: 'Check answer' }))
-      await user.click(screen.getByRole('button', { name: /Next play|Finish/ }))
+      await user.click(screen.getByRole('button', { name: /Next question|Finish/ }))
       if (last) missed = current.stem
     }
-    expect(screen.getByRole('heading', { name: 'Film review' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Session review' })).toBeInTheDocument()
     const marks = screen.getAllByLabelText(/^(correct|missed)$/)
     expect(marks).toHaveLength(pool.length)
     expect(marks[0]).toHaveAccessibleName('missed')
@@ -224,7 +228,7 @@ describe('keyboard shortcuts', () => {
     const user = userEvent.setup()
     await renderAt('/practice?skill=7.3')
     const total = QUESTIONS.filter((q) => q.skillId === '7.3').length
-    const current = QUESTIONS.find((q) => screen.queryByText(q.stem))!
+    const current = shownQuestion()
     for (const id of current.correct) await user.keyboard(id.toLowerCase())
     await user.keyboard('{Enter}')
     expect(screen.getByText(`Question 1 of ${total} · 1/1 correct`)).toBeInTheDocument()
@@ -247,7 +251,7 @@ describe('keyboard shortcuts', () => {
   })
 })
 
-describe('scoreboard data', () => {
+describe('progress data', () => {
   it('imports a progress export after confirmation', async () => {
     const user = userEvent.setup()
     recordAnswer(QUESTIONS[0].id, true)
@@ -327,20 +331,34 @@ describe('labs', () => {
     expect(screen.getByText('Checklist (1/6)')).toBeInTheDocument()
   })
 
-  it('links the playbook lab tags to their lab pages', async () => {
+})
+
+describe('home and shell', () => {
+  it('lists the blueprint and links each skill to its lesson', async () => {
     const user = userEvent.setup()
     await renderAt('/')
-    await user.click(screen.getAllByRole('link', { name: /^L1: / })[0])
-    expect(await screen.findByRole('heading', { level: 1, name: /L1: Play-by-play summarizer/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Claude Developer Certification Made Simple' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: /^2\.5 / }))
+    expect(await screen.findByRole('heading', { level: 1, name: /2\.5 Claude Application Design/ })).toBeInTheDocument()
+  })
+
+  it('groups the main nav into dropdowns and shows a not-found page for unknown paths', async () => {
+    const user = userEvent.setup()
+    await renderAt('/no-such-page')
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    await user.click(within(nav).getByRole('button', { name: /Quiz/ }))
+    await user.click(within(nav).getByRole('link', { name: 'Mock exam' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mock exam' })).toBeInTheDocument()
   })
 })
 
-describe('scoreboard', () => {
-  it('shows readiness and links to the weak-area drill', async () => {
+describe('progress', () => {
+  it('shows readiness and links to the weak-spot drill', async () => {
     const user = userEvent.setup()
     await renderAt('/progress')
     expect(screen.getByText('Weighted readiness')).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Run the weak-area drill' }))
-    expect(await screen.findByText('Weak-area drill')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Run the weak-spot drill' }))
+    expect(await screen.findByText('Weak-spot drill')).toBeInTheDocument()
   })
 })

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
-import type { DomainScore } from '../quiz/grading'
+import type { DomainScore } from '../quiz/grade'
 
 // All persisted learner state lives behind this module. Bump VERSION and add a
 // migration in `load()` whenever the shape changes; never read localStorage elsewhere.
@@ -156,7 +156,7 @@ export function importProgress(json: string) {
     throw new Error("This file isn't valid JSON.")
   }
   if (doc?.app !== EXPORT_APP || typeof doc.progress !== 'object' || doc.progress === null) {
-    throw new Error("This file isn't a Gridiron Prep progress export.")
+    throw new Error("This file isn't a CCDV-F Prep progress export.")
   }
   const { version } = doc.progress
   if (typeof version === 'number' && version > VERSION) {

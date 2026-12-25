@@ -1,26 +1,27 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { DOMAINS, EXAM_FORMAT, getSkill } from '../content/blueprint'
-import { QUESTIONS } from '../content/questions'
+import { QUESTIONS } from '../content/bank'
 import { weakAreaQuestions } from '../progress/readiness'
 import { getProgress, recordAnswer } from '../progress/store'
-import QuestionView from '../quiz/QuestionView'
-import { isCorrect, scoreExam } from '../quiz/grading'
-import { DomainTable } from '../quiz/ScoreReportView'
-import SessionReview from '../quiz/SessionReview'
-import { buildFocusSet, buildMixedSet, orderLeastMastered, shuffle } from '../quiz/sampler'
-import ShortcutHint from '../quiz/ShortcutHint'
+import { ItemView } from '../quiz/ItemView'
+import { isCorrect, scoreExam } from '../quiz/grade'
+import { ScoreTable } from '../quiz/ScoreTable'
+import { SessionReview } from '../quiz/SessionReview'
+import { shuffle } from '../quiz/random'
+import { buildFocusSet, buildMixedSet, orderLeastMastered } from '../quiz/sampler'
+import { ShortcutHint } from '../quiz/ShortcutHint'
 import { useShortcuts } from '../quiz/shortcuts'
 
-/** Sizes offered for a mixed scrimmage; the last one matches the real exam length. */
+/** Sizes offered for a mixed set; the last one matches the real exam length. */
 const MIX_SIZES = [10, 25, EXAM_FORMAT.items]
 
 const MODES = [
-  { focus: false, label: 'Any question', hint: 'Random order. Scrimmages are weighted by the blueprint.' },
+  { focus: false, label: 'Any question', hint: 'Random order. Mixed sets are weighted by the blueprint.' },
   {
     focus: true,
     label: 'Least mastered',
-    hint: 'Within each topic, questions with the shortest run of correct answers come first (a wrong answer resets the run), in random order among equals. Scrimmages keep the blueprint mix of topics.',
+    hint: 'Within each topic, questions with the shortest run of correct answers come first (a wrong answer resets the run), in random order among equals. Mixed sets keep the blueprint mix of topics.',
   },
 ]
 
@@ -44,7 +45,7 @@ export default function PracticePage() {
       <PracticeSession
         key={`weak|${round}`}
         questions={shuffle(weakAreaQuestions(QUESTIONS, getProgress()))}
-        label="Weak-area drill"
+        label="Weak-spot drill"
         onAgain={again}
       />
     )
@@ -55,7 +56,7 @@ export default function PracticePage() {
       <PracticeSession
         key={`mix|${mix}|${focus}|${round}`}
         questions={questions}
-        label={`Mixed scrimmage${suffix}`}
+        label={`Mixed set${suffix}`}
         onAgain={again}
       />
     )
@@ -83,12 +84,12 @@ function PracticePicker() {
   const [focus, setFocus] = useState(false)
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">Practice reps</h1>
-      <p className="text-neutral-600">
-        Pick a domain or a single skill, or run a mixed scrimmage across the whole blueprint. You get
+      <h1 className="text-3xl font-bold">Practice</h1>
+      <p className="text-slate-600">
+        Pick a domain or a single skill, or run a mixed set across the whole blueprint. You get
         immediate feedback, with an explanation for every option. To pick single questions by topic and
         mastery, open the{' '}
-        <Link to="/questions" className="text-field-dark underline">
+        <Link to="/questions" className="text-brand-dark underline">
           question bank
         </Link>
         .
@@ -102,18 +103,18 @@ function PracticePicker() {
               aria-pressed={focus === mode.focus}
               onClick={() => setFocus(mode.focus)}
               className={`rounded px-3 py-1 text-sm ${
-                focus === mode.focus ? 'bg-field text-chalk' : 'border border-neutral-300 text-neutral-700'
+                focus === mode.focus ? 'bg-brand text-chalk' : 'border border-slate-300 text-slate-700'
               }`}
             >
               {mode.label}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-neutral-500">{MODES.find((m) => m.focus === focus)!.hint}</p>
+        <p className="mt-2 text-xs text-slate-500">{MODES.find((m) => m.focus === focus)!.hint}</p>
       </div>
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
-        <h2 className="font-semibold">Mixed scrimmage</h2>
-        <p className="mt-1 text-sm text-neutral-600">
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="font-semibold">Mixed set</h2>
+        <p className="mt-1 text-sm text-slate-600">
           Questions from every domain, drawn by blueprint weight like the mock exam, but untimed and with the
           answer revealed after each item.
         </p>
@@ -122,7 +123,7 @@ function PracticePicker() {
             <Link
               key={n}
               to={withMode(`?mix=${n}`, focus)}
-              className="rounded border border-field px-3 py-1 text-sm text-field-dark hover:bg-field/10"
+              className="rounded border border-brand px-3 py-1 text-sm text-brand-dark hover:bg-brand/10"
             >
               {n} questions
             </Link>
@@ -132,7 +133,7 @@ function PracticePicker() {
       {DOMAINS.map((domain) => {
         const domainCount = QUESTIONS.filter((q) => q.skillId.startsWith(`${domain.id}.`)).length
         return (
-          <section key={domain.id} className="rounded-lg border border-neutral-200 bg-white p-4">
+          <section key={domain.id} className="rounded-lg border border-slate-200 bg-white p-4">
             <h2 className="flex items-baseline justify-between font-semibold">
               <PracticeLink to={withMode(`?domain=${domain.id}`, focus)} count={domainCount}>
                 {domain.id}. {domain.title}
@@ -164,14 +165,14 @@ function withMode(search: string, focus: boolean) {
 function PracticeLink({ to, count, children }: { to: string; count: number; children: ReactNode }) {
   if (count === 0) {
     return (
-      <span className="text-neutral-400">
+      <span className="text-slate-400">
         {children} <span className="text-xs">(no questions yet)</span>
       </span>
     )
   }
   return (
-    <Link to={to} className="text-field-dark underline-offset-2 hover:underline">
-      {children} <span className="text-xs text-neutral-500">({count})</span>
+    <Link to={to} className="text-brand-dark underline-offset-2 hover:underline">
+      {children} <span className="text-xs text-slate-500">({count})</span>
     </Link>
   )
 }
@@ -214,14 +215,14 @@ function PracticeSession({
   if (done) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold">Drive complete: {label}</h1>
+        <h1 className="text-2xl font-bold">Session complete: {label}</h1>
         <p>
           {score.correct} / {score.total} correct.
         </p>
         {/* A single-skill or single-domain drill would just repeat the total. */}
-        {score.byDomain.length > 1 && <DomainTable byDomain={score.byDomain} />}
+        {score.byDomain.length > 1 && <ScoreTable byDomain={score.byDomain} />}
         <div className="flex flex-wrap items-center gap-4">
-          <button onClick={onAgain} className="rounded bg-field px-4 py-2 font-medium text-chalk">
+          <button onClick={onAgain} className="rounded bg-brand px-4 py-2 font-medium text-chalk">
             Run it again
           </button>
           <Link to="/practice" className="underline">
@@ -250,24 +251,24 @@ function PracticeSession({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-neutral-600">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm text-slate-600">
         <span>{label}</span>
         <span>
           Question {index + 1} of {questions.length} · {score.correct}/{score.total} correct
         </span>
       </div>
-      <QuestionView question={question} selected={selected} onChange={setSelected} revealed={revealed} keyboard />
+      <ItemView question={question} selected={selected} onChange={setSelected} revealed={revealed} keyboard />
       <div className="flex items-center justify-between gap-3">
         <ShortcutHint items={[['1–6', 'or A–F select'], ['Enter', revealed ? 'next' : 'check']]} />
         {revealed ? (
-          <button onClick={next} className="rounded bg-field px-4 py-2 font-medium text-chalk">
-            {index + 1 === questions.length ? 'Finish' : 'Next play'}
+          <button onClick={next} className="rounded bg-brand px-4 py-2 font-medium text-chalk">
+            {index + 1 === questions.length ? 'Finish' : 'Next question'}
           </button>
         ) : (
           <button
             onClick={check}
             disabled={selected.length !== question.selectCount}
-            className="rounded bg-field px-4 py-2 font-medium text-chalk disabled:opacity-40"
+            className="rounded bg-brand px-4 py-2 font-medium text-chalk disabled:opacity-40"
           >
             Check answer
           </button>
