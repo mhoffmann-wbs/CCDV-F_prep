@@ -92,6 +92,8 @@ Model behavior changes between releases. Where a line says "current models", it 
 | Skills | `.claude/skills/<name>/SKILL.md` | Description always, body when invoked |
 | Commands | `.claude/commands/<name>.md` | Merged into skills; a skill wins a name clash |
 | Subagents | `.claude/agents/` | Own context window |
+| Hooks | `settings.json` or a plugin's `hooks/hooks.json` | Not context: they run on every matching event |
+| Plugins | `.claude-plugin/plugin.json`, components at the plugin root | Every session once enabled |
 
 | Permission mode | Runs without asking |
 |---|---|
@@ -106,6 +108,8 @@ Model behavior changes between releases. Where a line says "current models", it 
 - **CI:** `--bare` skips hooks, skills, plugins, MCP servers and CLAUDE.md, so every machine behaves the same. `claude -p` starts in `default` mode.
 - **Skill arguments:** `$ARGUMENTS` for the whole string, `$0`, `$1` for positions (0-indexed). `disable-model-invocation: true` means only you can run it.
 - `/clear` starts fresh, `/compact` keeps a summary, `/rewind` restores a checkpoint. The Explore subagent is read-only.
+- **Choosing an extension:** "every time" or "never" needs a hook; a repeatable task is a skill; verbose isolated work is a subagent; area-specific conventions are a rule with `paths`; several components shipped together are a plugin. One skill for one repository needs no plugin.
+- **Subagent `tools` is an allowlist:** leave it out and the subagent inherits edit and write. Claude delegates from the `description`. Plugin components are namespaced (`/plugin:skill`); managed settings restrict sources with `strictKnownMarketplaces` and `disableSideloadFlags`.
 
 ## 4. Eval, testing and debugging
 

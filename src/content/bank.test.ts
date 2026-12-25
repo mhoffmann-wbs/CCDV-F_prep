@@ -33,9 +33,11 @@ describe('question bank', () => {
     // lists the id prefixes it may take in besides its own:
     // - 7.2: v1.0 skill 7.3 Claude Hooks, merged into 7.2 by v1.1.
     // - 2.7: retry, streaming and ingestion items from 2.3 and 4.1, and from archived v1.0 skills 2.4 and 5.2.
+    // - 3.2: Skills, plugins, subagents and hooks items from 2.5, 3.1 and 8.3.
     const formerPrefixes: Record<string, string[]> = {
       '7.2': ['7.3'],
       '2.7': ['2.3', '2.4', '4.1', '5.2'],
+      '3.2': ['2.5', '3.1', '8.3'],
     }
     for (const q of QUESTIONS.filter((q) => !q.official)) {
       const prefix = q.id.match(/^q-(\d\.\d)-/)![1]

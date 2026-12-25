@@ -201,6 +201,7 @@ Exam Guide v1.1 took effect on 2026-12-07 ([PDF](https://cc.sj-cdn.net/instructo
 **Phase 7b: content for the four new skills.** Write a lesson each (remove the id from `NOT_YET_WRITTEN` in `lessons.test.ts`) and at least the target number of questions each (2.7: 15, 3.2: 12, 4.2: 15, 6.4: 11). Check API facts with the `claude-api` skill first. Before writing new items, look in the bank and the archive for items to move: retry and overload questions from 4.1, 2.3 and archived 5.2 go to 2.7; Skills, plugins and slash commands from 3.1 and 8.3 go to 3.2; citations from 2.3 and 6.3 go to 6.4.
 
 - **2.7 done (2026-12-25):** lesson written, 19 questions (official-4; 3 moved from 2.3, 3 from 4.1, 9 re-homed from archived 2.4 and 5.2; 3 new on Files API ingestion). Fact-check found drift, now fixed in the bank, lessons and L3: the many-image limit is 3,000 px (was 2,000), Messages requests are capped at 128 MB on the first-party API (was 32 MB), and the Files API is out of beta (no beta header).
+- **3.2 done (2026-12-25):** lesson written, 19 questions (9 moved from 2.5, whose v1.1 description no longer names plugins; 4 from 3.1; 2 from 8.3; 4 new on rules files, plugin layout, subagent definitions and hooks). The 2.5 lesson still has a plugin-management section: drop it when 7c rewrites that lesson. q-3.1-018's explanation now says subagents can nest when `Agent` is in their tools.
 
 **Phase 7c: review the kept skills against the v1.1 descriptions.**
 - Rewrite the lessons, archiving the v1.0 text first.

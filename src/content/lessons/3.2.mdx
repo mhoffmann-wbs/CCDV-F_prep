@@ -1,0 +1,93 @@
+export const meta = {
+  skillId: '3.2',
+  updated: '2026-12-25',
+  tldr: 'Pick the extension by how the workflow must run: CLAUDE.md or a rule for context Claude should always or path-wise have, a skill for a repeatable task Claude or a person starts, a subagent for isolated work, a hook for a step that must happen every time, and a plugin to package several of them for distribution.',
+  links: [
+    { title: 'Extend Claude Code (choosing a feature)', url: 'https://code.claude.com/docs/en/features-overview' },
+    { title: 'Extend Claude with skills', url: 'https://code.claude.com/docs/en/skills' },
+    { title: 'Create custom subagents', url: 'https://code.claude.com/docs/en/sub-agents' },
+    { title: 'How Claude remembers your project (CLAUDE.md and rules)', url: 'https://code.claude.com/docs/en/memory' },
+    { title: 'Hooks reference', url: 'https://code.claude.com/docs/en/hooks' },
+    { title: 'Plugins overview', url: 'https://code.claude.com/docs/en/plugins' },
+    { title: 'Plugin manifest reference', url: 'https://code.claude.com/docs/en/plugins-reference' },
+    { title: 'Manage plugins for your organization', url: 'https://code.claude.com/docs/en/plugins/org' },
+  ],
+}
+
+The questions describe a workflow a team repeats, plus a constraint ("every time", "only when someone asks", "without filling the context", "for every analyst"), and ask which extension fits. Then they test whether you can author it: the right folder, the right frontmatter field, the right package layout.
+
+## Key concepts
+
+### 1. Choosing the extension
+
+| Extension | What it is | When it loads or runs | Pick it when |
+|---|---|---|---|
+| **CLAUDE.md** | Persistent project context | Every session | Conventions that apply to every task ("always do X") |
+| **Rule** (`.claude/rules/*.md`) | Context split into topic files | At launch, or with `paths` only when Claude reads, writes or edits a matching file | Conventions for one part of the codebase |
+| **Skill** (`SKILL.md`) | Instructions, knowledge or a workflow, with optional scripts | Its description is always in context; the body loads when invoked or relevant | A repeatable task, started by Claude or by a person with `/name` |
+| **Subagent** (`.claude/agents/*.md`) | A worker with its own context window, prompt and tools | When Claude delegates to it | Verbose or parallel work whose details should stay out of the main context |
+| **Hook** | A script, HTTP call, prompt or subagent triggered by an event | On **every** matching event | A step that must happen the same way every time and needs no judgment |
+| **Plugin** | A bundle of skills, subagents, hooks and MCP servers | Once enabled, in every session | Distributing several components together, with versions |
+
+The decisive distinction: **CLAUDE.md, rules, skills and subagents are things Claude reads or chooses to use. Hooks are things that always happen.** "Never" and "every time" call for a hook (or a permission rule). As the docs put it, an instruction such as "never edit `.env`" in CLAUDE.md or a skill is a request, not a guarantee.
+
+### 2. Authoring skills
+
+- **Locations:** personal `~/.claude/skills/name/SKILL.md`, project `.claude/skills/name/SKILL.md`, plugin `skills/name/SKILL.md`, and enterprise (managed). On a name clash, enterprise beats personal, and personal beats project. Plugin skills never clash, because they are namespaced as `/plugin-name:skill-name`.
+- **Older commands:** `.claude/commands/name.md` still works. If a skill and a command share a name, **the skill wins**.
+- **`description`** decides when Claude uses the skill on its own. Say what it does and when to use it, in the users' own words. "Helpers" makes it invisible.
+- **Frontmatter controls who can start it:**
+  - `disable-model-invocation: true`: only a person can run it. Use this for side effects such as releasing, deploying or publishing.
+  - `user-invocable: false`: only Claude can run it (background knowledge).
+- **Other fields:** `allowed-tools` (tools usable without asking while the skill runs), `context: fork` (run in a forked subagent context so intermediate reads stay out of the main conversation), `agent` (which subagent type the fork uses), `model`, `argument-hint`, and `paths` (activate only for matching files).
+- **Arguments:** `$ARGUMENTS` holds all of them. `$ARGUMENTS[0]`, shortened to `$0`, holds the first, so `/opponent-prep Bears 7` puts `Bears` in `$0` and `7` in `$1`.
+- **Scripts:** put deterministic steps in a script in the skill folder. The script runs and only its output enters the context, which is cheaper and more consistent than 300 lines of prose. Keep `SKILL.md` under about 500 lines.
+
+### 3. Authoring subagents
+
+- Markdown files with YAML frontmatter in `.claude/agents/` (project) or `~/.claude/agents/` (personal). Only `name` and `description` are required.
+- Claude delegates **based on the description**. To encourage delegation, say what the subagent is for and add "use proactively".
+- **`tools` is an allowlist.** Leave it out and the subagent inherits every tool available to subagents, edit and write included. A read-only reviewer needs an explicit list such as `Read, Grep, Glob` (or `disallowedTools`).
+- Other fields: `model`, `permissionMode`, `skills`, `hooks`, `memory`, `maxTurns`.
+- A subagent starts **without the parent's conversation**, so put the context it needs in the task. Only its final result returns to the parent.
+- A subagent can start its own subagents only if `Agent` is among its tools, up to a depth limit.
+
+### 4. Rules files
+
+- `.claude/rules/` holds Markdown files, one topic per file, discovered recursively. `~/.claude/rules/` holds personal rules for every project.
+- A rule **without** `paths` loads at launch, like `.claude/CLAUDE.md`. A rule **with** `paths` (globs such as `web/**` or `src/**/*.{ts,tsx}`) loads only when Claude uses Read, Write or Edit on a matching file. A shell edit such as `sed -i` doesn't trigger it.
+- Use rules to keep CLAUDE.md short (the docs suggest under 200 lines).
+
+### 5. Packaging and distributing plugins
+
+- **Layout:** the manifest goes in `.claude-plugin/plugin.json`. **Everything else goes at the plugin root:** `skills/`, `agents/`, `commands/`, `hooks/hooks.json`, `.mcp.json`. Components placed inside `.claude-plugin/` are never discovered.
+- **Namespacing:** every component is prefixed with the plugin name (`/scout-kit:scout-report`, agent `scout-kit:film-analyst`).
+- Inside hooks and server configs, refer to bundled files through `${CLAUDE_PLUGIN_ROOT}`, because the install path changes with each version.
+- **Test locally** with `--plugin-dir` before publishing.
+- **Marketplace:** a repository or folder with `.claude-plugin/marketplace.json` that lists plugins. Setting `version` keeps users on that version until you change it.
+- **Scopes:** user (you, every project), project (shared through the committed `.claude/settings.json`), local (you, this repository). To turn a project plugin off for yourself only, disable it at local scope.
+- **Don't over-package:** one skill that a repository needs works fine committed to `.claude/skills/`. A plugin earns its cost when several components travel together, or when many repositories need them.
+- **Team rollout:** a repository's `.claude/settings.json` can list `extraKnownMarketplaces` and `enabledPlugins`. Organizations use **managed settings**: `strictKnownMarketplaces` (allowlist), `blockedMarketplaces`, and `disableSideloadFlags` (rejects `--plugin-dir` and similar flags).
+- **Cost and trust:** an enabled plugin's descriptions use context in every session, and its hooks and MCP servers run with the user's privileges. Review plugins before installing them, and disable the ones you don't use.
+
+## Exam traps
+
+- **A skill or a CLAUDE.md line for a "must always" or "must never" requirement.** Both are advisory. Use a hook or a permission rule.
+- **`user-invocable: false` to stop Claude from starting a release.** That does the opposite. Use `disable-model-invocation: true`.
+- **A longer skill body to make Claude use the skill more often.** Claude decides from the description, so fix the description.
+- **A subagent with no `tools` field described as "read-only".** It inherits the edit and write tools.
+- **Component folders inside `.claude-plugin/`.** Only `plugin.json` goes there.
+- **Building a plugin and a marketplace for one skill in one repository.** Commit it to `.claude/skills/`.
+- **Putting area-specific conventions in the root CLAUDE.md.** A rule scoped with `paths` loads them only where they apply.
+
+## On the field
+
+**Gridiron Assistant: the analytics repository grows up.** The stats team keeps repeating four chores, and each one maps to a different extension:
+1. Game data under `data/` must never be edited by hand. *Hook:* a PreToolUse hook blocks the edit every time.
+2. Analysts keep asking for a game preview in the same format. *Skill:* `/game-preview` takes the matchup as arguments and holds the format in one place.
+3. Running the whole test suite floods the main context. *Subagent:* a `test-runner` with a clear description and a limited `tools` list returns only the failures.
+4. Front-end chart conventions bloat every session. *Rule:* `.claude/rules/charts.md` with `paths: web/**`.
+
+Two other clubs want the same setup, so the skill, subagent and hook ship together as a **plugin**, with only `plugin.json` inside `.claude-plugin/`.
+
+Try it in **Lab L7** (the rule, hook, subagent, skill and plugin steps).

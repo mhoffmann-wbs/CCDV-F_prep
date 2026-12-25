@@ -16,7 +16,7 @@ describe('lessons', () => {
 
   // Skills new in Exam Guide v1.1 whose lessons aren't written yet (PLAN.md §8). Remove an id when its
   // lesson lands; the test fails until you do, so this list can't go stale.
-  const NOT_YET_WRITTEN = ['3.2', '4.2', '6.4']
+  const NOT_YET_WRITTEN = ['4.2', '6.4']
 
   it('every blueprint skill has a lesson', () => {
     expect(SKILLS.filter((s) => !LESSONS.has(s.id)).map((s) => s.id)).toEqual(NOT_YET_WRITTEN)

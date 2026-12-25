@@ -1,0 +1,699 @@
+[
+  {
+    "id": "q-2.5-022",
+    "skillId": "3.2",
+    "difficulty": 1,
+    "stem": "A team's analytics group has built a code-review skill, a reviewer subagent, a formatting hook and an MCP server for its stats warehouse. They want every analyst to install the whole set with one command and receive versioned updates. Which approach fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Have each analyst copy the files into `~/.claude/skills/` on their own machine.",
+        "explanation": "Manual copying gives no single install, no versioning and no updates, and it covers only the skill."
+      },
+      {
+        "id": "B",
+        "text": "Paste the instructions for all four components into the repo's CLAUDE.md.",
+        "explanation": "CLAUDE.md is text context. It can't install hooks, subagents or an MCP server."
+      },
+      {
+        "id": "C",
+        "text": "Register only the MCP server, since it can expose the skill and hook as tools.",
+        "explanation": "An MCP server provides tools. It doesn't package skills, subagents or hooks."
+      },
+      {
+        "id": "D",
+        "text": "Package the components as a plugin and publish it through a team marketplace.",
+        "explanation": "Correct. A plugin bundles skills, agents, hooks and MCP servers as one unit, and a marketplace distributes it with updates."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/plugins"
+    ]
+  },
+  {
+    "id": "q-2.5-023",
+    "skillId": "3.2",
+    "difficulty": 1,
+    "stem": "A developer has installed 15 plugins at user scope. Even in sessions where she uses none of them, Claude Code starts more slowly and her context fills faster than a colleague's. What is the most likely explanation and fix?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Plugins load only when invoked, so the slowdown must come from her unusually large CLAUDE.md file.",
+        "explanation": "Enabled plugins are part of every session, not just the ones where they are used."
+      },
+      {
+        "id": "B",
+        "text": "User-scope plugins re-download on every launch; she should reinstall them at project scope.",
+        "explanation": "Install scope decides who a plugin is enabled for, not whether its files re-download each launch."
+      },
+      {
+        "id": "C",
+        "text": "Every enabled plugin adds context and runs its servers each session; disable the unused ones.",
+        "explanation": "Correct. Skill and agent descriptions sit in context on every turn, MCP servers run, and hooks fire. Disabling unused plugins removes that cost."
+      },
+      {
+        "id": "D",
+        "text": "The plugins share one context budget that `/clear` resets, so she should clear sessions more often.",
+        "explanation": "`/clear` resets the conversation. Plugin descriptions and servers come back with every session."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/plugins",
+      "https://code.claude.com/docs/en/plugins/install"
+    ]
+  },
+  {
+    "id": "q-2.5-024",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A sports-data company's security team is reviewing a third-party Claude Code plugin before approving it. The plugin includes command hooks, a stdio MCP server and several skills. Which TWO statements should shape their review? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Claude Code's permission rules and sandbox govern the shell commands that plugin hooks run.",
+        "explanation": "Permission rules cover Claude's tool calls. Hooks, monitors and server processes run outside the sandbox with the user's permissions."
+      },
+      {
+        "id": "B",
+        "text": "Hooks and the MCP server process run on the machine with the user's privileges.",
+        "explanation": "Correct. A plugin can execute arbitrary code as the user, so these parts need review before install."
+      },
+      {
+        "id": "C",
+        "text": "Skills are only text, so they can't influence what Claude does with its tools.",
+        "explanation": "Skills enter Claude's context as instructions, so they can steer how Claude uses the tools it already has."
+      },
+      {
+        "id": "D",
+        "text": "A marketplace named like an Anthropic one guarantees that each plugin inside was vetted.",
+        "explanation": "The name identifies who publishes the catalog, not what each plugin does. Every plugin still needs review."
+      },
+      {
+        "id": "E",
+        "text": "If the marketplace has auto-update on, the plugin files they reviewed can later change on disk.",
+        "explanation": "Correct. Background updates can change reviewed files, so the team should consider the update policy as part of approval."
+      }
+    ],
+    "correct": [
+      "B",
+      "E"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/plugins/security"
+    ]
+  },
+  {
+    "id": "q-2.5-025",
+    "skillId": "3.2",
+    "difficulty": 3,
+    "stem": "An enterprise wants developers to install Claude Code plugins only from its internal marketplace and Anthropic's official one, and to stop anyone loading plugins from a local folder with `--plugin-dir`. Users must not be able to override the policy. Which configuration fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Set `enabledPlugins` and `extraKnownMarketplaces` in each repository's committed `.claude/settings.json`.",
+        "explanation": "Repository settings can require plugins for that repo's contributors, but they don't restrict other sources or block sideloading, and they apply per repo only."
+      },
+      {
+        "id": "B",
+        "text": "In managed settings, set `strictKnownMarketplaces` to the two sources and enable `disableSideloadFlags`.",
+        "explanation": "Correct. Managed settings can't be overridden by users. The allowlist limits marketplace sources, and `disableSideloadFlags` rejects `--plugin-dir` at startup."
+      },
+      {
+        "id": "C",
+        "text": "In managed settings, add every public git host to `blockedMarketplaces` and leave other keys unset.",
+        "explanation": "A blocklist of hosts is hard to maintain, doesn't express \"only these two\", and doesn't block `--plugin-dir`."
+      },
+      {
+        "id": "D",
+        "text": "Add a managed CLAUDE.md instructing Claude never to install plugins from other marketplaces.",
+        "explanation": "Users install plugins, not Claude, and CLAUDE.md is guidance rather than enforcement."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/plugins/org"
+    ]
+  },
+  {
+    "id": "q-2.5-026",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A stadium-operations repository enables a deployment-checklist plugin in its committed `.claude/settings.json`. One contractor never deploys and wants the plugin off in his own sessions without affecting teammates. What should he do?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Choose \"disable for me\", which writes `false` in his `.claude/settings.local.json`.",
+        "explanation": "Correct. Local settings apply only to him in this repo and override the project's enablement, while the shared file stays unchanged."
+      },
+      {
+        "id": "B",
+        "text": "Remove the plugin's entry from the shared `.claude/settings.json` and commit that change.",
+        "explanation": "Editing the shared file uninstalls the plugin for everyone who works in the repository."
+      },
+      {
+        "id": "C",
+        "text": "Delete the plugin's cached folder from `~/.claude/plugins/` on his own machine.",
+        "explanation": "The project setting still enables it, so it shows up as a load error or loads again instead of being cleanly turned off for him."
+      },
+      {
+        "id": "D",
+        "text": "Add a CLAUDE.md line telling Claude to ignore the plugin's skills.",
+        "explanation": "The plugin would still load, use context and fire hooks. A text instruction doesn't disable it."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/plugins/install",
+      "https://code.claude.com/docs/en/plugins"
+    ]
+  },
+  {
+    "id": "q-2.5-031",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A team has written one Claude Code skill that formats injury reports, and every developer working in the team's repository should have it. An engineer proposes building a plugin and an internal marketplace to distribute it. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Build the plugin and marketplace, since every shared component must be packaged as a plugin",
+        "explanation": "Plugins are for packaging several components together. A single skill works on its own."
+      },
+      {
+        "id": "B",
+        "text": "Ask each developer to copy the skill into their personal `~/.claude/skills/` folder",
+        "explanation": "Manual copies drift out of date and depend on everyone repeating the step."
+      },
+      {
+        "id": "C",
+        "text": "Commit the skill to the repository's `.claude/skills/` folder",
+        "explanation": "Correct. A project skill committed to the repo reaches everyone who clones it, without extra packaging."
+      },
+      {
+        "id": "D",
+        "text": "Paste the skill's full instructions into CLAUDE.md so every session sees them",
+        "explanation": "This costs context in every session, whereas a skill loads its body only when it's used."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/plugins",
+      "https://code.claude.com/docs/en/skills"
+    ]
+  },
+  {
+    "id": "q-2.5-042",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A team's Claude Code skill `/release` tags a version and publishes the package. Developers should run it on purpose, but Claude once started a release on its own after a developer mentioned \"getting this out the door\". Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Rename the skill to something that Claude is less likely to connect with releasing",
+        "explanation": "A name change only makes accidental triggering less likely. It doesn't stop Claude from invoking the skill."
+      },
+      {
+        "id": "B",
+        "text": "Set `disable-model-invocation: true` in the skill's frontmatter, so only a user can invoke it",
+        "explanation": "Correct. With this setting Claude can't start the skill on its own, while developers can still run `/release` themselves."
+      },
+      {
+        "id": "C",
+        "text": "Set `user-invocable: false`, so that the skill runs only at the moments when Claude decides it is needed",
+        "explanation": "This does the opposite. It hides the skill from users and leaves Claude free to invoke it."
+      },
+      {
+        "id": "D",
+        "text": "Add \"never release unless asked\" to the instructions in the skill's own body",
+        "explanation": "The body loads only once the skill is invoked, so the warning would arrive after the decision to run it."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/skills"
+    ]
+  },
+  {
+    "id": "q-2.5-046",
+    "skillId": "3.2",
+    "difficulty": 1,
+    "stem": "A developer installs two Claude Code plugins that each contain a skill named `review`: one in the security team's plugin `security-kit`, one in the docs team's plugin `docs-kit`. She wants to run the security team's version. How does Claude Code tell them apart?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The plugin installed last replaces the other plugin's `review` skill",
+        "explanation": "Plugins don't overwrite each other's components, because each one is scoped to its own plugin."
+      },
+      {
+        "id": "B",
+        "text": "Claude Code refuses to load the second plugin until one skill is renamed",
+        "explanation": "Matching component names across plugins are expected and don't block loading."
+      },
+      {
+        "id": "C",
+        "text": "She has to map `review` to one plugin with an alias in settings.json",
+        "explanation": "No alias is needed, because the plugin name already tells the two apart."
+      },
+      {
+        "id": "D",
+        "text": "Plugin components are namespaced by plugin name, so she runs `/security-kit:review`",
+        "explanation": "Correct. Every plugin component sits under its plugin's name, so same-named skills from different plugins don't collide."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/plugins-reference",
+      "https://code.claude.com/docs/en/plugins"
+    ]
+  },
+  {
+    "id": "q-2.5-047",
+    "skillId": "3.2",
+    "difficulty": 3,
+    "stem": "A team's internal Claude Code skill formats depth charts. It runs when developers call it by name, but Claude rarely uses it on its own when someone asks for depth-chart work. Which TWO changes are most likely to help Claude use it at the right time? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Rewrite the description to state what the skill does and when to use it, in the words developers actually use",
+        "explanation": "Correct. Claude decides whether to load a skill from its description, so the description must match how people phrase the request."
+      },
+      {
+        "id": "B",
+        "text": "Move the key trigger phrases from the body of SKILL.md into the description",
+        "explanation": "Correct. Only the description is in context before the skill loads, so trigger phrases hidden in the body can't help Claude choose it."
+      },
+      {
+        "id": "C",
+        "text": "Make the body of SKILL.md longer, so Claude sees more examples before it decides",
+        "explanation": "The body isn't loaded until the skill is invoked, so it has no effect on the decision to use it."
+      },
+      {
+        "id": "D",
+        "text": "Set `disable-model-invocation: true`, so that Claude pays more attention to the skill",
+        "explanation": "This setting stops Claude from invoking the skill at all, which is the opposite of the goal."
+      },
+      {
+        "id": "E",
+        "text": "Copy the skill into three different skill folders, so it appears several times",
+        "explanation": "Duplicates add noise to the context without making the skill's purpose any clearer."
+      }
+    ],
+    "correct": [
+      "A",
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/skills"
+    ]
+  },
+  {
+    "id": "q-3.1-014",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A team's `/scout-report` skill runs a long procedure: it reads dozens of files and produces a one-page summary. Every time it runs, the main conversation fills with the intermediate file reads, and later work in the session suffers. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Move the procedure into CLAUDE.md so it is always loaded and needs fewer reads",
+        "explanation": "This adds context to every session and doesn't stop the file reads landing in the conversation."
+      },
+      {
+        "id": "B",
+        "text": "Set `context: fork` in the skill's frontmatter to run it in a forked context",
+        "explanation": "Correct. A forked context keeps the skill's intermediate work out of the main conversation, which receives only the result."
+      },
+      {
+        "id": "C",
+        "text": "Run `/clear` after each report so the file reads are removed",
+        "explanation": "This also throws away everything else in the session that the developer still needs."
+      },
+      {
+        "id": "D",
+        "text": "Set `disable-model-invocation: true` so the skill uses less context",
+        "explanation": "That setting controls who can trigger the skill, not where its work happens."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/skills"
+    ]
+  },
+  {
+    "id": "q-3.1-017",
+    "skillId": "3.2",
+    "difficulty": 1,
+    "stem": "A team writes an /opponent-prep skill that is invoked as /opponent-prep Bears 7. The SKILL.md must put the opponent's name in one sentence and the week number in another. Which placeholders do this?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "A UserPromptSubmit hook that parses the arguments and rewrites the prompt, because skills can't take arguments.",
+        "explanation": "Skills accept arguments natively, so a hook is unnecessary."
+      },
+      {
+        "id": "B",
+        "text": "$0 for the opponent and $1 for the week (equivalently $ARGUMENTS[0] and $ARGUMENTS[1]).",
+        "explanation": "Correct. Positional arguments are 0-indexed, so the first argument is $0 and the second is $1."
+      },
+      {
+        "id": "C",
+        "text": "$1 for the opponent and $2 for the week.",
+        "explanation": "Skill arguments are 0-indexed. $1 would receive the week and $2 would be empty."
+      },
+      {
+        "id": "D",
+        "text": "$ARGUMENTS in both sentences, since a skill can only receive its arguments as a single string.",
+        "explanation": "$ARGUMENTS holds the full string, but positional placeholders are also supported for splitting arguments."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/skills"
+    ]
+  },
+  {
+    "id": "q-3.1-018",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A developer is writing team guidance on Claude Code subagents. Which TWO statements are accurate? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Each subagent runs in its own context window, and only its final result returns to the main conversation, which keeps verbose output out of the main context.",
+        "explanation": "Correct. Context isolation is the main reason to delegate. The parent receives the summary, not the subagent's full transcript."
+      },
+      {
+        "id": "B",
+        "text": "Subagents can never start their own subagents.",
+        "explanation": "A subagent can start subagents of its own when the Agent tool is among its tools, up to a nesting depth limit. Leaving Agent out of its tools list is what prevents it."
+      },
+      {
+        "id": "C",
+        "text": "Project subagents are defined as Markdown files in .claude/commands/.",
+        "explanation": "Project subagents live in .claude/agents/. The .claude/commands/ folder holds custom commands."
+      },
+      {
+        "id": "D",
+        "text": "A subagent sees the full parent conversation by default, so there's no need to restate context in the delegation.",
+        "explanation": "Subagents start fresh, without the parent's history (forks are the exception). The task description must include the context they need."
+      },
+      {
+        "id": "E",
+        "text": "The built-in Explore subagent is read-only. It can search and read the codebase but is denied write and edit tools.",
+        "explanation": "Correct. Explore is designed for fast, read-only investigation."
+      }
+    ],
+    "correct": [
+      "A",
+      "E"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/sub-agents"
+    ]
+  },
+  {
+    "id": "q-3.1-019",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A repository contains both .claude/commands/deploy.md, written last year, and .claude/skills/deploy/SKILL.md, added recently with updated steps. A developer types /deploy. What happens?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Claude Code reports a conflict and refuses to run either until one is removed.",
+        "explanation": "There is no error. The precedence rule decides which one runs."
+      },
+      {
+        "id": "B",
+        "text": "The command file runs, because commands are loaded before skills.",
+        "explanation": "When names collide, the skill takes precedence over the command file."
+      },
+      {
+        "id": "C",
+        "text": "Both run, first the command file and then the skill.",
+        "explanation": "Only one definition handles /deploy."
+      },
+      {
+        "id": "D",
+        "text": "The skill runs. Custom commands and skills share the same namespace, and when both define the same name, the skill takes precedence.",
+        "explanation": "Correct. Custom commands have been merged into skills, and a skill wins over a command file of the same name."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/skills"
+    ]
+  },
+  {
+    "id": "q-8.3-006",
+    "skillId": "3.2",
+    "difficulty": 1,
+    "stem": "A stadium-operations team uses Claude Code in a repository that can run database migrations. Leadership requires that Claude never runs the migration command against the production database, with no exceptions. Someone suggests writing a safe-migrations Skill. Which extension actually meets the requirement?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "A PreToolUse hook that blocks the production migration command before it runs.",
+        "explanation": "Correct. Hooks fire deterministically on every matching event, and a PreToolUse hook can block the call. A rule that must always hold belongs in a hook, not in instructions."
+      },
+      {
+        "id": "B",
+        "text": "A Skill whose description says it applies to every database migration task.",
+        "explanation": "A Skill is instructions that Claude interprets and might not load or follow. It is guidance, not enforcement."
+      },
+      {
+        "id": "C",
+        "text": "A rule written in capital letters at the very top of the project's CLAUDE.md.",
+        "explanation": "CLAUDE.md content is context Claude reads, so it is a request rather than a guarantee, however it is formatted."
+      },
+      {
+        "id": "D",
+        "text": "A dedicated migrations subagent with its own system prompt forbidding production.",
+        "explanation": "A subagent isolates context, but its system prompt is still an instruction. Nothing outside the model stops the command."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/features-overview",
+      "https://code.claude.com/docs/en/hooks"
+    ]
+  },
+  {
+    "id": "q-8.3-014",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A roster-validation Skill describes a long, fully deterministic salary-cap check as 300 lines of step-by-step prose in `SKILL.md`. It costs a lot of context whenever the Skill triggers, and Claude applies the steps slightly differently each time. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Split the prose across several Skills so each one loads less text",
+        "explanation": "The same logic still enters context as prose, and Claude still applies it by interpretation."
+      },
+      {
+        "id": "B",
+        "text": "Move the check into CLAUDE.md so it is always in context and applied consistently",
+        "explanation": "This costs context in every session, and prose stays prose wherever it lives."
+      },
+      {
+        "id": "C",
+        "text": "Add \"follow every step exactly\" at the top of the prose",
+        "explanation": "Emphasis doesn't make interpreted prose deterministic or shorter."
+      },
+      {
+        "id": "D",
+        "text": "Bundle the check as a script the Skill runs, so only its output enters context",
+        "explanation": "Correct. A script runs the logic the same way every time, and with progressive disclosure only its output reaches context, not its code."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/skills"
+    ]
+  },
+  {
+    "id": "q-3.2-001",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A league-operations monorepo keeps 120 lines of front-end conventions (component naming, CSS tokens, test layout) in its root CLAUDE.md. Back-end developers, who never touch `web/`, complain that every session starts with context they don't need, and front-end developers want the conventions applied whenever Claude edits front-end files, without having to ask for them. Which extension best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "A rule file in `.claude/rules/` with `paths: web/**` frontmatter, holding the conventions",
+        "explanation": "Correct. A path-scoped rule loads only when Claude reads, writes or edits a matching file. Back-end sessions never load it, and front-end edits always do, with no one having to invoke anything."
+      },
+      {
+        "id": "B",
+        "text": "A `/frontend-conventions` skill with `disable-model-invocation: true`, run before front-end work",
+        "explanation": "With model invocation disabled, the conventions load only when someone types the command. That breaks the requirement that they apply without anyone asking."
+      },
+      {
+        "id": "C",
+        "text": "A front-end subagent whose system prompt holds the conventions, delegated all web tasks",
+        "explanation": "A subagent isolates context for delegated tasks, but front-end edits made in the main conversation would not see its prompt. It also adds a delegation step to every small change."
+      },
+      {
+        "id": "D",
+        "text": "A SessionStart hook that prints the conventions into the context at the start of each session",
+        "explanation": "This loads the text into every session, back-end ones included, which is the cost the team wants to remove."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/memory",
+      "https://code.claude.com/docs/en/features-overview"
+    ]
+  },
+  {
+    "id": "q-3.2-002",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A developer packages the team's scouting workflow as a Claude Code plugin with this layout: `scout-kit/.claude-plugin/plugin.json`, `scout-kit/.claude-plugin/skills/scout-report/SKILL.md` and `scout-kit/.claude-plugin/agents/film-analyst.md`. The plugin installs without errors, but neither `/scout-kit:scout-report` nor the film-analyst subagent ever appears. What is the defect?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Plugin skills are not namespaced, so the skill should be invoked as `/scout-report`",
+        "explanation": "Plugin components are namespaced by plugin name, so `/scout-kit:scout-report` is the right name. The skill is missing because it was never discovered."
+      },
+      {
+        "id": "B",
+        "text": "Each skill and subagent must also be listed in CLAUDE.md before Claude Code will load it",
+        "explanation": "Claude Code discovers plugin components from the standard folders. CLAUDE.md is context for the model, not a registry of components."
+      },
+      {
+        "id": "C",
+        "text": "Only `plugin.json` belongs in `.claude-plugin/`; the `skills/` and `agents/` folders go at the plugin root",
+        "explanation": "Correct. Claude Code reads the manifest from `.claude-plugin/` and looks for components such as `skills/`, `agents/` and `hooks/` at the plugin root. Folders placed inside `.claude-plugin/` are never discovered."
+      },
+      {
+        "id": "D",
+        "text": "A plugin can hold only one kind of component, so the skill and the subagent need separate plugins",
+        "explanation": "A plugin exists precisely to bundle several kinds of component, such as skills, subagents, hooks and MCP servers, into one installable unit."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/plugins",
+      "https://code.claude.com/docs/en/plugins-reference"
+    ]
+  },
+  {
+    "id": "q-3.2-003",
+    "skillId": "3.2",
+    "difficulty": 2,
+    "stem": "A team adds `.claude/agents/sql-reviewer.md` with the frontmatter `name: sql-reviewer` and `description: Helper agent`, and no other fields. Two problems show up: Claude almost never delegates SQL reviews to it, and during one review it edited a migration file. The team wants Claude to hand it SQL reviews on its own, and it must never be able to change files. Which TWO changes best fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Rewrite the description to say it reviews SQL queries and migrations, and that Claude should use it proactively for that",
+        "explanation": "Correct. Claude decides when to delegate from each subagent's description. \"Helper agent\" says nothing about when it applies."
+      },
+      {
+        "id": "B",
+        "text": "Add \"never edit files\" in capital letters to the subagent's system prompt",
+        "explanation": "An instruction is a request, not a guarantee. With no `tools` field the subagent still inherits the edit and write tools."
+      },
+      {
+        "id": "C",
+        "text": "Set `disable-model-invocation: false` so that Claude is allowed to call the subagent",
+        "explanation": "That is a skill frontmatter field, and false is its default. It does not control delegation to a subagent."
+      },
+      {
+        "id": "D",
+        "text": "Add a `tools` field that lists only read-only tools such as Read, Grep and Glob",
+        "explanation": "Correct. A subagent without a `tools` field inherits every tool available to subagents. An explicit list of read-only tools removes Edit and Write, so it cannot change files whatever it decides."
+      },
+      {
+        "id": "E",
+        "text": "Move the file to `.claude/commands/sql-reviewer.md` so that it loads as a command",
+        "explanation": "That folder holds custom commands, not subagents. The file would stop being a subagent, which fixes neither problem."
+      }
+    ],
+    "correct": [
+      "A",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/sub-agents"
+    ]
+  },
+  {
+    "id": "q-3.2-004",
+    "skillId": "3.2",
+    "difficulty": 1,
+    "stem": "A stats team's repository has a formatter that must run on every Python file Claude edits, the same way each time, before anyone reviews the change. Today the step is written in CLAUDE.md, and Claude skips it on about one edit in ten. Which extension best fits this repeatable step?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "A PostToolUse hook, matched to the edit and write tools, that runs the formatter on the changed file",
+        "explanation": "Correct. A hook runs on every matching event, with no decision by Claude. The formatter needs no judgement, so a deterministic hook fits better than any instruction."
+      },
+      {
+        "id": "B",
+        "text": "A `/format` skill whose description says to use it after every Python edit",
+        "explanation": "A skill is still something Claude chooses to use. It would make the step easier to find, but it can still be skipped, which is the failure the team already has."
+      },
+      {
+        "id": "C",
+        "text": "A formatting subagent that Claude delegates to after it finishes each edit",
+        "explanation": "Delegation is also Claude's decision, and a subagent adds a context and a model call for a step a single command can do."
+      },
+      {
+        "id": "D",
+        "text": "Move the formatting instruction to the top of CLAUDE.md and mark it as mandatory",
+        "explanation": "CLAUDE.md is context, not enforcement. Stronger wording may skip the step less often, but not never."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/hooks",
+      "https://code.claude.com/docs/en/features-overview"
+    ]
+  }
+]
