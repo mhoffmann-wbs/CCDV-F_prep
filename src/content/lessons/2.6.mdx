@@ -1,10 +1,12 @@
 export const meta = {
   skillId: '2.6',
-  updated: '2026-10-20',
-  tldr: 'Know where each piece of configuration lives and which one wins: CLAUDE.md files are concatenated context, settings.json scopes follow a strict precedence, model IDs are pinned snapshots while aliases move, prompts need versions like code, and plugin dependencies resolve against semver ranges and git tags.',
+  updated: '2026-12-26',
+  tldr: 'Work out the effective configuration in each environment: list the sources that exist there (a CI runner has no user or local files), then apply the rules. CLAUDE.md files are concatenated context, settings.json scopes follow a strict precedence with merged lists, a few environment variables and flags beat the files, model IDs are pinned snapshots while aliases move, prompts and SDK versions ship as versioned release units gated by CI, and plugin dependencies resolve against semver ranges and git tags.',
   links: [
     { title: 'Claude Code: how Claude remembers your project (CLAUDE.md)', url: 'https://code.claude.com/docs/en/memory' },
     { title: 'Claude Code: settings files and precedence', url: 'https://code.claude.com/docs/en/settings' },
+    { title: 'Claude Code: run programmatically (headless)', url: 'https://code.claude.com/docs/en/headless' },
+    { title: 'Claude Code: GitHub Actions', url: 'https://code.claude.com/docs/en/github-actions' },
     { title: 'Claude Code: model configuration and pinning', url: 'https://code.claude.com/docs/en/model-config' },
     { title: 'Model IDs and versioning', url: 'https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions' },
     { title: 'Model deprecations', url: 'https://platform.claude.com/docs/en/about-claude/model-deprecations' },
@@ -12,84 +14,104 @@ export const meta = {
   ],
 }
 
-Configuration questions are usually "which file or setting should change?" or "why didn't my change take effect?" Expect a team, a repo and a surprise: a teammate's setting overrides yours, a model alias moved under you, or a plugin pulled in a dependency nobody reviewed.
+The v1.1 guide asks you to **work out the correct configuration** and **how a configuration change affects each environment**. Expect a repo, several places where it runs (a developer's laptop, a teammate's, a CI runner, a managed fleet, production) and a surprise: it works on one machine and not another, a change meant for laptops breaks CI, or a model alias moved under one environment only. The answer comes from listing which sources exist *in that environment* and applying the precedence rules.
 
 ## Key concepts
 
-### 1. CLAUDE.md files: context, layered
+### 1. Working out the effective configuration
 
-CLAUDE.md is plain Markdown that Claude Code loads at session start. It shapes behavior but **enforces nothing**: to block an action, use a permission rule or a `PreToolUse` hook.
+1. **Which environment?** Name it: interactive laptop, headless `claude -p`, the GitHub Action, an app in staging or production.
+2. **Which sources exist there?** Files that are personal or gitignored (`~/.claude/…`, `.claude/settings.local.json`, `CLAUDE.local.md`) exist only on that person's machine. A fresh CI runner has only what is committed, plus flags, environment variables and secrets, plus managed settings if the runner is managed.
+3. **Apply the rule for that kind of source.** CLAUDE.md files add up; settings keys follow precedence; list keys merge; some environment variables and flags beat every file.
+4. **Check, don't assume.** `/status` shows which settings files loaded; the request log shows which model and prompt version an app actually used.
 
-| Scope | Location | Shared with |
+### 2. CLAUDE.md files: context, layered
+
+CLAUDE.md is plain Markdown that Claude Code loads at session start. It shapes behaviour but **enforces nothing**: to block an action, use a permission rule or a `PreToolUse` hook.
+
+| Scope | Location | Exists where |
 |---|---|---|
-| Managed policy | OS-level path set by IT (for example `/etc/claude-code/CLAUDE.md` on Linux) | Everyone on the machine. Can't be excluded. |
-| User | `~/.claude/CLAUDE.md` | Only you, all projects |
-| Project | `./CLAUDE.md` or `./.claude/CLAUDE.md` | The team, through git |
-| Local | `./CLAUDE.local.md` (add it to `.gitignore`) | Only you, this project |
+| Managed policy | OS-level path set by IT | Every managed machine. Can't be excluded |
+| User | `~/.claude/CLAUDE.md` | Only your machine, all projects |
+| Project | `./CLAUDE.md` or `./.claude/CLAUDE.md` | Everywhere the repo is checked out, CI included |
+| Local | `./CLAUDE.local.md` (gitignored) | Only your checkout |
 
-- Files are **concatenated, not overridden**. Ancestor directories load at launch, ordered from the filesystem root down to your working directory, so the most specific file is read last. CLAUDE.md files in subdirectories load on demand, when Claude touches files there.
-- If two instructions conflict, Claude may follow either one. Remove contradictions instead of relying on order.
-- `@path/to/file` imports another file (relative to the importing file, up to four hops deep). Imports organize a file but don't shrink its context cost.
-- `.claude/rules/*.md` splits instructions by topic. A rule with `paths` frontmatter (globs) loads only when Claude works on matching files.
-- Keep each file short (the docs suggest under 200 lines). Move multi-step procedures into skills, which load only when used.
-- `/init` drafts a project CLAUDE.md from the codebase. If one exists, it suggests improvements instead of overwriting.
-- Claude Code can also read an `AGENTS.md`, but by default only when there's no CLAUDE.md in the working directory or above it.
+- Files are **concatenated, not overridden**. Ancestor directories load at launch, root first, so the most specific file is read last. Subdirectory CLAUDE.md files load on demand, when Claude touches files there.
+- When two instructions conflict, Claude may follow either. Remove the contradiction instead of relying on order.
+- `@path/to/file` imports another file; `.claude/rules/*.md` with `paths` frontmatter loads only for matching files. Imports organize, they don't shrink context.
+- `AGENTS.md` is read by default only when there's no CLAUDE.md in the working directory or above.
 
-### 2. settings.json: scopes and precedence
+### 3. settings.json: precedence and merging
 
 Highest precedence first:
 
-1. **Managed settings** (`managed-settings.json`, MDM, or server-managed from the console). Nothing below can override a managed key.
-2. **Command line** (`claude --settings <file-or-json>`), for that session only.
-3. **Project local**: `.claude/settings.local.json`. Personal and kept out of git.
-4. **Shared project**: `.claude/settings.json`. Committed for the team.
-5. **User**: `~/.claude/settings.json`.
+1. **Managed settings** (`managed-settings.json`, MDM, or server-managed). Nothing below overrides a managed key.
+2. **Command line** `--settings <file-or-json>`, for that run only.
+3. **Project local** `.claude/settings.local.json`: personal, gitignored.
+4. **Shared project** `.claude/settings.json`: committed.
+5. **User** `~/.claude/settings.json`.
 
-Rules worth memorizing:
-- **List keys merge across scopes.** `permissions.allow` from user, project and managed files all apply together. A few model-list keys (such as `fallbackModel`) are exceptions and take the whole value from one level.
-- Permission rules are checked in the order **deny, then ask, then allow**, and the first match wins. A deny rule anywhere beats an allow rule anywhere.
-- Environment variables aren't a level in this stack. They pair with specific keys: an exported `ANTHROPIC_MODEL` beats the `model` key from any file.
-- Settings files are **strict JSON**. A comment or trailing comma is a Settings Error. Add the `$schema` line for editor validation, and run `/status` to see which files loaded.
-- Some committed keys (for example `permissions.allow` and most `env` values) only apply after each teammate trusts the folder.
+- **List keys merge across scopes.** `permissions.allow` from user, project and managed files all apply. A personal allow rule therefore works on one laptop and nowhere else.
+- Permission rules are checked **deny, then ask, then allow**; the first match wins. A deny or ask anywhere beats an allow anywhere.
+- **Environment variables aren't a level**; each pairs with a specific key. For the model, the order is `--model` flag, then an exported `ANTHROPIC_MODEL`, then the `model` key from the files. `ANTHROPIC_DEFAULT_MODEL` applies only when no file sets `model`.
+- Settings files are **strict JSON**. A comment or trailing comma is a Settings Error.
+- Committed `permissions.allow` rules and most `env` values apply only after each teammate trusts the folder; `deny` and `ask` apply at once.
 
-### 3. Model version pinning
+### 4. Same repo, different environments
 
-**On the Claude API, every model ID is a pinned snapshot.** From the 4.6 generation on, IDs are dateless (`claude-opus-5-5`, `claude-sonnet-5-5`), and a dateless ID is **not** an evergreen pointer: Anthropic never changes the weights behind an existing ID, and an update ships under a new ID. Older models have dated IDs (`claude-sonnet-4-5-20250929`) plus convenience aliases (`claude-sonnet-4-5`) that point to the latest dated snapshot.
-- Weights are fixed per ID, but the serving infrastructure around them can change, so small behavior differences on a stable ID are possible.
-- **Lifecycle:** Active, then Legacy, then Deprecated (still works, has a retirement date), then Retired (requests fail). Anthropic gives at least 60 days' notice for publicly released models. Bedrock and Google Cloud set their own retirement schedules.
-- **Claude Code aliases move.** `opus`, `sonnet` and `haiku` resolve to the recommended version for your provider, and that changes over time and differs by provider. To pin, use the full model name, or set `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL` (and `ANTHROPIC_DEFAULT_FABLE_MODEL`). The docs tell you to pin **before** rolling out on Bedrock, Google Cloud or Foundry.
-- Keep the model ID in **one config value** that you change deliberately, after re-running your evals. Never scatter it through the code.
+| Symptom | Cause |
+|---|---|
+| Claude runs a command without asking on one laptop only | An allow rule in that person's user or local settings, merged with the project's |
+| A CI run ignores a convention everyone's laptop follows | The convention lives in user CLAUDE.md or `CLAUDE.local.md`, which the runner doesn't have; move it to the project CLAUDE.md |
+| CI uses a different model from laptops | Laptops export `ANTHROPIC_MODEL` or pick an alias; CI relies on the default. Pin the full model ID in the run |
+| A hook added "for local formatting" runs in CI and fails there | `claude -p` (without `--bare`) runs the project's hooks and `.mcp.json` servers, with no trust dialog |
+| One machine's sessions ignore the project's `model` key | An exported `ANTHROPIC_MODEL` beats every file |
+| A team can't override a deny | It's in managed settings |
 
-### 4. Prompt versioning
+### 5. Claude Code in CI
 
-A prompt is code that ships to production, so version it like code.
-- Store system prompts and templates in git, not in a dashboard text box. Give each one an explicit version and **log the prompt version, model ID and key parameters with every request**, so any output can be traced to its exact configuration.
-- Treat prompt + model + parameters + tool schemas as **one release unit**. A model change can need prompt changes too.
-- Change one thing at a time, run the eval set, then promote. Keep the previous version ready for rollback.
-- Managed Agents store agent configurations as versioned objects: the `version` starts at 1 and increments when an update changes the config. Passing the expected `version` on update gives optimistic concurrency (a mismatch returns 409).
+- **Headless** is `claude -p "…"`. Without a permission mode it starts in the default (manual) mode, and anything that would need approval is denied unless something approves it. Pre-approve with `--allowedTools`, lock it down with `--permission-mode dontAsk`, and cap the run with `--max-turns` (and `--max-budget-usd`).
+- **`--bare`** skips auto-discovery of hooks, skills, custom commands, subagents, MCP servers, auto memory and **CLAUDE.md**, but still reads settings files and their permission rules. Pass what the run needs explicitly (`--settings`, `--mcp-config`, `--append-system-prompt`). It authenticates only with `ANTHROPIC_API_KEY` or an `apiKeyHelper`, not a claude.ai or Console login. Use it on untrusted code; a run that depends on the repo's skills or CLAUDE.md can't use it.
+- **The GitHub Action** (`anthropics/claude-code-action@v1`) takes CLI flags in `claude_args` (for example `--model`, `--max-turns`) and settings in `settings` (a JSON string or a file path). Claude follows the repo's CLAUDE.md there. Without `--model` it uses its default model, which can be older than the latest release. On Bedrock, Google Cloud or Foundry it authenticates through OIDC, so no static cloud keys are stored in the repo.
+- Changes still go through pull requests, review and branch protection. Give the run the narrowest token and tool set it needs.
 
-### 5. Plugin dependencies
+### 6. Model version pinning
 
-A plugin declares other plugins it needs in the `dependencies` array of `.claude-plugin/plugin.json`.
-- An entry is a string (`"audit-logger"`, or `"name@marketplace"`), which tracks whatever version the marketplace provides, or an object with `name`, a semver `version` range (`~2.1.0`, `^2.0`) and an optional `marketplace`.
-- A constraint installs the **highest git tag that satisfies the range**. Tags follow `<plugin-name>--v<version>` and `claude plugin tag` creates them. Pre-releases don't match unless you opt in.
-- Dependencies from **another marketplace are refused by default**, unless the root marketplace lists that marketplace in `allowCrossMarketplaceDependenciesOn`. This stops one marketplace from silently installing code from a source you haven't reviewed.
-- A plugin with only a `name` and `dependencies` is a valid **bundle**, so a platform team can ship a standard plugin set. Admins deploy it to everyone through `enabledPlugins` in managed settings.
+**On the Claude API every model ID is a pinned snapshot.** From the 4.6 generation on, IDs are dateless (`claude-opus-5-5`), and a dateless ID is **not** an evergreen pointer: an update ships under a new ID. Older models have dated IDs plus aliases that point to the latest dated snapshot.
+- **Lifecycle:** Active, Legacy, Deprecated (works, has a retirement date), Retired (requests fail). At least 60 days' notice for publicly released models; Bedrock and Google Cloud set their own schedules.
+- **Claude Code aliases move.** `opus`, `sonnet`, `haiku` and `fable` resolve to the recommended version **for your provider**, so the same alias can mean different models on a first-party laptop and a Bedrock CI runner. Pin with the full model name or `ANTHROPIC_DEFAULT_OPUS_MODEL` / `…_SONNET_…` / `…_HAIKU_…` / `…_FABLE_…`, before rolling out on a cloud platform.
+- In an app, keep the model ID in **one config value per environment**, change it deliberately and only after the evals pass.
+
+### 7. Prompts and SDK versions as release units
+
+- Store prompts in git with a version. **Log the prompt version, model ID and key parameters with every request**, so any output traces back to its exact configuration.
+- Treat prompt + model + parameters + tool schemas as **one release unit**. Change one thing at a time; promote the same unit from staging to production; keep the previous one ready for rollback.
+- **Pin the SDK too.** Commit the lockfile and install with `npm ci` (or the equivalent) in CI and deployments, and take major upgrades in their own PR. A new SDK major can send a newer API version (on `2026-10-21`, sampling parameters such as `temperature` return a 400), so it is a configuration change, not just a dependency bump.
+- **CI gate:** any change to a prompt, model ID, SDK version or tool schema runs the eval suite with a pass threshold, plus the usual tests and output-schema checks, before it can deploy.
+- Managed Agents store agent configurations as versioned objects; passing the expected `version` on update gives optimistic concurrency (a mismatch returns 409).
+
+### 8. Plugin dependencies
+
+Declared in the `dependencies` array of `.claude-plugin/plugin.json`.
+- A bare string (`"audit-logger"`) tracks whatever the marketplace serves. An object with a semver `version` range (`~2.1.0`) installs the **highest git tag that satisfies it** (tags look like `<plugin-name>--v<version>`; `claude plugin tag` creates them).
+- Dependencies from **another marketplace are refused** unless the root marketplace lists it in `allowCrossMarketplaceDependenciesOn`.
+- A plugin with only a `name` and `dependencies` is a **bundle**; admins roll it out to everyone through `enabledPlugins` in managed settings.
 
 ## Exam traps
 
+- **"It works on my machine, so the project config is right."** Personal settings and user CLAUDE.md don't exist on the runner or a teammate's laptop.
 - **"Put the rule in CLAUDE.md"** when the requirement is enforcement. Use `permissions.deny`, managed settings or a hook.
-- **Thinking the closest CLAUDE.md replaces the others.** They're all concatenated. Precedence-by-override applies to settings.json, not to CLAUDE.md.
-- **Committing personal settings.** Personal overrides belong in `.claude/settings.local.json` or `CLAUDE.local.md`, not the shared files.
-- **Treating a dateless model ID as "latest".** `claude-sonnet-5-5` is a fixed snapshot. Only older-generation aliases and Claude Code's `opus`/`sonnet`/`haiku` aliases move.
-- **Assuming a user setting can beat a managed one.** Nothing in user, project, local or `--settings` overrides a managed key.
-- **Unpinned dependencies in a shared plugin.** A bare dependency name follows the marketplace; constrain it with a range you've tested.
+- **Thinking the closest CLAUDE.md replaces the others.** They're concatenated. Override-by-precedence is a settings.json rule.
+- **Using `--bare` and expecting CLAUDE.md conventions to apply.** Bare mode skips CLAUDE.md; pass the instructions explicitly.
+- **Leaving the CI model to an alias or the default.** Pin the full ID; aliases differ by provider and move over time.
+- **Bumping the SDK major "because nothing else changed".** It can change the API version and reject parameters you send.
+- **Changing the model and the prompt in the same release.** You can't tell which one caused a regression.
 
 ## On the field
 
-**Gridiron Assistant: the Tuesday surprise.** Your team's game-preview command worked all season. After a laptop refresh, previews come out in a different style and one reviewer's machine suddenly lets Claude run `git push` without asking.
+**Gridiron Assistant: the Tuesday surprise.** The game-preview workflow works on every coordinator's laptop. In CI the previews come out in a different style, ignore the "stats only from `data/stats/`" convention, and the job fails on a formatting hook.
 
-*Diagnosis:* the CI job and the refreshed laptops used the `sonnet` alias, which now resolves to a newer model, and the push permission came from that reviewer's own `~/.claude/settings.json` allow list, which merges with the project's.
-*Fix:* pin `ANTHROPIC_DEFAULT_SONNET_MODEL` (or the full model ID) in the project's `env` settings and re-run the preview evals before any bump. Put `"Bash(git push *)"` in the committed project `permissions.deny`, which beats any allow. Tag the prompt as `game-preview@v7` and log it with each request, and give the team plugin a `~1.4.0` constraint on its stats-helper dependency.
+*Diagnosis:* laptops export `ANTHROPIC_MODEL`; the Action has no `--model`, so it uses its default. The stats convention lives in each coordinator's `~/.claude/CLAUDE.md`, which the runner doesn't have. The formatting hook was added to the committed `.claude/settings.json` for laptops, and `claude -p` runs project hooks.
+*Fix:* move the convention into the project CLAUDE.md, pass `--model` with the full ID in `claude_args`, and move the formatting hook to each coordinator's local settings. Tag the prompt `game-preview@v7`, log it with each request, and make the eval suite a required check on any prompt, model or SDK change.
 
-Try it in **Lab L7** (CLAUDE.md hierarchy, settings.json permissions, packaging as a plugin) and **Lab L10** (model version pinning and prompt versioning).
+Try it in **Lab L7** (CLAUDE.md hierarchy, settings.json permissions, a headless CI run) and **Lab L10** (model version pinning, prompt versioning and the release gate).
