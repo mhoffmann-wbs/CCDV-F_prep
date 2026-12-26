@@ -216,9 +216,10 @@ Exam Guide v1.1 took effect on 2026-12-07 ([PDF](https://cc.sj-cdn.net/instructo
   - 1.1 done (2026-12-25): new sections on error tolerance and audit constraints and on runtime choice (own loop, Agent SDK, Managed Agents, `self_hosted` environments); 3 new questions (q-1.1-023 to -025). Facts checked against the Managed Agents overview in the claude-api skill.
   - 1.2 done (2026-12-25): deployment moved to 1.1; rebuilt around building and correcting: loop defects, Agent SDK options that go wrong (`allowedTools`, `canUseTool`, subagent `tools`), and a table of why a hook doesn't fire or block (case-sensitive events, tool-name matchers, `onFailure: "block"`, `updatedInput` placement, `systemMessage` vs. `additionalContext`, async hooks). Facts checked against the Agent SDK hooks page.
   - 1.3 done (2026-12-25): the framework comparison dropped (no longer in the guide; the v1.0 lesson keeps it); rebuilt as diagnosis, with symptom-to-pattern tables for loop termination, subagent isolation, memory and context management. q-1.3-027 (Strands pattern names) archived to `archive/v1.0/questions/1.3.json`; the two items on frameworks in general (q-1.3-015, -017) stay.
+  - 2.3 done (2026-12-26): rebuilt around reading requests and response-handling code (a field-by-field request checklist, code smells, loop-defect and cache-invalidator tables); a new structured-output section (`output_config.format`, `strict: true`, the guarantee only on a normal stop, no citations or prefill); cloud vendors and data-access patterns reduced to a platform-availability line; streaming terminal events, error classes and Files ingestion pointed to 2.7, validation to 6.3. Facts checked against the claude-api skill (structured outputs, stop reasons, thinking display, forced `tool_choice`).
 
 Still to do:
-- Rewrite the other kept lessons (2.3, 2.6, 3.1, 4.1, 5.1, 5.3, 5.4, 6.1, 6.2, 6.3, 7.1, 7.2, 7.4, 8.1, 8.2, 8.3), archiving the v1.0 text first.
+- Rewrite the other kept lessons (2.6, 3.1, 4.1, 5.1, 5.3, 5.4, 6.1, 6.2, 6.3, 7.1, 7.2, 7.4, 8.1, 8.2, 8.3), archiving the v1.0 text first.
 - Update the cheat sheet (archive its v1.0 copy as a guide snapshot).
 - Re-map the labs, and add a golden set to L9 if it lacks one.
 - Rerun `content:links`.
