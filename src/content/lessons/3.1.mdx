@@ -1,10 +1,12 @@
 export const meta = {
   skillId: '3.1',
-  updated: '2026-10-20',
-  tldr: 'Know the Claude Code building blocks (CLAUDE.md and rules, skills, commands, subagents, auto memory), how to manage sessions, the built-in commands that matter, how to run Claude Code headless in scripts and CI, and what each permission mode, including auto mode, lets Claude do without asking.',
+  updated: '2026-12-26',
+  tldr: 'Pick the surface by where the work must run and who steers it: terminal, desktop and IDE sessions run on your machine and share settings, CLAUDE.md and history; web and mobile cloud sessions run in a managed VM against your pushed GitHub branch; Remote Control steers a local session from a phone or browser. Then operate the session: resume, clear, compact or rewind it, read which CLAUDE.md and settings files apply, choose the permission mode, and run headless with the right output format.',
   links: [
-    { title: 'Claude Code: extend Claude with skills', url: 'https://code.claude.com/docs/en/skills' },
-    { title: 'Claude Code: subagents', url: 'https://code.claude.com/docs/en/sub-agents' },
+    { title: 'Claude Code: platforms and integrations', url: 'https://code.claude.com/docs/en/platforms' },
+    { title: 'Claude Code: use Claude Code in the cloud', url: 'https://code.claude.com/docs/en/claude-code-on-the-web' },
+    { title: 'Claude Code: Remote Control', url: 'https://code.claude.com/docs/en/remote-control' },
+    { title: 'Claude Code: VS Code', url: 'https://code.claude.com/docs/en/vs-code' },
     { title: 'Claude Code: run programmatically (headless)', url: 'https://code.claude.com/docs/en/headless' },
     { title: 'Claude Code: permission modes', url: 'https://code.claude.com/docs/en/permission-modes' },
     { title: 'Claude Code: commands reference', url: 'https://code.claude.com/docs/en/commands' },
@@ -12,49 +14,55 @@ export const meta = {
   ],
 }
 
-This skill tests whether you can operate Claude Code, not just describe it. Expect scenarios like *"Which component should hold this procedure?"*, *"How do you run this in CI?"* or *"Why did the session forget X?"* The right answer usually picks the lightest mechanism that fits.
+This skill tests whether you can operate Claude Code, not just describe it. Expect scenarios like *"The developer is leaving for the airport; how does the task keep going?"*, *"How do you run this in CI?"*, *"Why did the session forget X?"* or *"Why does it still ask before every push?"* Writing your own skills, hooks, subagents and plugins is skill 3.2; working out configuration across environments is 2.6.
 
 ## Key concepts
 
-### 1. The core components
+### 1. Surfaces: where the session runs
 
-| Component | Where it lives | When it's in context | Use it for |
-|---|---|---|---|
-| **CLAUDE.md** | `./CLAUDE.md`, `~/.claude/CLAUDE.md`, and more (see 2.6) | Every session, from the start | Facts Claude always needs: build commands, conventions, layout |
-| **Rules** | `.claude/rules/*.md` | At launch, or only for matching files if the rule has `paths` frontmatter | Topic- or path-specific instructions |
-| **Skills** | `.claude/skills/<name>/SKILL.md` (or `~/.claude/skills/`) | The **description** always; the **body** only when invoked | Procedures and reference material, run as `/name` or picked by Claude |
-| **Commands** | `.claude/commands/<name>.md` | Same as skills | The older format. Custom commands have been **merged into skills** and both create `/name`. |
-| **Subagents** | `.claude/agents/` or `~/.claude/agents/` | Run in **their own context window** | Isolated side tasks with their own prompt, tools and permissions |
-| **Auto memory** | `~/.claude/projects/<project>/memory/` | First 200 lines or 25KB of `MEMORY.md` each session | Notes Claude writes itself from your corrections |
+All surfaces drive the same Claude Code engine. What differs is **where the code and the shell run**, and therefore what the session can reach.
 
-Details that show up in questions:
-- Skill frontmatter `disable-model-invocation: true` means only *you* can trigger it, which suits actions like deploys. Its description then stays out of context.
-- A subagent file needs `name` and `description`. `tools` and `model` are optional; if `tools` is omitted, the subagent inherits the tools available to subagents. A `memory` field (`user`, `project` or `local`) gives a subagent its own persistent memory.
-- Auto memory is machine-local and on by default. Toggle it in `/memory`, or with `autoMemoryEnabled` in settings.
-- Skill, command and subagent files under `.claude/` are committed so the team shares them; `~/.claude/` versions are personal.
+| Surface | Where it runs | Best for |
+|---|---|---|
+| **Terminal CLI** | Your machine | Terminal work, scripting, remote servers. The only surface with `--print` (headless) and the Agent SDK |
+| **Desktop app** | Your machine by default; also cloud or SSH sessions | Visual review, several parallel sessions, each optionally in its own git worktree |
+| **VS Code extension** | Your machine | Working in the editor: inline diffs with accept/reject, selection and `@file#lines` context, plans opened as Markdown, rewind from a message |
+| **JetBrains plugin** | Your machine, through the CLI | The same inside IntelliJ, PyCharm and others. **Needs the CLI installed separately** |
+| **Web** (claude.ai/code) | An isolated **cloud VM** (Anthropic-managed, or your org's self-hosted environment) | Long-running tasks that need little steering; keeps going with your laptop closed |
+| **Mobile app** (iOS, Android) | A client: starts and steers cloud sessions, or a local session through Remote Control | Checking progress, answering Claude's questions, notifications |
 
-### 2. Session management
+- **Local surfaces share one setup.** CLI, Desktop and the IDE extensions read the same settings files, CLAUDE.md and `.mcp.json`, and VS Code shares conversation history with the CLI, so `claude --resume` in the same folder picks up a chat started in the extension. The VS Code extension bundles its own copy of Claude Code but doesn't add the `claude` command to your terminal.
+- **Cloud sessions see only what's pushed.** They clone the GitHub repo at a branch; commits that exist only on your machine and uncommitted changes aren't there. Results come back as a diff, a branch and a pull request. Network access, environment variables and a setup script are configured on the cloud environment.
+
+### 2. Moving work between surfaces
+
+| You want to… | Use |
+|---|---|
+| Start a cloud task from the terminal | `claude --cloud "<task>"` (clones your current branch's GitHub remote, so push first) |
+| Pull a cloud session into the terminal | `claude --teleport` or `/teleport`: needs a clean git state, the same repo checked out and the same claude.ai account. You get a copy; new work doesn't sync back |
+| Send a running terminal session to the cloud | Not possible; the handoff only goes from cloud to terminal (Desktop's "Continue in cloud" starts a cloud copy) |
+| Move a terminal session into Desktop | `/desktop`: Desktop continues the same session, so `claude --resume` still finds it |
+| Steer a **local** session from your phone or a browser | **Remote Control**: `claude remote-control`, `claude --rc` or `/remote-control` |
+
+**Remote Control vs a cloud session.** With Remote Control the code and the shell stay on your machine (it makes outbound HTTPS only, no inbound ports), so the session can reach your local database, files and VPN, but the machine and the `claude` process must stay running. A cloud session keeps going without your machine but can only reach what its environment allows. Both need a claude.ai subscription login: API keys, Bedrock, Google Cloud and Foundry are not supported, and ZDR organizations can't enable Remote Control.
+
+### 3. Session management
 
 Every session starts with a fresh context window. Only CLAUDE.md, rules, auto memory and files carry knowledge across sessions.
-- `claude --continue` (`-c`) reopens the most recent conversation in this directory. `claude --resume` (`-r`) picks one by ID or name, or opens a picker. Add `--fork-session` to get a new session ID instead of reusing the original.
+- `claude --continue` (`-c`) reopens the most recent conversation in this directory. `claude --resume` (`-r`) picks one by ID or name, or opens a picker; add `--fork-session` to get a new session ID instead of reusing the original.
 - `/clear` starts an empty conversation (the old one stays resumable). `/compact [focus]` summarizes the current one to free space. `/context` shows what's using the window.
-- `/rewind` rolls the conversation and/or code back to a checkpoint. `/branch` forks the conversation so you can try another direction.
+- `/rewind` rolls the conversation and/or code back to a checkpoint. `/branch` forks the conversation to try another direction.
+- Two sessions editing the same checkout collide. Run parallel sessions in separate git worktrees (`--worktree`, or Desktop's Worktree option).
 
-### 3. Built-in and custom slash commands
+### 4. What a session loads: CLAUDE.md and settings
 
-- Know these built-ins: `/init` (draft a CLAUDE.md), `/memory`, `/model`, `/config`, `/status` (which settings files loaded), `/permissions`, `/hooks`, `/agents`, `/skills`, `/mcp`, `/plugin`, `/plan`, `/usage`.
-- **Bundled skills** ship with Claude Code but are prompt-based, for example `/code-review`, `/simplify`, `/batch` and `/doctor`. Turn them off with the `disableBundledSkills` setting.
-- **Custom** commands are skills you write. A skill body can use arguments (`$ARGUMENTS`) and can run in a forked subagent context (`context: fork`) so a long procedure doesn't flood your main conversation.
+- **CLAUDE.md files are concatenated**: managed, user (`~/.claude/CLAUDE.md`), project (`./CLAUDE.md`) and local (`CLAUDE.local.md`), ancestors from the root down; subdirectory files load when Claude works there. They guide but don't enforce. `/init` drafts a project CLAUDE.md, `/memory` opens the files and toggles auto memory.
+- **settings.json follows precedence**: managed, then `--settings`, then `.claude/settings.local.json`, then `.claude/settings.json`, then `~/.claude/settings.json`. List keys such as `permissions.allow` merge; deny beats ask beats allow. `/status` shows which files loaded; `/permissions` shows the rules in force.
+- Which of these exist in a given environment (a teammate's laptop, a CI runner) is the 2.6 question.
 
-### 4. Headless, streaming and auto mode
+### 5. Permission modes
 
-**Headless** means `claude -p "prompt"` (`--print`): one non-interactive run, ideal for scripts and CI.
-- `--output-format text` (default), `json` (result, session ID, cost and usage) or `stream-json` (newline-delimited events). For token-by-token streaming, add `--verbose --include-partial-messages`.
-- `--json-schema` with `--output-format json` puts schema-conforming output in a `structured_output` field.
-- `--allowedTools "Read,Edit,Bash(npm test *)"` pre-approves tools. `--max-turns` caps agentic turns in print mode.
-- `--bare` skips auto-discovery of hooks, skills, commands, subagents, plugins, MCP servers, auto memory and CLAUDE.md, and it ignores your subscription login (set `ANTHROPIC_API_KEY` instead). The docs recommend it for scripted runs. **Without it, a `-p` run in a folder loads that project's hooks and `.mcp.json` servers with no trust dialog.**
-
-**Permission modes** (cycle with `Shift+Tab`, or start with `--permission-mode`):
+Cycle with `Shift+Tab`, or start with `--permission-mode`:
 
 | Mode | Runs without asking |
 |---|---|
@@ -65,28 +73,43 @@ Every session starts with a fresh context window. Only CLAUDE.md, rules, auto me
 | `dontAsk` | Pre-approved tools only; anything that would prompt is denied (locked-down CI) |
 | `bypassPermissions` | Everything; only for isolated containers or VMs |
 
-- On current versions, interactive terminal sessions **start in auto mode by default**, but `claude -p` and the Agent SDK start in `default`.
-- **Deny rules apply in every mode**, including `bypassPermissions`. Admins can remove auto mode with `disableAutoMode` in managed settings.
+- Interactive terminal sessions **start in auto mode by default** on current versions, but `claude -p` and the Agent SDK start in `default`.
+- **Deny rules apply in every mode**, including `bypassPermissions`. Admins can remove auto mode with `disableAutoMode` in managed settings. Bypass can't be selected from the mobile app.
+
+### 6. Headless and streaming
+
+**Headless** means `claude -p "prompt"` (`--print`): one non-interactive run, for scripts and CI.
+- `--output-format text` (default), `json` (one object at the end: result, session ID, cost, usage) or `stream-json` (newline-delimited events). For token-by-token output, add `--verbose --include-partial-messages`.
+- `--json-schema` with `--output-format json` puts schema-conforming output in `structured_output`.
+- `--allowedTools "Read,Edit,Bash(npm test *)"` pre-approves tools; `--max-turns` caps agentic turns. Follow up in the same session with `--resume <session-id>` (the ID is in the JSON output).
+- `--bare` skips auto-discovery of hooks, skills, commands, subagents, MCP servers, auto memory and CLAUDE.md (settings files and their permission rules still apply) and authenticates only with `ANTHROPIC_API_KEY` or an `apiKeyHelper`. **Without it, `-p` runs the project's hooks and `.mcp.json` servers with no trust dialog.**
+
+### 7. Built-in commands that matter
+
+`/init`, `/memory`, `/model`, `/config`, `/status`, `/permissions`, `/hooks`, `/agents`, `/skills`, `/mcp`, `/plugin`, `/plan`, `/usage`, `/context`, `/compact`, `/clear`, `/rewind`, `/branch`, `/teleport`, `/remote-control`, `/desktop`. **Bundled skills** such as `/code-review`, `/simplify`, `/batch` and `/doctor` ship with Claude Code but are prompt-based; `disableBundledSkills` turns them off.
 
 ## Exam traps
 
-- **Putting a 40-step release procedure in CLAUDE.md.** It costs context every session. Make it a skill, so only its description loads until it's used.
-- **Expecting a subagent to see your conversation.** It starts in its own context window and returns only its result. Give it everything it needs in the delegation.
-- **Assuming `/clear` and `/compact` are the same.** `/clear` starts fresh; `/compact` keeps a summary of the same conversation.
-- **Running `claude -p` in CI without `--bare` or tool limits** on untrusted code. The repo's own hooks and MCP servers would load.
-- **Choosing `bypassPermissions` "to avoid prompts" on a developer laptop.** Use auto mode, `acceptEdits` or allow rules; bypass is for sandboxes only.
+- **A cloud session for work that needs your local database or VPN.** It runs in a cloud VM. Use Remote Control (the code stays local) or a local session.
+- **Remote Control for a task that must survive a closed laptop.** The local process has to keep running. Use a cloud session.
+- **Expecting a cloud session to see unpushed commits.** It clones the remote branch. Push first.
+- **"Push my terminal session to the web."** The handoff goes from cloud to terminal (`--teleport`), not the other way.
+- **Installing the JetBrains plugin alone.** It runs the CLI, which must be installed separately.
+- **Assuming `/clear` and `/compact` are the same.** `/clear` starts fresh; `/compact` keeps a summary.
+- **Running `claude -p` in CI on untrusted code without `--bare` or tool limits.** The repo's own hooks and MCP servers would run.
+- **Choosing `bypassPermissions` "to avoid prompts" on a laptop.** Use auto mode, `acceptEdits` or allow rules; bypass is for sandboxes.
 - **Assuming headless runs inherit auto mode.** `claude -p` starts in `default` unless you pass a mode.
 
 ## On the field
 
-**Gridiron Assistant: game week in the repo.** Every Wednesday a coordinator wants a game preview for Sunday's opponent, and CI should post one automatically.
+**Gridiron Assistant: game week, three surfaces.** On Wednesday a coordinator starts the depth-chart refactor in VS Code, reviewing each inline diff. Before leaving for the airport they push the branch and run `claude --cloud "finish the depth-chart refactor and open a PR"`, so the work continues with the laptop closed; from the plane they answer Claude's question in the mobile app. Thursday's injury-report import needs the club's on-site stats database, so for that one they start `claude --rc` on the office machine and steer it from a phone: the code never leaves the building.
 
-Run `/init`, then trim the draft CLAUDE.md to the build commands and the rule "stats come only from `data/stats/`". Write the preview procedure as a skill at `.claude/skills/game-preview/SKILL.md`, so `/game-preview Chiefs` works and its long checklist stays out of context until used. Add a `film-analyst` subagent with read-only tools so tape notes don't flood the main session. In CI, run it headless:
+In CI the weekly preview runs headless with a narrow tool list:
 
 ```bash
 claude -p "/game-preview Chiefs" --allowedTools "Read" --output-format json
 ```
 
-Note the trade-off: this run needs the project's skill, so it can't use `--bare` (bare mode skips project skills). That's acceptable only because CI runs on your own reviewed repo. For a job that touches untrusted forks, use `--bare` and pass the instructions in the prompt instead.
+That run needs the project's `game-preview` skill, so it can't use `--bare`, which is acceptable only because CI runs on the club's own reviewed repo.
 
 Try it in **Lab L7** (Claude Code on the repo: `/init`, rules, a custom `/game-preview` command, a Skill, and a headless CI run).

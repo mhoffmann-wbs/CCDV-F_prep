@@ -841,5 +841,112 @@
     "sourceLinks": [
       "https://code.claude.com/docs/en/headless"
     ]
+  },
+  {
+    "id": "q-3.1-024",
+    "skillId": "3.1",
+    "difficulty": 2,
+    "stem": "A developer wants Claude Code to keep working on a database migration while they commute. The migration has to run against a stats database that is reachable only from the office network, and the developer wants to approve steps from their phone. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Start the session on the office machine with Remote Control and steer it from the Claude mobile app.",
+        "explanation": "Correct. With Remote Control the session keeps running on the office machine, so its shell can still reach the office-only database, while the phone only sends messages and approvals. The machine and the `claude` process must stay running, which is fine for an office machine."
+      },
+      {
+        "id": "B",
+        "text": "Start a cloud session from the mobile app on the repository's branch and let it run the migration there.",
+        "explanation": "A cloud session runs in an isolated cloud VM, not on the office network, so it can't reach a database that is only reachable from the office. It solves the commute but not the network requirement."
+      },
+      {
+        "id": "C",
+        "text": "Run `claude --cloud` from the office machine, then teleport the session to the phone to approve the steps.",
+        "explanation": "`--cloud` also moves the work into a cloud VM that can't reach the office database. Teleport pulls a cloud session into a terminal; it doesn't send a session to a phone."
+      },
+      {
+        "id": "D",
+        "text": "Start the run with `claude -p` and `--permission-mode bypassPermissions` so it needs no approvals during the commute.",
+        "explanation": "This removes every approval instead of letting the developer approve from the phone, and bypass mode is meant only for isolated containers or VMs, not a machine on the office network."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/remote-control",
+      "https://code.claude.com/docs/en/platforms"
+    ]
+  },
+  {
+    "id": "q-3.1-025",
+    "skillId": "3.1",
+    "difficulty": 2,
+    "stem": "A developer commits a fix on their laptop and immediately starts a Claude Code cloud session from claude.ai/code on the same branch to write tests for it. The cloud session reports that the fix doesn't exist. What is the most likely cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Cloud sessions read the repository's default branch only, so the work has to be merged into it first.",
+        "explanation": "A cloud session can work on a chosen branch, so merging into the default branch isn't required. The problem is whether the commit has reached the remote."
+      },
+      {
+        "id": "B",
+        "text": "The repository's CLAUDE.md excludes recent commits from the cloud session's context window.",
+        "explanation": "CLAUDE.md is instructions Claude reads; it has no setting that hides commits. The session's checkout simply doesn't contain the commit."
+      },
+      {
+        "id": "C",
+        "text": "The commit was never pushed. The cloud session clones the GitHub remote, so local-only commits aren't in it.",
+        "explanation": "Correct. A cloud session runs in a VM that clones the repository from GitHub at the chosen branch. Commits that exist only on the laptop, and uncommitted changes, aren't part of that clone. Pushing the branch first fixes it."
+      },
+      {
+        "id": "D",
+        "text": "Cloud sessions take a snapshot of the repository once a day, so the next snapshot will include the fix.",
+        "explanation": "There is no daily snapshot; each cloud session clones the remote when it starts. A new session would see the fix as soon as it is pushed."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/claude-code-on-the-web"
+    ]
+  },
+  {
+    "id": "q-3.1-026",
+    "skillId": "3.1",
+    "difficulty": 1,
+    "stem": "A team standardizes on JetBrains IDEs. A new hire installs the Claude Code plugin from the JetBrains Marketplace, but it can't start a session. Their colleague on VS Code installed only the extension and it works. What explains the difference?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The JetBrains plugin runs the Claude Code CLI, which has to be installed separately, while the VS Code extension bundles its own copy.",
+        "explanation": "Correct. The JetBrains plugin doesn't bundle Claude Code; it runs the separately installed `claude` CLI in the IDE. The VS Code extension includes its own copy for the chat panel, so it works without the CLI."
+      },
+      {
+        "id": "B",
+        "text": "JetBrains IDEs support Claude Code only on a claude.ai Team or Enterprise plan, while VS Code works on any plan.",
+        "explanation": "Neither IDE integration is restricted to particular plans in this way. The difference is what each one ships with."
+      },
+      {
+        "id": "C",
+        "text": "The JetBrains plugin needs its own settings file, separate from the `~/.claude/settings.json` that the CLI reads.",
+        "explanation": "Local surfaces, the IDE integrations included, read the same Claude Code settings files. A missing separate settings file isn't the cause."
+      },
+      {
+        "id": "D",
+        "text": "The JetBrains plugin only connects to cloud sessions, so the new hire must first start one from claude.ai/code.",
+        "explanation": "The JetBrains plugin runs Claude Code locally through the CLI in the IDE; it doesn't depend on a cloud session."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/jetbrains",
+      "https://code.claude.com/docs/en/platforms"
+    ]
   }
 ]
