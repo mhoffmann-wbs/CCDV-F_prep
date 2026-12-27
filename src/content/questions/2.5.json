@@ -513,7 +513,7 @@
       {
         "id": "A",
         "text": "Compare enum values case-insensitively and avoid enum values that differ only in capitalization.",
-        "explanation": "Correct. Structured outputs don't guarantee the capitalization of enum values, so the consumer should normalize case when matching."
+        "explanation": "Correct. On Claude 5.5 and earlier models, structured outputs don't guarantee the capitalization of enum values, so the consumer should normalize case when matching."
       },
       {
         "id": "B",

@@ -1,66 +1,96 @@
 export const meta = {
   skillId: '6.3',
-  updated: '2026-10-27',
-  tldr: 'Get structure from structured outputs or strict tools, check stop_reason before you parse, validate both shape and meaning, and never treat confident, well-formed output as proof that it is correct.',
+  updated: '2026-12-27',
+  tldr: 'Constrained decoding guarantees shape only when the turn ends normally. Check stop_reason first, find blocks by type, read values by key, then validate twice: the schema (including the limits the API does not enforce) and the meaning (business rules, source data). Where structured outputs cannot be used, parse free text tolerantly from tags. Every failure goes somewhere visible: a bounded retry with the error, a person, or a loud error, never a silent default.',
   links: [
     { title: 'Structured outputs', url: 'https://platform.claude.com/docs/en/build-with-claude/structured-outputs' },
-    { title: 'Handling stop reasons', url: 'https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons' },
+    { title: 'Structured outputs schema rules', url: 'https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules' },
+    { title: 'Troubleshooting structured outputs', url: 'https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting' },
     { title: 'Strict tool use', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use' },
+    { title: 'Handling stop reasons', url: 'https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons' },
     { title: 'Reduce hallucinations', url: 'https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations' },
   ],
 }
 
-Questions here describe code that consumes Claude's output and ask what will break, or which safeguard is missing. Know what structured outputs actually guarantee, and what they don't.
+The v1.1 guide asks for **structured outputs with strict schema validation, response validation, and defensive parsing of free-text fallbacks, so downstream code is protected from malformed or unexpected model output**. Expect code that consumes Claude's output and a question about what will break, which safeguard is missing, or which schema change stops a value from going missing. Know exactly what structured outputs guarantee, and what still reaches your code.
 
 ## Key concepts
 
-### 1. Structured output patterns
+### 1. What can reach your code
+
+| What comes back | `stop_reason` | Safe to parse? |
+|---|---|---|
+| Complete JSON that matches the schema | `end_turn` (or `tool_use` for a strict tool call) | Yes, then validate the meaning |
+| JSON cut off at the token limit (thinking counts toward it) | `max_tokens` | No. Retry with a higher `max_tokens` |
+| A refusal; it takes precedence over the schema | `refusal`, HTTP 200 | No. Handle it as a refusal |
+| A rare mismatch the API reports (models later than Claude 5.5) | `schema_enforcement_failed`, HTTP 200 | No. Discard it, resend once, then log it or send it to a person |
+| Schema-valid JSON with wrong values | `end_turn` | Shape yes, truth no |
+
+The rule from the docs: parse JSON output only when `stop_reason` is `end_turn`, and a strict tool's input only when it is `tool_use`.
+
+### 2. Strict schemas
 
 | Need | Use |
 |---|---|
-| The **response itself** in a fixed JSON shape | `output_config.format` with a JSON schema. The SDK helpers (`messages.parse()` in Python, `zodOutputFormat()` in TypeScript) send the schema and validate the result |
-| **Tool arguments** that always match the schema | `strict: true` on the tool definition (with `required` and `additionalProperties: false`) |
-| Free text with an extractable part | Ask for tags such as `<summary>` and extract them, tolerating text around them |
+| The **response** in a fixed JSON shape | `output_config.format` with a JSON schema. The SDK helpers (`messages.parse()` with Pydantic, `zodOutputFormat()` with Zod) send the schema and validate the result |
+| **Tool arguments** that always match | `strict: true` on the tool, with `required` and `additionalProperties: false` |
 
-- `output_format` is **deprecated**. Use `output_config.format`.
-- Structured outputs are **incompatible with citations** (a 400). Pick one.
-- Schema design itself is covered in 2.5.
-
-### 2. What the guarantee does not cover
-
-Constrained decoding guarantees **schema shape**, with documented exceptions:
-- **`stop_reason: "refusal"`**: the refusal takes precedence and the output may not match the schema.
-- **`stop_reason: "max_tokens"`**: the JSON may be cut off. Retry with a higher limit.
-- **Enum casing** isn't guaranteed. Compare enum values case-insensitively.
-- **Unsupported constraints** (`minimum`, `maxLength` and similar): a raw schema that contains them is rejected with a 400. Most SDK helpers strip them from the schema Claude sees, note them in the field description and, if the helper validates, enforce them on the response client-side. Otherwise, check them yourself.
-- It guarantees nothing about whether the **values are true**.
+Schema rules that decide whether values arrive intact:
+- **Every object needs `additionalProperties: false`**, so a map or dictionary type lists no keys and comes back as `{}`. List the keys, or use an array of `{key, value}` items.
+- **Make every property required, and allow `null`** (`"type": ["string", "null"]`) where the input may lack a value. An optional property can be skipped even when the input has it; a required one with no `null` option invites an invented value.
+- **Read by key, never by position.** Optional properties don't keep a guaranteed place, and strict tool inputs come in any order.
+- **Numeric constraints** (`minimum`, `maximum`, `multipleOf`), recursive schemas, `oneOf` and `not` are rejected with a **400**. **`minLength` and `maxLength` are accepted but not enforced.** Most SDK helpers strip unsupported constraints from the schema Claude sees, note them in the description, and check them on the response; with a raw schema, check them yourself.
+- **Nonstandard keywords** such as OpenAPI's `nullable` are rejected on newer models (older ones accept them). Use a type list with `null` instead.
+- **Enum casing** isn't guaranteed on Claude 5.5 and earlier models: a value can come back as "High Priority" for "High priority". Compare case-insensitively and avoid values that differ only in case.
+- `output_format` is deprecated: use `output_config.format`. JSON outputs can't be combined with **citations** (400) or with prefill.
 
 ### 3. Defensive parsing
 
-- **Check `stop_reason` first**, then read content.
-- **Iterate content blocks by `type`.** Don't assume `content[0]` is text: thinking and tool-use blocks can come first.
-- **Parse tool inputs as JSON** (`JSON.parse`) and never string-match the serialized input. Escaping can differ between models.
-- Validate with a schema library (Zod, Pydantic). On failure, retry with the error included a **bounded** number of times, then fail loudly.
+In this order:
+1. **Check `stop_reason`.**
+2. **Find blocks by `type`**, never `content[0]`: thinking and tool-use blocks can come first. With server tools such as web search, read the JSON from the **last** text block; the Python and TypeScript parse helpers read the first, so use `messages.create()` there.
+3. **Parse tool inputs as JSON** (`JSON.parse`, `json.loads`) and read fields. Never string-match the serialized input: escaping differs between models.
+4. **Validate the shape** with a schema library (Zod, Pydantic), including the limits the API doesn't enforce.
+5. **Validate the meaning** (section 5).
+6. **Route failures:** retry with the specific validation error a **bounded** number of times, then send the item to a person or fail loudly. Never substitute an empty list, a default or last week's data: a page that "never crashes" but shows nothing is a silent failure.
 
-### 4. Skepticism toward confident output
+### 4. Free-text fallbacks
 
-Well-formed, fluent output can still be wrong.
-- **Semantic validation:** check business rules in code. Do quarter scores add up to the final score? Is the player ID real?
-- **Ground the answer:** give the source data, allow Claude to say "I don't know", and ask it to quote its evidence, removing any claim it can't support.
-- **Cross-check** against source data, or compare several runs: disagreement is a warning sign. Keep humans on high-stakes decisions.
+Sometimes structured outputs aren't an option: the request needs citations, the agent runs where JSON outputs aren't available (Managed Agents), a third-party or legacy path returns prose, or the answer is a refusal message. Then parse defensively:
+- Ask for the part you need inside **named tags** (`<verdict>`, `<summary>`) and **extract the tag wherever it appears**. Don't require the whole response to match.
+- Treat a missing or duplicated tag as a parse failure with its own path, not as an empty answer.
+- Parse what you extracted into a typed object and validate it like structured output.
+- Keep the raw text in the logs so failures can be diagnosed and added to the eval set.
+- If the shape must be exact, move to structured outputs when you can; a regex over prose stays fragile.
+
+### 5. Response validation beyond the schema
+
+Well-formed, confident output can still be wrong.
+- **Business rules in code:** quarter scores add up to the final score, percentages sum to 100, player IDs exist on the roster. A schema can't express cross-field rules.
+- **Compute exact numbers deterministically** (code, a calculation tool, code execution) and let Claude explain them.
+- **Cross-check** against a trusted source, or run high-stakes extractions several times: disagreement between runs is a warning sign. A self-reported confidence or "verified" field is just more generated text.
+- Keep people on decisions where a wrong value is costly. Grounding answers in sources is 6.4.
 
 ## Exam traps
 
-- **"Structured outputs are on, so no validation is needed."** Refusals, truncation and dropped constraints still reach your code, and correct shape is not correct facts.
-- **Parsing before checking `stop_reason`.** A `max_tokens` stop produces partial JSON.
-- **Reading `response.content[0].text` blindly.** It breaks as soon as a thinking or tool-use block comes first.
-- **Retrying forever** on validation failures. Bound the retries and then escalate.
-- **Trusting a confident tone** as a signal of accuracy.
+- **"Structured outputs are on, so validation is unnecessary."** Truncation, refusals, rare mismatches, unenforced limits and wrong values still reach your code.
+- **Parsing before checking `stop_reason`.**
+- **Reading `response.content[0].text`**, or the first text block after a server tool call.
+- **Mapping values by position**, as in a CSV writer that takes values in order.
+- **Optional properties for values the input usually has.** Make them required and nullable.
+- **Putting `minimum` in a raw schema** (400), or assuming `maxLength` is enforced.
+- **Exact string comparison on enums** on models that don't guarantee casing.
+- **Requiring a whole free-text response to match a regex** when the tag is all you need.
+- **Retrying forever**, or swallowing every error into a default.
+- **Trusting a confident tone** or a self-reported confidence score.
 
 ## On the field
 
-**Gridiron Assistant: the summarizer feeds the scoreboard widget.** L1 returns `home_score`, `away_score` and `summary` via `output_config.format`. One night the widget shows 31–17 for a game that ended 31–24. The JSON was perfectly valid: Claude had missed a late touchdown buried in a long feed.
+**Gridiron Assistant: the summarizer feeds the scoreboard widget.** L1 returns `home_score`, `away_score`, `summary` and an optional `overtime_note` via `output_config.format`. Three incidents in one season:
+1. The widget showed 31–17 for a game that ended 31–24. The JSON was valid; Claude had missed a late touchdown.
+2. A long overtime feed hit `max_tokens`, and the `try/catch` showed "no games today".
+3. `overtime_note` was missing for two overtime games, although the feed described the overtime.
 
-*Fix:* validate with Zod (shape), then check the scores against the official box score (meaning). On a mismatch, show the official score and add the case to your eval set. And check `stop_reason` first: long overtime feeds sometimes hit `max_tokens`.
+*Fixes:* check `stop_reason` first and retry `max_tokens` stops with a higher limit, then show an explicit error; make `overtime_note` required with `null` allowed; validate the parsed object with Pydantic, then compare the scores with the official box score and show the official score on a mismatch, adding the game to the eval set. The play-by-play citations view, which can't use JSON outputs, pulls its `<summary>` tag from free text and validates it the same way.
 
-Try it in **Lab L1** (Zod-validated JSON) and **Lab L9** (code graders that catch wrong-but-valid output).
+Try it in **Lab L1** (validated structured output) and **Lab L9** (code graders that catch wrong-but-valid output).

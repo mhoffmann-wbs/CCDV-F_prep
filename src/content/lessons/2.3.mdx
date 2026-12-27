@@ -119,7 +119,7 @@ Two features, both guaranteed by constrained decoding rather than by prompting:
 
 - The old top-level `output_format` parameter is deprecated: use `output_config.format`. The SDKs' `parse()` helpers validate the result for you.
 - **The guarantee holds only when the turn ends normally.** On `max_tokens` the JSON can be cut off; on `refusal` it may not match the schema. Check `stop_reason` before you parse.
-- Every object needs `additionalProperties: false`. Recursive schemas and numeric or length constraints (`minimum`, `maxLength`) aren't supported; the Python and TypeScript SDKs strip them and check them client-side.
+- Every object needs `additionalProperties: false`. Recursive schemas and numeric constraints (`minimum`) are rejected with a 400; length constraints (`maxLength`) are accepted but not enforced. The Python and TypeScript SDKs strip unsupported constraints and check them client-side.
 - **Not combinable** with citations (400) or with assistant prefill. Prefill itself is rejected with a 400 on current models, so code that ended the request with a partial assistant turn such as `{` must move to structured output.
 - A new schema costs a one-time compilation delay on its first request; it is then cached.
 - It works with streaming, batches and thinking.

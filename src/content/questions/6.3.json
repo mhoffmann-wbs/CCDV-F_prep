@@ -116,7 +116,7 @@
     "id": "q-6.3-004",
     "skillId": "6.3",
     "difficulty": 2,
-    "stem": "A support triage schema has a priority enum of \"Needs review\", \"High priority\" and \"Low priority\". The output always parses, yet a downstream switch statement occasionally falls through because Claude returned \"High Priority\". What is the best fix?",
+    "stem": "A support triage service on Claude Sonnet 5.5 uses a schema with a priority enum of \"Needs review\", \"High priority\" and \"Low priority\". The output always parses, yet a downstream switch statement occasionally falls through because Claude returned \"High Priority\". What is the best fix?",
     "selectCount": 1,
     "options": [
       {
@@ -137,7 +137,7 @@
       {
         "id": "D",
         "text": "Compare enum values case-insensitively, and avoid values that differ only in case.",
-        "explanation": "Correct. Structured outputs don't guarantee enum capitalization, so the consumer should normalize case."
+        "explanation": "Correct. On Claude 5.5 and earlier models, structured outputs don't guarantee the capitalization of enum values, so the consumer should compare them case-insensitively."
       }
     ],
     "correct": [
@@ -234,12 +234,12 @@
       {
         "id": "A",
         "text": "Map each value by its key name, or mark every property as required.",
-        "explanation": "Correct. Structured outputs place required properties first, then optional ones. Reading by key, or making all properties required, removes the dependence on position."
+        "explanation": "Correct. Structured outputs don't give optional properties a guaranteed position: depending on the model, an optional property can move or be skipped, so the values shift columns. Reading by key, or making every property required (nullable where needed), removes the dependence on position."
       },
       {
         "id": "B",
         "text": "Tell Claude in the prompt to keep the property order of the schema.",
-        "explanation": "Structured outputs always emit required properties before optional ones, whatever the prompt says. Positional parsing stays fragile."
+        "explanation": "The schema already sets the order Claude follows where it can. An optional property can still move or be skipped, so a prompt instruction doesn't make positional parsing safe."
       },
       {
         "id": "C",
@@ -617,6 +617,146 @@
         "id": "D",
         "text": "Turn on citations alongside structured outputs so each field can be traced back to the source text.",
         "explanation": "Citations can't be combined with structured outputs, and tracing fields to sources wouldn't replace validating their values."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+    ]
+  },
+  {
+    "id": "q-6.3-018",
+    "skillId": "6.3",
+    "difficulty": 2,
+    "stem": "An injury-report extractor uses output_config.format. Its schema lists status and expected_return as optional properties, after player_id. Some responses leave out expected_return even when the practice notes give a date, and a few others contain a return date that appears nowhere in the notes. Which schema change best addresses both problems?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Make expected_return required, with no null option, so that every response has to contain a return date.",
+        "explanation": "Required without null forces a date even when the notes have none, which is exactly when Claude makes one up. It fixes the missing values and makes the invented ones more common."
+      },
+      {
+        "id": "B",
+        "text": "Keep the properties optional and add \"never skip a field\" to the expected_return description.",
+        "explanation": "A description is guidance, not a constraint. An optional property can still be skipped, and nothing gives Claude a valid way to say the date is unknown."
+      },
+      {
+        "id": "C",
+        "text": "Add a minLength of 10 to expected_return, so that a full date string has to be present.",
+        "explanation": "The API accepts minLength but doesn't enforce it, and a length rule says nothing about whether the date came from the notes."
+      },
+      {
+        "id": "D",
+        "text": "Make every property required, and allow null for expected_return when the notes give no date.",
+        "explanation": "Correct. A required property can't be skipped, so a date in the notes reaches the output. Allowing null gives Claude a valid answer when there is no date, so it doesn't invent one."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting"
+    ]
+  },
+  {
+    "id": "q-6.3-019",
+    "skillId": "6.3",
+    "difficulty": 2,
+    "stem": "A push-notification service sends a raw JSON schema in output_config.format with \"maxLength\": 90 on the headline field. The request succeeds, but now and then a headline arrives with 120 characters and is cut off on lock screens. What is the best fix?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Check the headline length in code after parsing, and retry with the error or shorten it before sending.",
+        "explanation": "Correct. The API accepts maxLength but doesn't enforce it, so the limit has to be checked in your own validation. SDK helpers can do this for you; with a raw schema, the code must."
+      },
+      {
+        "id": "B",
+        "text": "Replace maxLength with \"maximum\": 90, which the API enforces for the headline field.",
+        "explanation": "maximum is a numeric constraint for numbers, and numeric constraints are rejected with a 400. It wouldn't limit a string's length either way."
+      },
+      {
+        "id": "C",
+        "text": "Move the headline into a strict tool, because strict tool use enforces string lengths.",
+        "explanation": "Strict tool inputs share the same schema rules: string lengths aren't enforced there either."
+      },
+      {
+        "id": "D",
+        "text": "Lower max_tokens so that the response can't contain a headline longer than 90 characters.",
+        "explanation": "max_tokens caps the whole response, not one field, and a low value truncates the JSON so that it no longer parses."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules"
+    ]
+  },
+  {
+    "id": "q-6.3-020",
+    "skillId": "6.3",
+    "difficulty": 2,
+    "stem": "A rules-review assistant must cite the rulebook passages it relies on, so its requests enable citations on the rulebook documents. Downstream code also needs a machine-readable ruling of \"upheld\", \"overturned\" or \"stands\". Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add output_config.format with a ruling enum to the same request, keeping citations enabled on the documents.",
+        "explanation": "JSON outputs can't be combined with citations: the request returns a 400. One of the two has to go, or the work has to be split."
+      },
+      {
+        "id": "B",
+        "text": "Require the whole response to match a regular expression for the ruling, and retry until it matches.",
+        "explanation": "A strict whole-response match fails whenever Claude writes the cited explanation around the ruling, and unbounded retries add cost without fixing the parser."
+      },
+      {
+        "id": "C",
+        "text": "Ask for the ruling inside <ruling> tags, extract the tag from the cited text and validate it against the three values.",
+        "explanation": "Correct. Where structured outputs can't be used, a free-text fallback asks for a tagged part, extracts it wherever it appears, and validates it like structured output, with a failure path when the tag is missing or invalid."
+      },
+      {
+        "id": "D",
+        "text": "Prefill the assistant turn with <ruling> so that the reply starts with the ruling before the citations.",
+        "explanation": "Prefilling the last assistant turn returns a 400 on current models."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"
+    ]
+  },
+  {
+    "id": "q-6.3-021",
+    "skillId": "6.3",
+    "difficulty": 3,
+    "stem": "A free-agency tracker sends requests with the web search tool and output_config.format, and reads the result with the TypeScript client.messages.parse() helper. Parsing fails on some responses, and logs show that the failing ones contain a short text block written before the search call, followed later by the JSON. What is the most robust fix?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Remove the web search tool and paste the latest signings into the prompt by hand each day.",
+        "explanation": "This gives up the live search the feature depends on, to work around a parsing problem that can be fixed in the code."
+      },
+      {
+        "id": "B",
+        "text": "Call messages.create(), check stop_reason, and parse the JSON from the last text block.",
+        "explanation": "Correct. With server tools, Claude can write text around a tool call, so earlier text blocks can hold prose. The JSON is in the last text block, and the parse helpers read the first one, so these requests should use messages.create() and select the block themselves."
+      },
+      {
+        "id": "C",
+        "text": "Tell Claude in the system prompt never to write anything before it calls web search.",
+        "explanation": "An instruction can make the extra text rarer but doesn't guarantee it, and the parser would still break the next time it appears."
+      },
+      {
+        "id": "D",
+        "text": "Wrap parse() in a retry loop that resends the request until its first text block is valid JSON.",
+        "explanation": "Retrying pays for whole new searches to work around a parser that reads the wrong block, and the loop has no bound."
       }
     ],
     "correct": [
