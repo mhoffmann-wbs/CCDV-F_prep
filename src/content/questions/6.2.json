@@ -944,5 +944,116 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview"
     ]
+  },
+  {
+    "id": "q-6.2-025",
+    "skillId": "6.2",
+    "difficulty": 2,
+    "stem": "A regression run showed that the injury-digest prompt drops the expected return date for players listed as \"questionable\". A revised prompt now passes those six cases. The team wants to make sure the gap stays closed through future prompt edits and model upgrades. Which TWO practices best achieve this? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Keep the six cases in the regression suite permanently instead of removing them once they pass.",
+        "explanation": "Correct. A fixed case that leaves the suite can't catch the gap if a later edit or a new model reopens it. Kept cases turn a one-off fix into a lasting check."
+      },
+      {
+        "id": "B",
+        "text": "Write the fix in capitals and mark it CRITICAL, so that later editors notice it and leave it alone.",
+        "explanation": "Emphatic wording tends to make current models over-apply a rule, and it protects nothing: an editor or a model change can still break the behaviour without anyone noticing."
+      },
+      {
+        "id": "C",
+        "text": "Version the prompt and run the full suite in CI on every prompt change and on every model change.",
+        "explanation": "Correct. Versioning makes each change traceable, and a CI gate re-runs every case, the six fixed ones included, before a change ships."
+      },
+      {
+        "id": "D",
+        "text": "Freeze the prompt text completely and decline any further edits to it from now on.",
+        "explanation": "Freezing the prompt doesn't protect against a model upgrade changing behaviour, and it blocks the next needed fix. The safeguard is a test that runs on every change, not a ban on change."
+      },
+      {
+        "id": "E",
+        "text": "Run only the six fixed cases after each later change, because the other cases already passed.",
+        "explanation": "Checking only the cases that used to fail is how regressions ship. A later change can break cases that passed before, so the whole suite has to run."
+      }
+    ],
+    "correct": [
+      "A",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-6.2-026",
+    "skillId": "6.2",
+    "difficulty": 2,
+    "stem": "A revised play-tagging prompt is tested on the twelve plays that failed the regression run. Each play is run once, and eleven now pass. A teammate wants to ship the revision on that evidence. What should the team do before deciding?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ship the revision now, because eleven of twelve fixed is a clear improvement over the old prompt.",
+        "explanation": "One run on the failing plays only shows that they can pass once. It says nothing about the plays that used to pass, or about how often these ones pass."
+      },
+      {
+        "id": "B",
+        "text": "Rewrite the prompt again until the last failing play also passes, then ship that version.",
+        "explanation": "Chasing the last case on single runs risks overfitting to it, and it still skips checking the rest of the suite for new failures."
+      },
+      {
+        "id": "C",
+        "text": "Run the whole regression suite several times on both prompts and compare the results case by case.",
+        "explanation": "Correct. Output varies between runs, so each case needs several runs, and the whole suite has to run to catch cases the revision broke. Comparing case by case shows what changed, which a single average can hide."
+      },
+      {
+        "id": "D",
+        "text": "Ask the model to rate how confident it is in each tag, and ship if the average rating goes up.",
+        "explanation": "The model's stated confidence isn't a measure of correctness. The revision has to be checked against the expected tags across the suite."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"
+    ]
+  },
+  {
+    "id": "q-6.2-027",
+    "skillId": "6.2",
+    "difficulty": 2,
+    "stem": "An injury-update prompt includes one example: a 40-word update about a hamstring strain. Regression cases now show that most updates run to about 40 words even when there is little to say, and several mention soft-tissue details that aren't in the source. Which revision best closes this gap?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add the line \"Do not copy the example\" directly under the example, and keep everything else in the prompt the same.",
+        "explanation": "A negative instruction doesn't show Claude what to do instead, and a single example still sets the length and topic it imitates. The cause is one example standing in for every kind of update."
+      },
+      {
+        "id": "B",
+        "text": "Replace it with three to five varied examples in <example> tags: different injuries, lengths and statuses.",
+        "explanation": "Correct. With one example Claude copies its length and content. Several examples that vary in the features that shouldn't be copied teach the format without the accidental pattern, and tags keep them apart from the input."
+      },
+      {
+        "id": "C",
+        "text": "Move the single example into the system prompt, so that Claude treats it as a rule instead of as input.",
+        "explanation": "Moving the example gives it more authority, which makes Claude copy its length and topic even more closely. Placement doesn't fix a single example's accidental features."
+      },
+      {
+        "id": "D",
+        "text": "Lower max_tokens, so that short updates can't grow to the length of the example any more.",
+        "explanation": "max_tokens truncates output instead of shaping it, and it does nothing about the invented injury details. The examples are the cause."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+    ]
   }
 ]
