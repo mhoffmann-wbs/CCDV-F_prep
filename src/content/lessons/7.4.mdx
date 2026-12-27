@@ -1,55 +1,99 @@
 export const meta = {
   skillId: '7.4',
-  updated: '2026-10-20',
-  tldr: 'Keep keys out of code, prompts, CLAUDE.md and repos. Load them from the environment or a secrets manager, separate dev and prod with workspaces, prefer identity-backed keys with expirations, rotate and revoke on suspicion, and for production consider Workload Identity Federation (short-lived tokens, no static key). The model should never see a credential.',
+  updated: '2026-12-27',
+  tldr: 'Choose the credential by where the code runs: CLI sign-in on your own machine, Workload Identity Federation where an identity provider exists, App Attest in iOS and macOS apps, and an identity-backed Developer API key only where nothing else fits. Never ship a key to a browser or app bundle: proxy through your back end, and keep credentials outside an agent\'s boundary. Separate environments with workspaces, keep Admin API keys off the inference path, set expirations, rotate without downtime, and watch usage per key.',
   links: [
-    { title: 'Claude API: authentication and key types', url: 'https://platform.claude.com/docs/en/manage-claude/authentication' },
+    { title: 'Authentication (choose a credential)', url: 'https://platform.claude.com/docs/en/manage-claude/authentication' },
+    { title: 'Developer API keys', url: 'https://platform.claude.com/docs/en/manage-claude/api-keys' },
+    { title: 'Admin API keys and tokens', url: 'https://platform.claude.com/docs/en/manage-claude/admin-api-keys' },
     { title: 'Workspaces', url: 'https://platform.claude.com/docs/en/manage-claude/workspaces' },
     { title: 'Workload Identity Federation', url: 'https://platform.claude.com/docs/en/manage-claude/workload-identity-federation' },
+    { title: 'App Attest for iOS and macOS apps', url: 'https://platform.claude.com/docs/en/manage-claude/app-attest' },
+    { title: 'Usage and Cost Analytics API', url: 'https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api' },
     { title: 'Securely deploying AI agents (credential proxy)', url: 'https://code.claude.com/docs/en/agent-sdk/secure-deployment' },
   ],
 }
 
-Expect *"where should this key live?"* and *"how do we separate and control access?"* scenarios. Wrong answers usually put a secret somewhere Claude or Git can see it.
+The v1.1 guide covers **handling Anthropic API keys and credentials in development and production: server-side proxying rather than client embedding, workspace-scoped vs. admin keys, environment separation, rotation and access monitoring**. Expect *"where should this credential live?"*, *"which credential fits this workload?"* and *"a key leaked: what now?"* scenarios. Wrong answers put a secret where a user, the model or Git can read it, or give a workload more reach than it needs.
 
 ## Key concepts
 
-### 1. Where secrets belong
+### 1. Choose the credential by where the code runs
 
-- **Never** in source code, the system prompt, CLAUDE.md, Skills, tool descriptions, or committed `.mcp.json` / settings files. Anything in context can leak through output, and anything in Git leaks to everyone with repo access.
-- **Do**: set `ANTHROPIC_API_KEY` in the environment (the SDKs read it automatically) and source it from a **secrets manager** in prod. In `.mcp.json`, reference variables such as `${API_KEY}` instead of literal values.
-- **Agents**: keep credentials **outside the agent's boundary**. A proxy or MCP server injects them into outgoing requests, so the model can use an API without ever seeing the key.
-- Never ship a key in a browser or mobile client. Route calls through your back end.
+| Where the code runs | Use | Why |
+|---|---|---|
+| Your own computer | **CLI sign-in** (`ant auth login`), or a personal key | Short-lived token for one workspace, acting as you; nothing to copy |
+| CI, a server or a cluster with an identity provider (GitHub Actions, AWS, Google Cloud, Kubernetes) | **Workload Identity Federation** | The workload's signed identity token is exchanged for a short-lived access token bound to a service account; no stored secret |
+| An iOS or macOS app on users' devices | **App Attest** | Genuine installs of the registered app get short-lived tokens; no key in the bundle, no proxy to run |
+| A web front end, or any client you don't control | **Your back end** holds the credential and calls Claude | Anyone can read a credential in page or bundle code |
+| A server with no identity provider, or a tool that only takes a key | A **service account key** (shared or unattended work) or a personal key (only you run it) | Tied to an identity, so it stops working when that identity goes |
+| Managing the organization (workspaces, members, keys, usage reports) | An **Admin API key** or an `org:admin` token, in a separate, locked-down component | It reaches the whole organization and can't call Claude |
 
-### 2. Scoping and separation
+The SDKs resolve credentials in this order: arguments passed in code, then `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN`, then an explicit `ANTHROPIC_PROFILE`, then the federation environment variables, then the active CLI profile. A leftover `ANTHROPIC_API_KEY` therefore silently wins over federation: unset it everywhere when you migrate, and confirm with `ant auth status`.
 
-- **Workspaces** separate dev, staging and prod (or teams), each with its own keys, rate limits and spend limits. A workspace-scoped key can reach only that workspace's resources (files, batches, skills).
-- **Key types**: a *personal* key acts as you, and a *service account* key gives a workload its own identity. Both stop working when that identity is removed. Legacy *workspace* keys have no owner, so prefer identity-backed keys.
-- **Roles**: give people the narrowest workspace role they need (User, Limited Developer, Developer, Admin).
+### 2. Server-side proxying, not client embedding
 
-### 3. Rotation and revocation
+- **Browsers:** the front end calls your back end, which holds the credential, authenticates the user, applies per-user limits and calls the API. Direct browser calls need the `anthropic-dangerous-direct-browser-access` header (the TypeScript SDK's `dangerouslyAllowBrowser`), which exists for the rare cases where exposing the key is acceptable. Organizations with Legacy ZDR or HIPAA readiness reject browser requests with a 401 whatever the key. A back end that relays a browser request must build a new request; forwarded as-is, it keeps the browser's `Origin` header and counts as a browser request.
+- **Mobile:** obfuscating a key in an app bundle only slows extraction. Use App Attest on Apple platforms (in beta), or your back end. App Attest tokens last one hour, reach only Messages and token counting in one workspace, and identify the app, not the person, so per-user logic stays in your app.
+- **Agents:** keep credentials **outside the agent's boundary**. A proxy injects them into outgoing requests (`ANTHROPIC_BASE_URL` points Claude Code or the Agent SDK at it), and custom tools or MCP servers make authenticated calls to other services from outside. The model can use the API without ever seeing the key.
+- **Never in context or Git:** not in source, prompts, CLAUDE.md, Skills, tool descriptions, or committed `.mcp.json` and settings files. In `.mcp.json`, reference variables such as `${STATS_TOKEN}`.
 
-- Set an **expiration** when you create a key. Store keys you rotate yourself in a secrets manager.
-- On suspicion of a leak, **disable** the key (reversible) or **delete** it (permanent), then issue a new one.
-- Rotate without downtime: deploy the new key, confirm traffic works, then delete the old one.
+### 3. Key types and scope
 
-### 4. Workload Identity Federation (WIF)
+There are two kinds of API key: a **Developer API key** calls Claude (Messages, Files, Managed Agents); an **Admin API key** (`sk-ant-admin01-…`) manages and reports on the organization and **can't call Claude**.
 
-The workload presents a short-lived **OIDC token** from an identity provider you already run (AWS, Google Cloud, Entra ID, GitHub Actions, Kubernetes and others). Anthropic exchanges it for a short-lived access token bound to a **service account**. There's no static key to store, rotate or leak. A leftover `ANTHROPIC_API_KEY` in the environment takes precedence over federation, so unset it when you migrate.
+| Developer key type | Acts as | Stops working when |
+|---|---|---|
+| **Personal** | You, with your roles | You leave or are removed |
+| **Service account** | A named non-human identity (`svac_…`) | The service account is archived |
+| **Workspace (legacy)** | No one | Its workspace is archived, so it outlives everyone who set it up |
 
-### 5. Verify and monitor access
+- **Scope:** a personal or service account key is scoped to **one workspace** or to **the organization**. An organization-scoped key must name a workspace in the `anthropic-workspace-id` header on every Claude request (a 400 without it). A workspace-scoped key is the least-privilege default.
+- **Admin credentials:** a Console Admin API key has no scopes to narrow it: it can manage members, workspaces and keys and read usage, cost and rate limits. Keep it in a separate provisioning service with restricted access and audit logging, never in the inference service. A short-lived `org:admin` token (CLI sign-in with `--admin`, or WIF) is the alternative for people and federated jobs.
+- Replace legacy workspace keys: WIF where there is an identity provider, CLI sign-in on your own computer, otherwise a personal or service account key.
 
-Authenticate users and check their level (role, plan, tenant) **in your app** before you act for them. Use approvals for privilege changes. Review workspace membership, and watch per-workspace usage (the Usage and Cost API) for anomalies that suggest a stolen key.
+### 4. Environment separation
+
+- **Workspaces** separate dev, staging and prod (or teams). Each has its own members, keys, spend limits and rate limits, and every request runs in exactly one workspace, reaching only its Files, Batches, Skills and prompt caches. A runaway test in dev then can't exhaust production's limits or read its files.
+- **Roles per workspace:** Workspace User (playground only), Limited Developer, Developer, Admin; Workspace Billing is inherited. Organization admins are Workspace Admin everywhere. A Limited Developer's restrictions apply only in the Console: with a key or CLI sign-in they have a Developer's API access, so the role is not a security control. To keep someone away from production data, keep them out of the production workspace.
+- **Claude Code** gets its own workspace automatically, with separate keys, usage and rate limits.
+
+### 5. Rotation and revocation
+
+- **Expiration** is chosen when a key is created (3 hours, 1 day, 7 days, 30 days, a custom date, or Never for keys a secrets manager rotates) and **can't be changed** afterwards. Organizations can set a maximum. An expired key returns 401 and can only be deleted.
+- **Disable** is reversible; **delete** is permanent. A deleted key still appears in the Admin API with `status: "archived"`.
+- **Rotate without downtime:** create the new key, deploy it, confirm traffic, then disable and delete the old one. You can't swap a key's secret in place.
+- **Leaked key:** disable it at once (reversible while you investigate), deploy a replacement, then delete it and review its usage. Removing it from Git history doesn't help: it was exposed the moment it was pushed.
+- **Limit a leak's reach:** short expirations, workspace scope, and IP allowlisting (beta), which makes a leaked key hard to use from elsewhere.
+- **Claude Code with rotating keys:** an `apiKeyHelper` script fetches the current key from your vault when Claude Code needs one.
+- Short-lived tokens remove most rotation work: WIF tokens last at most the federation rule's lifetime (3,600 seconds by default) and never longer than twice the identity token's remaining life.
+
+### 6. Access monitoring
+
+- **Usage and Cost Analytics API** (Admin credential): usage and cost broken down by workspace, **API key**, model and the user or service account behind each request. Alert on a key whose traffic jumps or appears at odd hours.
+- **Admin API key listing:** each key's `status` and `expires_at`, so you can rotate keys before they expire and find keys that never do. Anthropic also emails a key's creator before a key of 3 days or more expires.
+- **Compliance API Activity Feed** (once enabled; no backfill): admin and API activity with the key id, IP address and user agent.
+- **People:** review workspace membership regularly; authenticate users and check their level (role, plan, tenant) **in your app** before acting for them. A claim in a chat message ("I'm a box-office manager") grants nothing.
 
 ## Exam traps
 
-- **"Put the key in the system prompt or CLAUDE.md so the agent can call the API."** Inject it outside the model instead.
-- **One shared key for dev and prod.** Use separate workspaces and keys.
-- **A personal key in CI.** Use a service account key or WIF.
-- **Rotating by "editing the key."** You can't swap a key's secret in place. Create a new key, deploy it, then delete the old one.
+- **A key in the front end, an app bundle, the system prompt or CLAUDE.md.** Proxy through a back end, use App Attest, or inject outside the model.
+- **The Admin API key in the inference service** "so it can provision customers". It can't call Claude anyway; isolate provisioning.
+- **One key for dev and prod.** Separate workspaces, separate keys and limits.
+- **A personal key in CI.** It breaks when the person leaves; use WIF or a service account key.
+- **"Edit the key to add an expiration"** or "rotate by changing the secret". Expiration is fixed at creation; create a new key.
+- **Migrating to WIF but leaving `ANTHROPIC_API_KEY` set.** The key still wins.
+- **Limited Developer as a data barrier.** Console-only; it is not a security control.
+- **Obfuscation as protection.** A key on the device can be recovered.
 
 ## On the field
 
-**Gridiron Assistant goes to prod.** In dev, each engineer uses a personal key in a `.env` file that `.gitignore` excludes. The production fan chat runs in its own **Production** workspace with spend limits. Its Kubernetes pods authenticate through **WIF**, so no static key exists. The ticketing API key sits behind a proxy that injects it, so the chat agent never sees it. When a contractor leaves, their personal key stops working automatically.
+**Gridiron Assistant goes to prod.**
+- *Development:* engineers sign in with `ant auth login` to the **Dev** workspace; nobody copies a key into `.env`.
+- *Production:* the fan chat runs in a **Production** workspace with its own spend and rate limits. Its Kubernetes pods authenticate through **WIF** as the `fan-chat` service account, so no static key exists; the old `ANTHROPIC_API_KEY` was unset before the switch.
+- *Clients:* the web front end calls the club's back end. The iOS app uses App Attest.
+- *Agent credentials:* the ticketing API key sits behind a proxy that injects it, so the chat agent never sees it.
+- *Admin:* a small provisioning job holds the Admin API key in the secrets manager, and only it can create workspaces.
+- *Monitoring:* a weekly report from the Usage and Cost Analytics API breaks spend down by key. The day a contractor leaves, their personal key stops working on its own.
 
 Try it in **Lab L8** (secrets in env or a vault, never in the prompt) and **Lab L10** (ship it).

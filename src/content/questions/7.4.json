@@ -58,7 +58,7 @@
       },
       {
         "id": "D",
-        "text": "Route Claude calls through your back end and keep the key in its environment.",
+        "text": "Route Claude calls through your back end and keep the key there.",
         "explanation": "Correct. Keys must never ship to clients. The back end holds the key, loaded from its environment or a secrets manager, and can also authenticate and rate-limit users."
       }
     ],
@@ -78,7 +78,7 @@
     "options": [
       {
         "id": "A",
-        "text": "Create separate dev and prod workspaces, each with its own keys and spend limits.",
+        "text": "Split dev and prod into workspaces with their own keys and spend limits.",
         "explanation": "Correct. Workspaces separate environments, each with its own keys, rate limits and spend limits, so a development mistake can't exhaust production's budget."
       },
       {
@@ -189,8 +189,8 @@
       },
       {
         "id": "B",
-        "text": "Review the workspace's usage for activity the team didn't make during those three days.",
-        "explanation": "Correct. Monitoring per-workspace usage shows whether the key was abused while exposed and how far the incident reaches."
+        "text": "Review that key's usage for activity the team didn't make during those three days.",
+        "explanation": "Correct. Usage broken down by API key (the Usage and Cost Analytics API reports per key) shows whether the key was abused while exposed and how far the incident reaches."
       },
       {
         "id": "C",
@@ -379,7 +379,7 @@
       {
         "id": "B",
         "text": "Use the Admin API key for both administration and inference, so there's only one secret to manage.",
-        "explanation": "This puts the most powerful credential on every request path and removes the boundary between administration and inference."
+        "explanation": "An Admin API key can't call Claude at all, so this design doesn't work. Even as two roles in one service, it would put the most powerful credential on every request path."
       },
       {
         "id": "C",
@@ -445,7 +445,7 @@
     "options": [
       {
         "id": "A",
-        "text": "Create a service account, issue it a key for that workspace, deploy it, then delete the old key.",
+        "text": "Create a service account with a key for that workspace, deploy it, then delete the old key.",
         "explanation": "Correct. A service account key gives the unattended workload its own managed identity, so the key stops working when that identity is archived. Deploying the new key before deleting the old one avoids downtime."
       },
       {
@@ -612,6 +612,119 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/cli-sdks-libraries/overview",
       "https://platform.claude.com/docs/en/api/overview"
+    ]
+  },
+  {
+    "id": "q-7.4-015",
+    "skillId": "7.4",
+    "difficulty": 2,
+    "stem": "A developer creates a personal key for a new highlights service and, to save time later, scopes it to the organization rather than to the service's Production workspace. Every Messages request now fails with a 400 `invalid_request_error`. Which fix best fits, given that the service only ever needs the Production workspace?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Retry the failing requests with exponential backoff until the workspace assignment finishes propagating.",
+        "explanation": "A 400 is a request error, not a transient one. Nothing is propagating: the request is missing information, so retries fail the same way."
+      },
+      {
+        "id": "B",
+        "text": "Replace the personal key with the organization's Admin API key, which works in every workspace.",
+        "explanation": "An Admin API key manages the organization and can't call Claude at all. It would also be the most powerful credential sitting in a service."
+      },
+      {
+        "id": "C",
+        "text": "Create a key scoped to the Production workspace, deploy it, then delete the organization-scoped key.",
+        "explanation": "Correct. An organization-scoped key must name a workspace in the `anthropic-workspace-id` header on every request, which is why each call returns 400. A key scoped to the one workspace the service needs fixes the error and is the least-privilege choice."
+      },
+      {
+        "id": "D",
+        "text": "Keep the key and add the Production workspace's name to the system prompt so Claude routes the request there.",
+        "explanation": "The workspace is chosen by the credential and the request headers before the model sees anything. A prompt can't select it."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/manage-claude/api-keys"
+    ]
+  },
+  {
+    "id": "q-7.4-016",
+    "skillId": "7.4",
+    "difficulty": 3,
+    "stem": "A club gives a data analyst the Workspace Limited Developer role in its Production workspace, so that the analyst can build prompts but cannot open Managed Agents session content or download files containing player medical notes. A later review finds the analyst's personal key can retrieve those files through the API. Which change actually keeps the analyst away from that data?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Downgrade the analyst to the Workspace User role in Production and keep the personal key the analyst already has.",
+        "explanation": "Changing the role is a step in the right direction, but leaving the existing key in place without checking it is not a plan. More importantly, the analyst's work needs the API, which belongs in another workspace."
+      },
+      {
+        "id": "B",
+        "text": "Give the analyst a Developer role in a separate workspace without the medical files, and remove them from Production.",
+        "explanation": "Correct. The Limited Developer restrictions apply only in the Console, not to the API, so they are not a security control. Every request runs in exactly one workspace and reaches only its resources, so a workspace without the files is the real boundary."
+      },
+      {
+        "id": "C",
+        "text": "Keep the Limited Developer role and add a system prompt rule telling Claude never to read files that hold medical notes.",
+        "explanation": "The analyst can download the files directly through the Files API without Claude being involved, and a prompt rule is advisory anyway."
+      },
+      {
+        "id": "D",
+        "text": "Keep the Limited Developer role and ask the analyst to use only the Console, where the role's limits apply.",
+        "explanation": "A request to a person is not enforcement. With a key or CLI sign-in, the analyst still has a Developer's API access in that workspace."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/manage-claude/workspaces",
+      "https://platform.claude.com/docs/en/manage-claude/api-keys"
+    ]
+  },
+  {
+    "id": "q-7.4-017",
+    "skillId": "7.4",
+    "difficulty": 2,
+    "stem": "A fantasy-sports company runs its production service on one Developer API key from a fixed set of cloud egress addresses. The security team wants to notice quickly if the key is misused and to make a stolen copy hard to use elsewhere. Which TWO measures best fit? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Report usage per API key with the Usage and Cost Analytics API and alert on unusual spikes",
+        "explanation": "Correct. Breaking usage and cost down by key shows a stolen key's traffic as a jump the team can alert on."
+      },
+      {
+        "id": "B",
+        "text": "Set the key's expiration to Never so that rotation can't interrupt the service",
+        "explanation": "A key that never expires keeps working for whoever copies it. It increases a leak's reach rather than limiting it."
+      },
+      {
+        "id": "C",
+        "text": "Turn on IP allowlisting (beta) so covered requests must come from the service's addresses",
+        "explanation": "Correct. With an allowlist, a leaked key is much harder to use from an attacker's own machines."
+      },
+      {
+        "id": "D",
+        "text": "Scope the key to the whole organization so it keeps working if workspaces change",
+        "explanation": "Organization scope widens what the key can reach. Least privilege points to one workspace."
+      },
+      {
+        "id": "E",
+        "text": "Add a system prompt line telling Claude to refuse requests that don't come from the service",
+        "explanation": "Claude can't see where a request came from, and a prompt is not access control."
+      }
+    ],
+    "correct": [
+      "A",
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api",
+      "https://platform.claude.com/docs/en/manage-claude/ip-allowlist"
     ]
   }
 ]
