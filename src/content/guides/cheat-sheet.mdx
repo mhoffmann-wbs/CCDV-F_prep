@@ -169,7 +169,7 @@ Model behavior changes between releases. Where a line says "current models", it 
 
 ## 7. Security and safety
 
-- **Prompt injection is defended in layers:** least-privilege tools, human confirmation for irreversible actions, untrusted content clearly delimited, input screening, output handling and monitoring. A system-prompt sentence alone is never enough.
+- **Prompt injection: assess, then layer.** Exposure peaks where untrusted content, private data and an outbound channel meet; break one leg for the risky path. Layers: untrusted content only in labelled, JSON-encoded `tool_result` blocks (your own instructions go in the next user turn), screens on input and tool output, least-privilege tools, confirmation for consequential actions, egress and rendering controls, monitoring. A system-prompt sentence alone is never enough. An untrusted repository's hooks and `.mcp.json` servers still run under `claude -p`: use `--setting-sources user` and isolation.
 - **Output is untrusted too:** don't render arbitrary links or images from model output. A Markdown image URL can carry data out.
 - **PII:** redact or tokenize before the call if it must not leave your systems. Zero data retention doesn't stop data being sent.
 - **Hooks:** `PreToolUse` blocks with exit code 2 (reason on stderr) or `permissionDecision: "deny"`. Exit code 1 doesn't block. `PostToolUse` runs after the tool and can't undo it. A hook deny holds in every permission mode.

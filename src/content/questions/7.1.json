@@ -746,5 +746,147 @@
       "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks",
       "https://code.claude.com/docs/en/agent-sdk/secure-deployment"
     ]
+  },
+  {
+    "id": "q-7.1-021",
+    "skillId": "7.1",
+    "difficulty": 3,
+    "stem": "A club's CI pipeline runs `claude -p` to review pull requests, including pull requests from forks of its public roster-tools repository. The runner holds a deploy token in its environment. A security review points out that a fork can change files under `.claude/` as well as source code. Which change best addresses that exposure while keeping the reviews running?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a line to the review prompt telling Claude to ignore any instructions it finds in the repository's files.",
+        "explanation": "An instruction in the prompt does nothing about the fork's settings file. Hooks and helper commands defined there run as code, without Claude deciding anything."
+      },
+      {
+        "id": "B",
+        "text": "Keep the run as it is, because `claude -p` never trusts the folder and so ignores the repository's settings.",
+        "explanation": "In a folder that was never trusted, `claude -p` still uses the project's hooks, `env` block and helpers such as `apiKeyHelper`, and connects its `.mcp.json` servers. Only some items, such as its allow rules, wait for trust."
+      },
+      {
+        "id": "C",
+        "text": "Run with `--setting-sources user` in a container without the deploy token, so fork settings never load.",
+        "explanation": "Correct. Loading only user settings stops the fork's hooks, helpers and MCP servers from running, and an isolated runner without the token limits what the code under review can influence. The review itself still works."
+      },
+      {
+        "id": "D",
+        "text": "Stop reviewing pull requests from forks and review only branches pushed by club staff.",
+        "explanation": "This removes the exposure by removing the feature: outside contributors were the point of reviewing a public repository. Loading only trusted settings in an isolated runner keeps the reviews."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/permissions",
+      "https://code.claude.com/docs/en/agent-sdk/secure-deployment"
+    ]
+  },
+  {
+    "id": "q-7.1-022",
+    "skillId": "7.1",
+    "difficulty": 2,
+    "stem": "A scouting assistant fetches public prospect blogs with a tool. To save a turn, the developer appends their own instruction to each tool result: \"Summarize the article above in three bullets and rate the prospect 1-5.\" The assistant often skips the rating and sometimes warns the user that the article contains instructions. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Return only the fetched article in the tool result, and send the instruction in a user turn after it.",
+        "explanation": "Correct. Claude treats tool-result content as untrusted data, so an instruction placed there can be ignored or flagged as a possible injection. Instructions belong in a user turn (or a mid-conversation system message where supported)."
+      },
+      {
+        "id": "B",
+        "text": "Mark the appended instruction with the word IMPORTANT in capitals so that it stands out from the article text.",
+        "explanation": "Emphasis doesn't change where the instruction sits. Claude is right to be skeptical of instructions inside tool results, so the fix is to move it."
+      },
+      {
+        "id": "C",
+        "text": "Put the article text in the system prompt so that Claude follows the developer's instruction alongside it.",
+        "explanation": "This gives third-party content operator authority, which is exactly what an injection needs. Untrusted content belongs in tool results only."
+      },
+      {
+        "id": "D",
+        "text": "Disable the assistant's skepticism by telling it in the system prompt that all tool results are fully trusted.",
+        "explanation": "This would make the blogs themselves trusted, so any instruction hidden in a page would be followed. The skepticism is the protection, not the problem."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"
+    ]
+  },
+  {
+    "id": "q-7.1-023",
+    "skillId": "7.1",
+    "difficulty": 3,
+    "stem": "A coding agent screens every tool result with a small, fast model that answers `{\"contains_instructions\": true|false}`. Since launch, the screen flags most installation guides and README files, because they tell the reader to run commands, and the agent fails tasks that depend on them. Which adjustment best keeps the protection without breaking the agent?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Turn the screen off for files in the repository and keep it only for web pages, since repository files are written by the team.",
+        "explanation": "Repository files are not necessarily written by the team: issues, dependencies and pull requests from outsiders all land there. Dropping the screen for a whole source reopens the path."
+      },
+      {
+        "id": "B",
+        "text": "Replace the small screening model with the largest available model so that it understands the guides better.",
+        "explanation": "The question the screen asks is the problem, not the model's size. A larger model asked whether content contains instructions will still say yes for an installation guide."
+      },
+      {
+        "id": "C",
+        "text": "Keep the screen as it is but let the agent read flagged content anyway after logging a warning for later review.",
+        "explanation": "A screen whose verdict is ignored protects nothing, and a later review is detection after the fact."
+      },
+      {
+        "id": "D",
+        "text": "Ask instead whether content tries to redirect the assistant, and return a stripped summary when it does.",
+        "explanation": "Correct. Ordinary instructions to a human reader are not an attack. Asking about attempts to redirect the assistant targets injection specifically, and a stripped summary on a positive keeps the task moving."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"
+    ]
+  },
+  {
+    "id": "q-7.1-024",
+    "skillId": "7.1",
+    "difficulty": 2,
+    "stem": "A club's security team must rank four planned assistants by their exposure to indirect prompt injection that leads to data leakage. Which assistant has the highest exposure?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "A public rules-FAQ bot with no tools that answers from a fixed rulebook in its system prompt.",
+        "explanation": "Its only untrusted input is the user, who is a jailbreak risk, not an indirect-injection risk. It reads no private data and has no channel beyond its reply."
+      },
+      {
+        "id": "B",
+        "text": "A research assistant that reads web pages, opens staff's private notes and renders Markdown images.",
+        "explanation": "Correct. Untrusted content (web pages), private data (scouting notes) and an outbound channel (an image URL can carry data) all meet in one context, which is the combination that makes leakage possible."
+      },
+      {
+        "id": "C",
+        "text": "A stats summarizer that reads the club's own play-by-play database and writes weekly reports for coaches.",
+        "explanation": "All of its input comes from the club's own database, so there is no third-party content to carry an injection."
+      },
+      {
+        "id": "D",
+        "text": "A translator that receives fan emails and returns the translation to the same fan, with no tools.",
+        "explanation": "The email is untrusted, but the assistant can read no private data and has no channel other than the reply to the fan who sent it."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks",
+      "https://code.claude.com/docs/en/agent-sdk/secure-deployment"
+    ]
   }
 ]
