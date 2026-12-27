@@ -839,5 +839,110 @@
       "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
       "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
     ]
+  },
+  {
+    "id": "q-5.1-008",
+    "skillId": "6.2",
+    "difficulty": 2,
+    "stem": "An injury-report summarizer should always return three bullet points: player, status and expected return. In production the format drifts, sometimes prose, sometimes five bullets. The team wants the cheapest reliable fix that keeps the current model. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a few varied input/output examples in example tags that show the exact three-bullet format.",
+        "explanation": "Correct. Examples are one of the most reliable ways to pin down format and structure, and they can sit in the cached prefix to keep the cost low."
+      },
+      {
+        "id": "B",
+        "text": "Set temperature to 0 so the model stops varying its output format between requests.",
+        "explanation": "Current models reject non-default temperature values, and even where accepted, it wouldn't guarantee the format."
+      },
+      {
+        "id": "C",
+        "text": "Prefill the assistant turn with the first bullet character so the model has to continue the list.",
+        "explanation": "Assistant prefill is rejected on current models. Use instructions, examples or structured outputs instead."
+      },
+      {
+        "id": "D",
+        "text": "Move to the most capable model tier, since only larger models can follow formatting rules reliably.",
+        "explanation": "This is expensive and unnecessary. The format problem is about specification, which examples solve on the current model."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+    ]
+  },
+  {
+    "id": "q-5.1-009",
+    "skillId": "6.2",
+    "difficulty": 3,
+    "stem": "A drive-summary prompt includes three examples, all of them long touchdown drives that end with the phrase \"capped by a score\". Claude now describes three-and-out drives and turnovers in a touchdown style and sometimes adds \"capped by a score\" where nothing was scored. Which change best addresses this?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Remove all the examples and rely on instructions alone, since examples always cause copying.",
+        "explanation": "Examples are valuable for format and tone. The issue is that these examples are too similar, not that examples are used at all."
+      },
+      {
+        "id": "B",
+        "text": "Add five more touchdown examples so the model sees the pattern more clearly and learns the boundary.",
+        "explanation": "More examples of the same kind strengthen the accidental pattern instead of showing how other drive types differ."
+      },
+      {
+        "id": "C",
+        "text": "Move the examples after the user's drive log so the model reads the real input first.",
+        "explanation": "Placement isn't the cause. The examples still imply that every drive ends in a score."
+      },
+      {
+        "id": "D",
+        "text": "Replace them with diverse examples, such as a punt, a turnover and a field goal, so no accidental pattern is implied.",
+        "explanation": "Correct. Examples should be relevant and diverse so Claude learns the intended structure rather than copying an accidental feature shared by every example."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+    ]
+  },
+  {
+    "id": "q-5.1-020",
+    "skillId": "6.2",
+    "difficulty": 2,
+    "stem": "A ticket-support triage prompt lists three sample fan emails with their correct categories, pasted inline after the instructions. One sample says \"Please cancel my order and refund me.\" Claude sometimes responds as if it should cancel an order, instead of categorizing the real email. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Wrap each sample in `<example>` tags inside an `<examples>` block",
+        "explanation": "Correct. Structured, clearly marked examples keep Claude from mistaking sample content for instructions or for the email it must categorize."
+      },
+      {
+        "id": "B",
+        "text": "Remove all examples and rely on zero-shot instructions only",
+        "explanation": "This throws away a reliable way to pin down the output format to fix a formatting problem in the prompt."
+      },
+      {
+        "id": "C",
+        "text": "Add more examples in the same inline style so the pattern becomes clearer",
+        "explanation": "More unmarked examples add more text that can be confused with instructions."
+      },
+      {
+        "id": "D",
+        "text": "Put the examples in the system prompt so Claude treats them as authoritative",
+        "explanation": "Giving sample text operator authority makes it more likely to be read as instructions, not less."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview"
+    ]
   }
 ]

@@ -805,5 +805,41 @@
       "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
       "https://platform.claude.com/docs/en/api/rate-limits"
     ]
+  },
+  {
+    "id": "q-5.1-023",
+    "skillId": "5.4",
+    "difficulty": 1,
+    "stem": "A recap prompt includes five fixed few-shot examples, about 3,000 tokens, placed after each request's game data and question. The examples never change, and they are a large share of the input bill. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Drop the examples, since current models no longer benefit from few-shot prompting",
+        "explanation": "Examples remain one of the most reliable ways to pin down format and tone. Removing them risks quality."
+      },
+      {
+        "id": "B",
+        "text": "Rotate a different random example into each request to keep the prompt short",
+        "explanation": "A changing example breaks the prefix match, so nothing caches, and format consistency suffers."
+      },
+      {
+        "id": "C",
+        "text": "Move the examples into the stable, cached prefix before the per-request data",
+        "explanation": "Correct. Static examples belong in the cached part of the prompt. Placed before the volatile content, they are read from cache at a fraction of the price."
+      },
+      {
+        "id": "D",
+        "text": "Summarize the examples into one sentence describing the desired style",
+        "explanation": "A summary loses the concrete patterns that make examples effective."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview"
+    ]
   }
 ]
