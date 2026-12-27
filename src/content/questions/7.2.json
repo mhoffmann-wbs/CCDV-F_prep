@@ -995,5 +995,153 @@
       "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
       "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"
     ]
+  },
+  {
+    "id": "q-7.2-015",
+    "skillId": "7.2",
+    "difficulty": 3,
+    "stem": "An Agent SDK app gives its stats agent `allowedTools: [\"Bash\", \"Read\"]` so that routine work never pauses. The team also wrote a `canUseTool` callback that rejects any Bash command touching the `contracts/` folder. In testing, the agent runs `cat contracts/qb.json` without the callback ever being called. Which change makes the protection hold?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Move the callback's logic into the system prompt, so the model knows the folder is off limits before it calls Bash.",
+        "explanation": "A prompt rule is advisory. The model can still call Bash on the folder, and nothing in code would stop it."
+      },
+      {
+        "id": "B",
+        "text": "Move the check into a PreToolUse hook that denies Bash commands on `contracts/`; hooks run before allow rules.",
+        "explanation": "Correct. The allow rule approves Bash before `canUseTool` is consulted, so the callback never sees those calls. Hooks run first for every call, and a hook deny blocks it whatever the allow rules say."
+      },
+      {
+        "id": "C",
+        "text": "Keep the callback and switch the permission mode to `bypassPermissions` so that every call is routed through it.",
+        "explanation": "Bypass mode approves calls before the callback too, so it would see even fewer of them. It removes checks; it doesn't add any."
+      },
+      {
+        "id": "D",
+        "text": "Keep the callback and list `Bash` twice in `allowedTools` so that the callback runs for each approved call.",
+        "explanation": "Listing a tool again changes nothing. A call approved by an allow rule skips `canUseTool`, however the list is written."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/agent-sdk/permissions",
+      "https://code.claude.com/docs/en/agent-sdk/hooks"
+    ]
+  },
+  {
+    "id": "q-7.2-016",
+    "skillId": "7.2",
+    "difficulty": 3,
+    "stem": "A Claude Code agent processes untrusted scouting PDFs in a repository that also holds `fixtures/`, a folder of golden test data that must never be deleted or changed. The team added deny rules for `Bash(rm *)` and `Bash(mv *)`. A red-team document still gets the agent to run `bash -c 'rm -rf fixtures'`. Which control best guarantees the folder survives?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add more deny rules, such as `Bash(/bin/rm *)` and `Bash(bash -c *)`, for each variant the red team found.",
+        "explanation": "Bash rules match command text, so a list of variants never ends: `sh -c`, `find -delete`, a Python one-liner and many more forms remain. A rule list is not a security boundary."
+      },
+      {
+        "id": "B",
+        "text": "Add a CLAUDE.md rule that marks `fixtures/` as protected and tells Claude never to delete or change it.",
+        "explanation": "The attack works precisely by instructing the agent; an advisory rule is what it overrides."
+      },
+      {
+        "id": "C",
+        "text": "Add a PostToolUse hook on Bash that exits 2 whenever a command mentions `fixtures`, so Claude is told it broke a rule.",
+        "explanation": "PostToolUse runs after the command, so the folder would already be gone. Exit 2 there only shows Claude a message."
+      },
+      {
+        "id": "D",
+        "text": "Run the agent in a container where `fixtures/` is mounted read-only, so no command form can change it.",
+        "explanation": "Correct. The operating system enforces a read-only mount whatever command text the agent produces, so it holds under adversarial instruction. Rules and hooks can stay as extra layers."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/permissions",
+      "https://code.claude.com/docs/en/agent-sdk/secure-deployment"
+    ]
+  },
+  {
+    "id": "q-7.2-017",
+    "skillId": "7.2",
+    "difficulty": 2,
+    "stem": "A PreToolUse hook script blocks `terraform destroy` by exiting 2. After a laptop rebuild, the script's dependency `jq` is missing, the script fails to start, and Claude Code runs `terraform destroy` in a test. The team wants the hook to fail closed if it ever breaks again. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Set `\"onFailure\": \"block\"` on the hook, so a hook that crashes or times out blocks the tool call.",
+        "explanation": "Correct. By default a hook that fails to start, crashes or prints invalid JSON is a non-blocking error and the call proceeds. With `onFailure` set to block, a failure on PreToolUse blocks the call, which is failing closed."
+      },
+      {
+        "id": "B",
+        "text": "Change the script to exit 1 instead of 2, since exit 1 is the conventional error code for a failing script.",
+        "explanation": "Exit code 1 is a non-blocking error, so a working hook would stop blocking too. It makes the problem worse."
+      },
+      {
+        "id": "C",
+        "text": "Move the hook from PreToolUse to PostToolUse, so it has more time to start before it checks the command.",
+        "explanation": "PostToolUse runs after the command, so `terraform destroy` would already have run."
+      },
+      {
+        "id": "D",
+        "text": "Add a line to CLAUDE.md asking Claude to check that the hook is installed before running Terraform.",
+        "explanation": "An instruction to the model is advisory and can't detect a broken script. The failure behaviour has to be set on the hook itself."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/hooks"
+    ]
+  },
+  {
+    "id": "q-7.2-018",
+    "skillId": "7.2",
+    "difficulty": 3,
+    "stem": "An Agent SDK job runs in `bypassPermissions` mode inside a disposable container. The team set `allowedTools: [\"Read\", \"Grep\"]` so it can only read, but logs show it calling `Write` and `Bash`. Which TWO changes stop those calls while keeping bypass mode? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add `Write` and `Bash` to `disallowedTools`.",
+        "explanation": "Correct. Deny rules, including those from `disallowedTools`, are checked before the permission mode, so they block the call even in `bypassPermissions`."
+      },
+      {
+        "id": "B",
+        "text": "Add a PreToolUse hook that denies every tool except `Read` and `Grep`.",
+        "explanation": "Correct. Hooks run before the permission mode is considered, and a hook deny holds in every mode, including bypass."
+      },
+      {
+        "id": "C",
+        "text": "Add a `canUseTool` callback that rejects `Write` and `Bash`.",
+        "explanation": "In bypass mode calls are approved before `canUseTool` is consulted, so the callback would not see them."
+      },
+      {
+        "id": "D",
+        "text": "List `Read` and `Grep` a second time under `allowedTools`.",
+        "explanation": "`allowedTools` pre-approves the tools it lists; it doesn't restrict others. In bypass mode, unlisted tools are approved anyway."
+      },
+      {
+        "id": "E",
+        "text": "Tell the agent in its system prompt that it may only read.",
+        "explanation": "An instruction is advisory and holds only as long as the model follows it. The question asks for calls to be stopped."
+      }
+    ],
+    "correct": [
+      "A",
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/agent-sdk/permissions"
+    ]
   }
 ]

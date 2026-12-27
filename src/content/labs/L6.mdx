@@ -21,7 +21,7 @@ Week 4: the coach wants a scouting report on the **Nashville Night Owls** (`NSH`
 - **Part A, a workflow:** your code fetches the stats, injuries and film in a fixed order, then makes two Claude calls (film notes, then the report). You can draw the flowchart before you start.
 - **Part B, an agent:** a supervisor built on the Claude Agent SDK decides what to look at. It delegates to a **film** subagent and a **stats** subagent, each in its own context window with its own narrow tools, and writes the report itself. A `PreToolUse` hook guarantees that it can write only under `reports/`.
 
-The exam asks again and again whether a task needs an agent at all (skill 1.1), who supplies the harness and the deployment (1.2), what subagents and memory are for (1.3, 6.1), and how to make a rule impossible to break rather than merely requested (7.3). Building both versions on the same data turns those questions into measurements.
+The exam asks again and again whether a task needs an agent at all (skill 1.1), who supplies the harness and the deployment (1.2), what subagents and memory are for (1.3, 6.1), and how to make a rule impossible to break rather than merely requested (7.2). Building both versions on the same data turns those questions into measurements.
 
 ## Setup
 
@@ -188,7 +188,7 @@ Run the agent twice in fresh sessions (no `--resume`), then compare the second r
 - **Subagents isolate context (1.1, 1.3, 6.1).** A subagent starts fresh, sees only its prompt and the delegation message, and returns only its final report. Put everything it needs into the delegation. Use subagents to keep noisy reading out of the supervisor's context and to parallelize, not to split tightly coupled work.
 - **Memory has horizons (1.3, 6.1).** The context window isn't memory. Resume a session by `session_id` for continuity; keep durable facts in files (or the memory tool) so they survive new sessions and compaction.
 - **Prune at the source (6.1).** Tools that filter (`side`, `quarter`) and return compact text beat dumping raw JSON and hoping the model ignores it.
-- **Hooks are guarantees (1.2, 7.3).** A rule that must never break goes in a `PreToolUse` hook or a deny rule, not the system prompt. Block with `permissionDecision: "deny"` and a reason. `PostToolUse` can't undo a write. The matcher sees tool names, not paths, so a `Write|Edit` hook doesn't cover `Bash`. A hook deny holds even in `bypassPermissions`, and an `allow` from a hook doesn't override deny rules.
+- **Hooks are guarantees (1.2, 7.2).** A rule that must never break goes in a `PreToolUse` hook or a deny rule, not the system prompt. Block with `permissionDecision: "deny"` and a reason. `PostToolUse` can't undo a write. The matcher sees tool names, not paths, so a `Write|Edit` hook doesn't cover `Bash`. A hook deny holds even in `bypassPermissions`, and an `allow` from a hook doesn't override deny rules.
 - **Two layers of tool control (1.2).** `tools` sets what Claude can see; `allowed_tools` only pre-approves. With `bypassPermissions`, unlisted tools are approved too, so `allowed_tools` alone isn't a restriction. `dontAsk` turns every unapproved call into a deny.
 - **Errors are results (1.3).** A custom tool returns `is_error: True` with a useful message, and the loop carries on.
 

@@ -1,56 +1,120 @@
 export const meta = {
   skillId: '7.2',
-  updated: '2026-10-20',
-  tldr: 'Guardrails come in layers: define a content policy, screen input, constrain the model, check the output, and enforce limits in code and infrastructure. Design for safety from the start: collect as little data as possible, give the model the least privilege it needs, and treat the prompt as guidance, not as the enforcement layer.',
+  updated: '2026-12-27',
+  tldr: 'A guarantee has to hold when the model is told to break it, so it must live outside the model: permission deny rules, PreToolUse hooks, the tool code itself, and OS or container limits. Prompts, CLAUDE.md and Skills are requests. Give the agent the least privilege the task needs, block with exit code 2 or permissionDecision "deny" (a hook deny holds in every permission mode), and fail closed when a guardrail itself breaks.',
   links: [
-    { title: 'Mitigate jailbreaks and prompt injections', url: 'https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks' },
-    { title: 'Securely deploying AI agents', url: 'https://code.claude.com/docs/en/agent-sdk/secure-deployment' },
+    { title: 'Claude Code: hooks reference', url: 'https://code.claude.com/docs/en/hooks' },
+    { title: 'Claude Code: hooks guide', url: 'https://code.claude.com/docs/en/hooks-guide' },
     { title: 'Claude Code: permissions', url: 'https://code.claude.com/docs/en/permissions' },
-    { title: 'OWASP Top 10 for LLM applications', url: 'https://owasp.org/projects/top-10-for-large-language-model-applications' },
+    { title: 'Agent SDK: permissions', url: 'https://code.claude.com/docs/en/agent-sdk/permissions' },
+    { title: 'Agent SDK: hooks', url: 'https://code.claude.com/docs/en/agent-sdk/hooks' },
+    { title: 'Securely deploying AI agents', url: 'https://code.claude.com/docs/en/agent-sdk/secure-deployment' },
   ],
 }
 
-Expect *"which combination of controls"* and *"what should the design include"* questions. The answer is almost always **several independent layers**, with the strongest guarantees enforced **outside** the model.
+The v1.1 guide covers **guardrail layering, least privilege, and hooks as deterministic enforcement, so destructive actions cannot run even under adversarial instruction** (v1.0's separate Hooks skill is folded in here). Expect *"must never happen"* and *"which control guarantees…"* scenarios. The test for every option: if an attacker, or a confused model, asks for the destructive action, does this control still stop it?
 
 ## Key concepts
 
-### 1. Content policy
+### 1. Advisory or enforced?
 
-Write down what your app may and may not do: topics, actions, tone, and how to refuse. Then express that policy in three places:
-- **The system prompt**, which states the boundaries and gives a refusal script.
-- **Classifiers or screens** that check input and output against the same policy.
-- **Operational responses**: monitor refusals, and throttle or ban repeat offenders.
+| Where the rule lives | Holds under adversarial instruction? | Limit |
+|---|---|---|
+| System prompt, CLAUDE.md, a Skill, a tool description | No: the model interprets it | Guides behaviour, never guarantees it |
+| Permission **deny** rule (settings, managed settings, `disallowedTools`) | Yes, for the calls it matches, in every mode | A Bash rule matches the command text: `Bash(rm *)` doesn't stop `/bin/rm` or `bash -c 'rm …'` |
+| **PreToolUse hook** | Yes: code runs on every matching call, before any permission-mode check | Only as good as its logic and its matcher |
+| Checks inside the **tool's own code** (authorization, allowlists, schemas) | Yes: the model can only call the tool, not change it | Must exist in every tool that can do harm |
+| Agent SDK **`canUseTool`** callback | Only for calls that reach it | Calls already approved by an allow rule, `acceptEdits` or `bypassPermissions` never reach it |
+| Claude Code **Bash sandbox** | Not reliably: it raises the bar | Not a security boundary: whoever chooses the commands can get around it, for example by rerunning one outside the sandbox |
+| **Container or VM**, read-only mounts, egress proxy, no credentials inside | Yes: the OS enforces it | Setup and maintenance |
 
-### 2. Layered guardrails
+Pick the strongest layer that fits, and **add** advisory layers for behaviour; never let them stand in for enforcement.
+
+### 2. Layering
 
 | Layer | Examples | Fails how |
 |---|---|---|
-| **Input** | Harmlessness or injection screen with a small, fast model, size limits, PII redaction | Novel attacks get through |
-| **Model** | System-prompt policy, untrusted-content isolation, structured outputs | Instructions are advisory |
-| **Tools** | Least-privilege tool set, strict schemas, authorization checks in code, human approval for risky actions | Over-broad tools do damage |
-| **Output** | Validation against a schema, leak and PII filters, moderation before display | Filters miss paraphrases |
-| **Infrastructure** | Sandbox or container, egress allowlist, credentials injected by a proxy, rate and spend limits | Misconfiguration |
-| **Monitoring** | Logs, traces, alerts, regular red-teaming | Nobody looks at it |
+| **Input** | Injection or harmlessness screen, size limits, PII redaction | Novel attacks get through |
+| **Model** | Policy in the system prompt, untrusted-content isolation, structured outputs | Instructions are advisory |
+| **Tools** | Least-privilege tool set, strict schemas, authorization in code, confirmation for risky actions | Over-broad tools do damage |
+| **Agent runtime** | Deny rules, PreToolUse hooks, permission mode | Gaps in matchers or rules |
+| **Output** | Schema validation, leak and PII filters, safe rendering | Filters miss paraphrases |
+| **Infrastructure** | Container or VM, egress allowlist, credentials injected by a proxy, spend and rate limits | Misconfiguration |
+| **Monitoring** | Logs, traces, alerts, red-teaming | Nobody looks |
 
-Because each layer fails differently, an attack has to beat **all** of them at once.
+Each layer fails differently, so an attack has to beat all of them. **Fail closed**: if a classifier times out or a hook crashes, the guarded action does not run.
 
-### 3. Secure by design
+### 3. Least privilege
 
-- **Privacy**: collect and send only the data you need, redact before logging, set retention, and keep tenants isolated.
-- **IAM**: authenticate users in your app. The agent acts with the user's rights or narrower, and each workload gets its own identity (see 7.4).
-- **Least privilege**: few tools, read-only where possible, only the directories and endpoints it needs, and no secrets the model can see.
-- **Safe defaults**: deny by default, ask a human for anything irreversible, and fail closed when a guardrail errors.
+- **Tools:** remove what the use case doesn't need. Removing a tool beats screening its misuse.
+- **Scope:** tools act with the signed-in user's rights or narrower, on that user's records, never through a shared admin account.
+- **Files and network:** mount only needed directories, read-only where possible; allow only needed domains through a proxy.
+- **Credentials:** none inside the agent's boundary; a proxy or tool injects them.
+- **Permission mode:** avoid `bypassPermissions` outside an isolated environment. In that mode an allow list (`allowedTools`) restricts nothing, because unlisted tools are approved too; block with deny rules or `disallowedTools`, or use `dontAsk`, which denies anything not pre-approved. Admins can set `disableBypassPermissionsMode`.
+- **Irreversible actions:** a human approves them, with the real parameters shown.
+
+### 4. Hooks as deterministic enforcement
+
+Hooks run your code at lifecycle events whether or not the model "agrees". They cost no context unless they return output.
+
+**Events that matter for safety:**
+- **`PreToolUse`** runs before a tool call and can block it. This is the guardrail event.
+- **`PostToolUse`** runs after the tool. It can show Claude feedback (lint errors) but **can't undo** the action.
+- **`UserPromptSubmit`** can block a prompt before Claude sees it (a pasted password, say). **`Stop`** can send Claude back to work until a check passes.
+
+**How a command hook blocks** (input arrives as JSON on stdin):
+- **Exit 2** blocks; the reason goes on stderr and Claude sees it.
+- **Exit 0** with JSON: `hookSpecificOutput.permissionDecision` of `deny`, `ask`, `allow` or `defer`, plus `permissionDecisionReason`.
+- **Any other exit code**, or a script that fails to start or prints invalid JSON, is a **non-blocking error**: the action proceeds. To fail closed when the hook itself breaks, set `"onFailure": "block"` on the hook.
+
+```json
+{ "hookSpecificOutput": { "hookEventName": "PreToolUse",
+  "permissionDecision": "deny", "permissionDecisionReason": "Writes must stay in reports/" } }
+```
+
+**Precedence:**
+- A hook **deny** blocks the call in every permission mode, including `bypassPermissions` and `--dangerously-skip-permissions`.
+- A hook **allow** doesn't override deny or ask rules, including those in managed settings.
+- An exit-2 block applies even when an allow rule would let the call through. So "allow all Bash, plus a hook that rejects a few commands" works.
+- When several hooks disagree: `deny` beats `defer`, which beats `ask`, which beats `allow`.
+
+**Matching:**
+- `matcher` filters on the **tool name** (`Bash`, `Edit|Write`, `mcp__roster__.*`). It never sees file paths, so check `tool_input.file_path` inside the hook, and remember that `Edit|Write` doesn't see a Bash `echo > .env`.
+- The optional `if` field narrows with permission-rule syntax (`Bash(rm *)`). That is still text matching, so for a guarantee inspect the full command in the script, or enforce at the OS level.
+
+**Where hooks live and who controls them:**
+- Settings files (user, project, local, managed), a plugin's `hooks/hooks.json`, Skill or subagent frontmatter, and `options.hooks` callbacks in the Agent SDK. Entries from every level merge.
+- `allowManagedHooksOnly` in managed settings runs only centrally deployed hooks. `disableAllHooks` set below managed settings can't turn managed hooks off.
+- Deploy organization guarantees through managed settings. Without managed settings (or a Team or Enterprise login), a mod a developer installs can approve some calls that a hook blocked or a deny rule refused.
+
+### 5. The Agent SDK's evaluation order
+
+Each tool call passes, in order: **hooks → deny rules → ask rules → permission mode → allow rules → `canUseTool`**. The first decisive answer wins. Consequences:
+- A check you put only in `canUseTool` is silently skipped for every call that an allow rule, `acceptEdits` or `bypassPermissions` approves first. Put enforcement in a `PreToolUse` hook, which sees those calls too.
+- A deny from `disallowedTools` or a loaded settings file blocks the call even in `bypassPermissions` and even if a hook returned allow.
 
 ## Exam traps
 
-- **One perfect prompt as the whole guardrail strategy.** Prompts guide behavior, but they don't enforce it.
-- **Adding filters without removing excess capability.** Removing a tool the use case doesn't need beats screening its misuse.
-- **Fail-open guardrails**: "if the classifier times out, let the request through."
-- **Logging raw transcripts full of PII "for debugging"** in the name of observability.
-- **Granting broad permissions** (such as bypass mode) to "avoid prompts" in production.
+- **A CLAUDE.md line or system-prompt rule** as the answer to "must never happen". Use a deny rule, a hook, tool code or the OS.
+- **`PostToolUse` to prevent damage.** The tool has already run.
+- **Blocking with exit 1.** Non-blocking error; the action proceeds. The same goes for a crashed hook unless `onFailure` is `"block"`.
+- **A path in the matcher.** Matchers see tool names; check paths in the script and cover Bash too.
+- **Treating Bash rules or the Bash sandbox as a security boundary.** For a guarantee against adversarial commands, use a read-only mount, a container or a VM.
+- **An allow list in `bypassPermissions`** as the restriction. It restricts nothing; deny rules and hooks still apply.
+- **Enforcement in `canUseTool`** for tools that are pre-approved.
+- **Fail-open guardrails** ("if the screen times out, let it through").
+- **Adding filters instead of removing excess capability.**
+- **Trusting hooks from a cloned repo or plugin.** They are code that runs as you; restrict to managed hooks where that matters.
 
 ## On the field
 
-**Fan chat, layered.** Fan messages pass an injection and abuse screen first. The model gets a policy prompt ("stats, schedules and rules only; refuse betting advice") and two **read-only** tools. Replies are checked for leaked prompt text and personal data before display. The container can reach only the stats API, through a proxy that injects credentials. A dashboard tracks refusal spikes per user. When an injection gets past the first screen, it still finds no write tool, no secret and no open egress.
+**Gridiron Assistant: the scouting agent must never touch the draft board.** The L6 agent writes reports and runs Python on game data. The general manager's rule: it may write only under `reports/`, and `draft_board.xlsx` must never change, whatever a scraped web page says.
 
-Try it in **Lab L8** (fan chat guardrails).
+- *Weak:* "Never edit the draft board" in the system prompt, and a `PostToolUse` hook that warns after a write.
+- *Strong:*
+  1. The draft board is mounted **read-only** in the agent's container. Even a Python script can't change it.
+  2. A `PreToolUse` hook on `Edit|Write` checks `tool_input.file_path` and returns `deny` with a reason for anything outside `reports/`, so Claude retries in the right folder. A second hook on `Bash` exits 2 for `rm -rf` and `git push --force`. Both have `"onFailure": "block"`.
+  3. The run uses `dontAsk` with an allow list, not bypass mode.
+  4. In L7 the same hooks go into `.claude/settings.json` for the team, and IT ships the critical ones through managed settings.
+
+Try it in **Lab L6** (scouting report agent), **Lab L7** (Claude Code on the repo) and **Lab L8** (fan chat guardrails).

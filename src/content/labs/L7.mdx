@@ -25,8 +25,8 @@ Most exam questions about Claude Code come down to one distinction. **CLAUDE.md,
 You will use:
 
 - `/init`, the CLAUDE.md hierarchy and a path-scoped rule (skills 2.5 and 2.6)
-- `settings.json` permission rules and their precedence (skills 2.6 and 7.3)
-- a `PreToolUse` hook with the documented deny output (skill 7.3)
+- `settings.json` permission rules and their precedence (skills 2.6 and 7.2)
+- a `PreToolUse` hook with the documented deny output (skill 7.2)
 - a skill that is also the `/game-preview` command, and a subagent (skills 3.1 and 8.3)
 - plugin packaging and install scopes (skills 2.5 and 2.6)
 - `claude -p` in CI with an explicit permission mode (skill 3.1)
@@ -264,11 +264,11 @@ To try it (this calls the API and costs a few cents), export `ANTHROPIC_API_KEY`
 
 ## Exam angle
 
-- **CLAUDE.md is context, not enforcement** (2.5, 2.6, 7.3). "Never edit .env" in CLAUDE.md is the wrong answer to a guarantee requirement. Use a `permissions.deny` rule, a `PreToolUse` hook or managed settings.
+- **CLAUDE.md is context, not enforcement** (2.5, 2.6, 7.2). "Never edit .env" in CLAUDE.md is the wrong answer to a guarantee requirement. Use a `permissions.deny` rule, a `PreToolUse` hook or managed settings.
 - **CLAUDE.md files concatenate; settings override** (2.6). Nested and parent CLAUDE.md files all load. Precedence by override applies to settings values (managed, then CLI, then local, then project, then user), while permission lists merge. Personal choices go in `CLAUDE.local.md` or `.claude/settings.local.json`, never in the shared files.
-- **Deny first, in every mode** (2.6, 7.3). Rules are evaluated deny, then ask, then allow, and deny rules apply even in `bypassPermissions`. Nothing below managed settings can override a managed key.
-- **Block before, with exit 2 or JSON deny** (7.3). Use `PreToolUse`, not `PostToolUse`. Exit 1 is a non-blocking error. Matchers see tool names, so cover `Bash` as well as `Edit|Write`, or use the sandbox.
-- **Hooks and plugins are code that runs as you** (2.5, 7.3). Review them before trusting a repo or installing a plugin. An enabled plugin also costs context on every turn.
+- **Deny first, in every mode** (2.6, 7.2). Rules are evaluated deny, then ask, then allow, and deny rules apply even in `bypassPermissions`. Nothing below managed settings can override a managed key.
+- **Block before, with exit 2 or JSON deny** (7.2). Use `PreToolUse`, not `PostToolUse`. Exit 1 is a non-blocking error. Matchers see tool names, so cover `Bash` as well as `Edit|Write`, or use the sandbox.
+- **Hooks and plugins are code that runs as you** (2.5, 7.2). Review them before trusting a repo or installing a plugin. An enabled plugin also costs context on every turn.
 - **Skill vs. CLAUDE.md vs. MCP** (3.1, 8.3). A long procedure goes in a skill (only its description loads until it's used). Use MCP when Claude needs live access to an external system. A skill is instructions, never enforcement. Custom commands have merged into skills.
 - **A subagent has its own context** (3.1). It sees its own system prompt and your delegation message, not your conversation. Put everything it needs in the request, and expect only its final message back.
 - **Headless is not interactive** (3.1). `claude -p` starts in `default` mode, while interactive sessions start in auto mode. In CI, set `--permission-mode`, list `--allowedTools`, and use `--bare` on untrusted code. Don't reach for `bypassPermissions`.
