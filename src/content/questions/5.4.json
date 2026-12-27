@@ -68,7 +68,7 @@
     ],
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
-      "https://platform.claude.com/docs/en/manage-claude/usage-cost-api"
+      "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api"
     ]
   },
   {
@@ -299,8 +299,8 @@
     "options": [
       {
         "id": "A",
-        "text": "Use the Usage and Cost Admin API to report usage and cost by workspace, API key and model.",
-        "explanation": "Correct. The Usage and Cost API reports usage and USD cost across the organization, broken down by dimensions such as workspace, API key and model. It needs an Admin API key."
+        "text": "Use the Usage and Cost Analytics API to report usage and cost by workspace, API key and model.",
+        "explanation": "Correct. The Usage and Cost Analytics API reports usage and USD cost across the organization, broken down by dimensions such as workspace, API key and model. It needs an admin credential (such as an Admin API key), not a normal API key."
       },
       {
         "id": "B",
@@ -328,7 +328,7 @@
       "D"
     ],
     "sourceLinks": [
-      "https://platform.claude.com/docs/en/manage-claude/usage-cost-api"
+      "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api"
     ]
   },
   {
@@ -840,6 +840,77 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview"
+    ]
+  },
+  {
+    "id": "q-5.4-021",
+    "skillId": "5.4",
+    "difficulty": 3,
+    "stem": "A scouting assistant's requests contain, in order: tool definitions and a system prompt (12,000 tokens, changed once a season), a league report (40,000 tokens, replaced every morning), and the scout's conversation. A single cache breakpoint sits on the latest conversation turn. Each morning the first request of every scout writes about 52,000 tokens to the cache. Which change best reduces those writes?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Switch the breakpoint to the 1-hour TTL so the cached entries survive from one morning into the next.",
+        "explanation": "Entries don't need to survive overnight: the report changes every morning, so yesterday's entry is useless either way. A longer TTL doesn't stop the daily rewrite of the stable part."
+      },
+      {
+        "id": "B",
+        "text": "Move the league report to the end of the conversation so it sits after the cached prefix and no longer invalidates it.",
+        "explanation": "Putting the 40,000-token report after the breakpoint means it is sent uncached on every request, which costs far more than one write per morning."
+      },
+      {
+        "id": "C",
+        "text": "Merge the system prompt and the league report into one block so there are fewer separate cache entries to maintain.",
+        "explanation": "Merging ties the stable instructions to the daily report, so every morning's change still invalidates all 52,000 tokens. The number of blocks isn't the problem."
+      },
+      {
+        "id": "D",
+        "text": "Add breakpoints after the system prompt and after the league report, keeping the rolling one on the latest turn.",
+        "explanation": "Correct. These are layered breakpoints. Each layer changes at a different rate, so when the report changes each morning, the 12,000-token tools and system entry stays valid and only the report layer is rewritten."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+    ]
+  },
+  {
+    "id": "q-5.4-022",
+    "skillId": "5.4",
+    "difficulty": 2,
+    "stem": "A month of usage data for a contract-analysis feature shows: uncached input $900, cache writes $150, cache reads $250 and output $4,200. Most visible answers are under 300 words, and the feature runs at `high` effort. Which optimization should the team evaluate first?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Lower the effort level and check the evals, since output (thinking included) is the dominant cost.",
+        "explanation": "Correct. Output is about 76% of spend, and short visible answers at high effort point to thinking tokens, which are billed as output. Effort is the lever for that line; the evals confirm that quality holds at the lower level."
+      },
+      {
+        "id": "B",
+        "text": "Add a second cache breakpoint so a larger share of the input is read from the cache instead of being written to it.",
+        "explanation": "Cache tuning acts on the input lines, which together are about a quarter of spend. Even a perfect cache can't touch the $4,200 output line."
+      },
+      {
+        "id": "C",
+        "text": "Cut `max_tokens` to 400 tokens, since the visible answers are short and rarely need more room than that.",
+        "explanation": "Thinking counts against `max_tokens`, so a 400-token cap would truncate many responses and cause retries, which raises the cost per completed task."
+      },
+      {
+        "id": "D",
+        "text": "Shorten the system prompt by removing examples, since every request resends it as part of its input.",
+        "explanation": "The system prompt is part of the input lines, mostly cached already. Shortening it saves little and can lower quality, while the dominant line is output."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "https://platform.claude.com/docs/en/about-claude/pricing"
     ]
   }
 ]

@@ -1,75 +1,99 @@
 export const meta = {
   skillId: '5.4',
-  updated: '2026-10-20',
-  tldr: 'Know where every token goes and what it costs: read the usage fields on each response, roll them up (or use the Usage and Cost API), model cost per completed task, cap output with max_tokens, and make prompt caching work by keeping a stable prefix and moving the cache checkpoint forward as a conversation grows. Batch anything nobody is waiting for.',
+  updated: '2026-12-27',
+  tldr: 'Read the token profile first: uncached input, cache writes, cache reads and output, per model and feature. The biggest line is the dominant driver, and it picks the lever: caching (single, layered or rolling breakpoints) for repeated input, batching for work nobody waits for, token budgets (effort, max_tokens, task budgets) for output and thinking. Then quantify: tokens × price × multiplier, before and after, per completed task.',
   links: [
     { title: 'Prompt caching', url: 'https://platform.claude.com/docs/en/build-with-claude/prompt-caching' },
     { title: 'Pricing', url: 'https://platform.claude.com/docs/en/about-claude/pricing' },
+    { title: 'Usage and Cost Analytics API', url: 'https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api' },
+    { title: 'Batch processing', url: 'https://platform.claude.com/docs/en/build-with-claude/batch-processing' },
     { title: 'Token counting', url: 'https://platform.claude.com/docs/en/build-with-claude/token-counting' },
-    { title: 'Usage and Cost API', url: 'https://platform.claude.com/docs/en/manage-claude/usage-cost-api' },
     { title: 'Rate limits (cache-aware ITPM)', url: 'https://platform.claude.com/docs/en/api/rate-limits' },
   ],
 }
 
-A small skill (**2.8%**) with very practical questions: "the bill doubled, where do we look?", "why isn't the cache hitting?", or "where should the cache breakpoint go in a long chat?"
+The v1.1 guide asks you to **find the dominant cost driver in usage or cost data, choose the optimization that addresses it, and quantify its impact**. Expect a usage table or a few `usage` objects ("the bill doubled", "cache reads are zero", "output is 70% of spend") and options that each optimize something. Only one attacks the biggest line, and some questions ask how much it saves.
 
 ## Key concepts
 
-### Token budgeting
+### 1. Read the token profile
 
-- **Input** = system prompt, tools, history, documents. **Output** = text, tool calls, and **thinking**. Output tokens cost several times more than input tokens.
-- Estimate before sending with the **token counting** endpoint, using the model you'll call. Recount after model upgrades: newer tokenizers produce more tokens for the same text.
-- **`max_tokens`** is the hard cap per response (thinking included). Too low truncates output, and the retry costs more. **Effort** is the soft lever for how much the model spends. Task budgets (beta) give an agent an advisory budget for a whole loop.
+Every response carries a `usage` object; log it per request, tagged with feature, model and environment:
 
-### Usage tracking
+| Field | Meaning | Billed at (most models) |
+|---|---|---|
+| `input_tokens` | Uncached input **after the last cache breakpoint** | 1× input price |
+| `cache_creation_input_tokens` | Input written to the cache | 1.25× (5-minute TTL) or 2× (1-hour TTL) |
+| `cache_read_input_tokens` | Input served from the cache | about 0.1× (0.05× on Claude Opus 5.5 and Sonnet 5.5, lower on Fable) |
+| `output_tokens` | Everything generated, **thinking included** | Output price, several times the input price |
 
-Every response has a `usage` object. Log it per request, tagged with feature and user:
+- Total input = the three input fields together. `input_tokens` alone is only the uncached tail.
+- Organization-wide, the **Usage and Cost Analytics API** (beta) reports token counts and USD cost grouped by model, workspace, API key or service tier, split into uncached input, cache writes, cache reads and output. It needs an admin credential. One workspace or key per app and environment makes attribution trivial.
+- Multiply each line by its price and multiplier. The biggest product is the **dominant driver**.
 
-| Field | Meaning |
-|---|---|
-| `input_tokens` | Uncached input **after the last cache breakpoint** |
-| `cache_creation_input_tokens` | Input written to the cache this request |
-| `cache_read_input_tokens` | Input served from the cache |
-| `output_tokens` | Everything generated, including thinking |
+### 2. Driver to lever
 
-Total input = the three input fields added together. For organization-wide views, the **Usage and Cost Admin API** reports usage by model, workspace, API key and service tier, and costs in USD. It needs an Admin API credential, not a normal key. Separate workspaces per app or environment make attribution easy.
+| What the profile shows | Likely cause | Lever |
+|---|---|---|
+| Large **uncached input**, the same content resent each request | No caching, or a breakpoint in the wrong place | Cache the stable prefix |
+| Large **cache writes**, few or no reads | Prefix changes every request (timestamp, unsorted JSON, per-user tools), breakpoint after the varying part, TTL shorter than the gap, parallel fan-out before the first write | Fix the invalidator, move the breakpoint, pick the TTL, send one request first |
+| **Output** dominates, visible answers are short | Thinking at high effort | Lower effort where evals hold |
+| **Output** dominates, answers are long | Verbose format | Ask for the format you need; cap with `max_tokens` |
+| High volume and **nobody is waiting** | Realtime calls for offline work | Message Batches API (50% off input and output) |
+| Cost per task high though per-request cost is low | Retries, extra turns, escalations | Fix the failure, not the price (see 5.3) |
 
-### Cost modeling
+### 3. Caching: single, layered and rolling breakpoints
 
-Cost = input tokens × input price + output tokens × output price, adjusted by multipliers that **stack** (as of 2026-10):
+The request renders `tools`, then `system`, then `messages`, and a breakpoint caches everything before it. Up to **4** breakpoints per request; prefixes below the model's minimum (512 tokens on the newest models, up to 4,096 on some older ones) silently don't cache.
 
-| Lever | Effect |
-|---|---|
-| Cache write | 1.25x input price (5-minute TTL) or 2x (1-hour TTL) |
-| Cache read | 0.1x input price on most models, lower on some newer ones |
-| Message Batches API | 50% off input and output |
-| US-only data residency | 1.1x |
-| Fast mode | Premium price on supported models |
+- **Single breakpoint**: one marker at the end of the shared part (system prompt, shared documents). Every request with that prefix reads it. Put it **before** the per-request question, never after it, or every request writes a new entry and nothing is read.
+- **Layered breakpoints**: one marker per layer that changes at a different rate, for example tools and system (change per release), then a reference document (changes daily), then the conversation. A change in a later layer leaves the earlier layers' entries valid, so a new daily document costs one write for that layer, not for the whole prefix.
+- **Rolling breakpoint**: in a conversation or agent loop, put the marker on the **last block of the latest turn** and move it forward each request. Earlier entries stay valid read points, so each turn reads everything before it and writes only the new part. Each breakpoint looks back at most **20 positions** for an earlier entry; in turns that add more than that, place an extra breakpoint about every 15 positions.
+- **TTL:** each read refreshes the entry. Choose by the gap between requests that share the prefix: under 5 minutes, the 5-minute TTL; 5 to 60 minutes (users who reply after 20 minutes, long batch runs), the 1-hour TTL.
+- **Parallel fan-out:** an entry becomes readable only once the first response starts streaming. Fifty simultaneous requests all pay full price; send one, wait for its first token, then send the rest.
+- On most models, cache reads don't count toward the input-tokens-per-minute rate limit, so caching also raises throughput.
 
-Model the **cost per completed task**, including retries and extra turns, and look at the expensive tail, not only the median.
+### 4. Batching
 
-### Caching techniques
+The **Message Batches API** halves input and output prices for requests nobody waits for (results within 24 hours, most within an hour). The discount **stacks** with caching; use the 1-hour TTL for a shared prefix, since a batch can outlast 5 minutes. It isn't an option when a user is waiting.
 
-- **Prefix order matters.** The request renders `tools`, then `system`, then `messages`. Put what never changes first and volatile content last.
-- **Breakpoints:** up to 4 `cache_control` markers per request, or top-level automatic caching, which places one for you.
-- **Cache checkpointing in conversations:** put the breakpoint on the **latest turn** and move it forward each request. Earlier checkpoints stay valid read points, so each turn reads the whole prior conversation from cache.
-- **Shared prefix, varying question:** put the breakpoint at the end of the shared part, not after the question. Otherwise every request writes a new entry and nothing is read.
-- **TTL:** each read refreshes the entry. Use 5 minutes when requests arrive steadily, and 1 hour when gaps run longer (batches, users who reply after 20 minutes).
-- **Silent invalidators:** timestamps or IDs in the system prompt, unsorted JSON, per-user tool lists, switching model, effort or fast mode mid-conversation. Prefixes under the model's minimum length don't cache at all, with no error.
-- **Bonus:** on most models, cache reads don't count toward the input-tokens-per-minute rate limit, so caching also raises throughput.
+### 5. Token budgets
+
+| Budget | Kind | Use it for |
+|---|---|---|
+| `max_tokens` | Hard cap per response (thinking included) | Preventing runaway output. Too low truncates, and the retry costs more |
+| `output_config.effort` | Soft, steers thinking, tool calls and length | The main output-cost lever; measure quality at each level |
+| Task budget (beta) | Advisory token budget the model sees for a whole agent loop | Letting an agent pace itself and finish instead of being cut off |
+| Managed Agents session budget | Hard dollar cap per session | Bounding the spend of one hosted agent session |
+
+Count before sending with the token counting endpoint for the model you'll call, and recount after a model change.
+
+### 6. Quantify the impact
+
+Cost = tokens × price × multiplier, summed over the lines. Work it before and after, and per completed task.
+
+*Example (illustrative price of $2 per million input tokens, reads at 0.1×, 5-minute TTL):* 10,000 requests a day each resend a 30,000-token context.
+- Uncached: 10,000 × 30,000 = 300M tokens × $2/M = **$600/day**.
+- Cached with steady traffic: about one write (30,000 × 1.25 × $2/M ≈ $0.08) plus 300M reads × $0.20/M = **about $60/day**, a 90% cut on that line.
+- If the job is offline, batching halves what remains (and the output).
+
+Two quick checks: with the 5-minute TTL a prefix pays off from the second request (1.25 + 0.1 against 2); with the 1-hour TTL from the third (2 + 0.2 against 3).
 
 ## Exam traps
 
-- **Reading `input_tokens` as total input** when caching is on. It's only the uncached tail.
+- **Optimizing a small line.** Trimming the system prompt by 5% when output is 70% of spend.
+- **Reading `input_tokens` as total input** when caching is on.
 - **Putting the breakpoint after the per-request question**, which guarantees zero reads.
-- **Assuming caching shrinks the context window.** It changes price, not size.
-- **Lowering `max_tokens` to cut cost** and getting truncated, retried output instead.
-- **Ignoring thinking tokens** in the cost model. They're billed as output even when hidden.
+- **One breakpoint at the end of a prefix whose middle changes daily.** Layer it, so the stable part keeps reading.
+- **Lowering `max_tokens` to cut cost** and getting truncated, retried output.
+- **Ignoring thinking** in the cost model; it is billed as output even when hidden.
+- **Batching something a user waits for.**
+- **Quoting savings per token instead of per completed task.**
 
 ## On the field
 
-**Gridiron Assistant: the recap bill.** The weekly recap job resends a 20,000-token league context (rules, team glossaries, style guide) with each of 16 games, plus a per-game box score.
+**Gridiron Assistant: the recap bill.** The weekly recap job resends a 20,000-token league context (rules, team glossaries, style guide) with each of 16 games, plus that week's 8,000-token injury digest and a per-game box score.
 
-Logging `usage` shows `cache_read_input_tokens: 0` on every request. The cause: the system prompt starts with "Week 7 recaps, run at 09:14:02". You move the run time into the user turn, put the breakpoint at the end of the league context, and use the 1-hour TTL because the batch can take longer than 5 minutes. Reads now cover the shared context, and the batch discount stacks on top. Your cost report compares cost per finished recap across Haiku, Sonnet and Opus.
+The analytics report shows cache writes on every request and no reads: the system prompt starts with "Week 7 recaps, run at 09:14:02". You move the run time into the user turn and **layer** the breakpoints: one after the league context (changes each season), one after the injury digest (changes weekly). Output is the next biggest line; the recaps run at `high` effort with mostly hidden thinking, and `medium` passes the recap evals. The job moves to the Message Batches API with the 1-hour TTL. The cost report shows each change's saving per finished recap, before and after.
 
 Try it in **Lab L2**: cache the shared league context, batch the games, and build the cost report.
