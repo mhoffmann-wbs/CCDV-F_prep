@@ -1,70 +1,97 @@
 export const meta = {
   skillId: '4.1',
-  updated: '2026-10-24',
-  tldr: 'Classify the failure first: retryable (429, 500, 529, network) or a request you must fix (400, 401, 403, 404, 413). Then decide whether it lives in the integration layer or in the model output, using the request ID, stop_reason and a trace of exactly what Claude saw.',
+  updated: '2026-12-27',
+  tldr: 'Name the failure mode (hallucination, refusal, under-acting, context loss, format drift, inconsistent output), then place it: if what Claude received was wrong or incomplete, the cause is in the integration layer; if the input was right and the output still wrong, it is in the model output. Fix that cause, not the symptom: a bigger model, a louder prompt or a retry usually hides it.',
   links: [
-    { title: 'API errors', url: 'https://platform.claude.com/docs/en/api/errors' },
-    { title: 'Handling stop reasons', url: 'https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons' },
+    { title: 'Stop reasons and fallback', url: 'https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons' },
+    { title: 'Reduce hallucinations', url: 'https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations' },
+    { title: 'Increase output consistency', url: 'https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency' },
+    { title: 'Prompting best practices', url: 'https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices' },
     { title: 'Handle tool calls (errors and is_error)', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls' },
   ],
 }
 
-Expect a symptom (an error code, a log excerpt or a bad answer) and a question about **what to do next**: retry, fix the request, or change the prompt. The skill is telling these apart quickly.
+Expect a trace excerpt or a reproduction and three questions in one: **what kind of failure is this, which layer is it in, and which recovery removes the cause?** The distractors treat the symptom: switch to a bigger model, add "ALWAYS" in capitals, retry, raise the limit. HTTP errors and retry logic are skill 2.7; this skill is about requests that succeed and still produce the wrong result.
 
 ## Key concepts
 
-### 1. Error types and recovery strategy
+### 1. The diagnosis in three steps
 
-| Status (`error.type`) | Meaning | Strategy |
+1. **Name the failure mode** from what you observe (table in 2).
+2. **Check the input Claude actually received**: the logged request (system prompt, messages, tool definitions, tool results), not the template or what you meant to send. Log the `request_id`, the rendered request, `stop_reason`, `usage` and every tool call with input and result, so you can replay one request on its own.
+3. **Place it, then fix it there.** Wrong or missing input means the **integration layer**: no prompt change helps. Correct input with a wrong output means the **model output**: change the prompt, examples, schema, tools or model options, and add validation.
+
+### 2. Six failure modes
+
+| Failure mode | What you see | Look first at |
 |---|---|---|
-| 400 `invalid_request_error` | Bad request shape or parameter, for example prefill or forced `tool_choice` on a model that rejects them, or any `temperature` on API version `2026-10-21` | **Fix the request.** Retrying the same body won't help |
-| 401 / 403 / 404 | Bad key, no permission, wrong model ID | Fix credentials, access or ID |
-| 413 `request_too_large` | Body over the size limit (128 MB for Messages on the first-party API) | Shrink or split the input |
-| 429 `rate_limit_error` | Rate limit hit | Back off, honouring `retry-after` |
-| 500 `api_error` / 529 `overloaded_error` | Server-side or overload | Retry with exponential backoff |
-| 504 `timeout_error` | Long request timed out | Stream, or use Batches |
+| **Hallucination** | Facts, numbers, names or citations that aren't in any source | Was the fact in the context at all? |
+| **Refusal** | `stop_reason: "refusal"`, or a reply declining a legitimate task | Classifier stop vs. a text-level decline; missing context about the task |
+| **Under-acting** | Answers without calling the tool, suggests instead of doing, stops early, reports less than asked | Tool availability and descriptions, instruction wording, effort |
+| **Context loss** | Forgets an instruction, a fact or earlier work | What the harness actually resent |
+| **Format drift** | Output stops matching the expected structure, sometimes or over time | Truncation, then how the format is specified |
+| **Inconsistent output** | The "same" input gives different answers | Whether the input really was the same |
 
-- The SDKs **already retry** connection errors, 429 and 5xx with backoff (twice by default, set via `max_retries`).
-- Catch the SDK's **typed exceptions**, most specific first, never by matching message strings.
-- A 429 caused by a **spend cap** has no `retry-after` and keeps failing. Backoff won't fix it.
-- When streaming, an error can arrive as an **SSE `error` event after a 200**, so handle it in the stream consumer too.
+### 3. Causes and the fix at the cause
 
-### 2. Failures that come back as HTTP 200
+**Hallucination**
+- *Integration:* retrieval returned the wrong chunks, a tool returned empty or stale data, a template variable rendered empty. Claude filled the gap. Fix the data path.
+- *Model output:* the source was there and Claude still invented. Allow "I don't know" explicitly, have it quote the supporting passage before answering, turn on citations, and check claims against the sources (grounding is 6.4).
 
-| Signal | Meaning |
-|---|---|
-| `stop_reason: "max_tokens"` | Output was truncated. Raise the limit, don't parse it |
-| `stop_reason: "refusal"` | Safety classifiers declined. Read `stop_details`, don't retry blindly |
-| `stop_reason: "pause_turn"` | Server-tool loop paused. Send the turn back to resume |
-| `tool_result` with `is_error: true` | Your tool failed. Claude can adapt if the message says what to try next |
+**Refusal**
+- `stop_reason: "refusal"` comes from safety classifiers with HTTP **200**; `stop_details` gives the category. Handle it explicitly in code (and use fallbacks where supported); a blind retry repeats it.
+- A polite decline in the text on a legitimate task usually means missing context: say who the users are and why the task is legitimate in the system prompt.
+- "I can't access that" can be the integration layer: the tool isn't in the request, or a permission rule denied it.
 
-### 3. Trace analysis
+**Under-acting**
+- Current models follow instructions **literally**. "Can you suggest some changes?" gets suggestions, not edits. Say what to do: "Make the changes."
+- A tool that is missing, vaguely described or hard to tell apart from another gets skipped. Fix the tool's name and description; check that it is in the request.
+- **Lower effort means fewer, more consolidated tool calls.** An agent that skims at `low` effort may need a higher level.
+- A filter such as "only report high-severity issues" is followed literally and lowers recall. Ask for every finding with severity and confidence, and filter downstream.
+- With `tool_choice: auto`, a call isn't guaranteed; check that one was made.
 
-For every call, log the **`request_id`** (the `request-id` header; support asks for it), the full rendered request (system, messages, tools), `stop_reason`, `usage`, and every tool call with its input and result. Then **replay** the failing request on its own and add it to your eval set.
+**Context loss**
+- The API is stateless. A harness that keeps only the last N turns, appends only the text of each response, or starts a new session drops what came before. Resend the history, or move durable facts to the system prompt, CLAUDE.md or a memory store.
+- Compaction keeps a summary, not every detail; put must-keep facts where compaction won't remove them.
+- A subagent sees only what it is handed. Put the needed facts in the delegation.
+- In very long contexts, put long documents first and the question last, and remove stale tool results.
+
+**Format drift**
+- Rule out truncation first: `stop_reason: "max_tokens"` cuts JSON mid-object. That's a limit or task-size fix, not a prompt fix.
+- If the format lives only in prose instructions, it will drift. Use structured outputs (`output_config.format`) or `strict: true` tools, give an example, and validate before use (6.3).
+- A format that changes after a model upgrade is a release change: re-run the evals (5.3).
+
+**Inconsistent output**
+- First check the inputs: a timestamp, a different retrieval order or a changed tool result makes "the same request" a different one. That's integration.
+- Some variation is inherent. Sampling parameters are not the lever on current models (on API version `2026-10-21`, sending `temperature` returns a 400). Reduce variation with a precise prompt, examples, structured outputs and a fixed rubric; measure it by running each eval case several times.
 
 ### 4. Integration layer or model output?
 
-| Clue | Likely layer |
+| Clue | Layer |
 |---|---|
-| Non-2xx status, an SDK exception, an error naming a field | **Integration**: your request, config or network |
-| `tool_use ids were found without tool_result blocks immediately after` | **Integration**: your loop dropped or misordered results |
-| Template variable empty in the logged prompt, wrong data fetched | **Integration**: Claude answered what it was given |
-| Valid request, 200, but wrong or off-format content | **Model output**: fix the prompt, examples or schema, or add validation |
+| Empty variable, wrong or stale data in the logged request | **Integration** |
+| A tool call that failed silently, or a `tool_result` that was dropped or misordered | **Integration** |
+| A different request body from the one that works in the Console | **Integration**: diff the two |
+| History or context missing from the logged request | **Integration** |
+| Correct input, HTTP 200, `end_turn`, and wrong or off-format content | **Model output** |
 
-The decisive question: **was the input Claude saw correct?** If not, no amount of prompt tuning helps.
+The decisive question: **was the input Claude saw correct?** If not, no prompt change helps.
 
 ## Exam traps
 
-- **Retrying a 400.** It fails the same way every time. Read the message and fix the request.
-- **Rewriting the prompt for an integration bug**, such as an empty variable or a missing `tool_result`.
-- **Catching one broad exception** and treating everything as retryable. Separate 429/5xx from 4xx.
-- **Ignoring `stop_reason`**, so truncated output gets treated as a model "mistake".
+- **A bigger model for an integration bug.** An empty variable or stale tool result stays wrong on every model.
+- **"ALWAYS" in capitals.** Literal models over-apply it; fix the wording, the tool or the input instead.
+- **Treating truncation as format drift.** Check `stop_reason` before touching the prompt.
+- **Lowering `temperature` for inconsistency.** Current API versions reject it; check the inputs, then tighten the prompt and schema.
+- **Retrying a refusal unchanged.** Handle the stop reason; add context if the task is legitimate.
+- **"The model forgot."** The harness usually didn't send it.
 
 ## On the field
 
-**Gridiron Assistant: Pick'em night goes sideways.** Three incidents land in the log:
-1. A burst of 529s at kickoff. *Transient:* let the SDK back off and retry.
-2. Every request returns 400 after a model upgrade: prefill isn't supported. *Integration:* remove the prefilled turn and use structured outputs. Retrying never helps.
-3. Picks cite the wrong starting quarterback. The trace shows the injury tool returned last week's data. *Integration, not the model:* fix the feed, and return `is_error` for stale data.
+**Gridiron Assistant: Pick'em night goes sideways.** Four reports land in the incident log:
+1. Picks cite a quarterback who is on injured reserve. The trace shows the injury tool returned last week's file. *Hallucination, integration layer:* fix the feed, and return `is_error` for stale data so Claude says it can't confirm.
+2. The review agent was told to "flag only critical issues" and misses most bad picks. *Under-acting, model output:* have it report every issue with severity, and filter in code.
+3. By the third question the bot forgets the user's favourite team. The harness keeps only the last two turns. *Context loss, integration:* resend the history or store the preference.
+4. One recap in fifty fails `JSON.parse`; all of them stop with `max_tokens`. *Truncation, not drift:* raise the limit or split the recap, and keep structured output on.
 
-Try it in **Lab L9** (error classification and trace review).
+Try it in **Lab L9** (trace review and failure classification).

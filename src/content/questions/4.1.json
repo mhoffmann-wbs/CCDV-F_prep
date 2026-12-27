@@ -586,5 +586,180 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/api/errors"
     ]
+  },
+  {
+    "id": "q-4.1-024",
+    "skillId": "4.1",
+    "difficulty": 2,
+    "stem": "A code-review agent on a current Claude model was given the instruction \"Be conservative: only flag critical issues.\" Reviewers find that it now misses most of the real bugs a human spots, although its explanations of the bugs it does flag are accurate. Which change best addresses the cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ask it to report every issue with severity and confidence, and filter by severity in code.",
+        "explanation": "Correct. The agent is under-acting because it follows the conservative filter literally and holds back findings. Reporting everything with severity and confidence restores recall, and the filtering moves to code, where the threshold is explicit and adjustable."
+      },
+      {
+        "id": "B",
+        "text": "Switch to a more capable model, since a stronger model will judge more of the bugs to be critical.",
+        "explanation": "The flagged issues are already accurate, so capability isn't the gap. A stronger model follows the same literal filter and keeps holding back findings."
+      },
+      {
+        "id": "C",
+        "text": "Repeat the instruction in capitals at the end of the prompt so the agent applies it more consistently.",
+        "explanation": "Emphasis makes a literal model apply the filter even more strictly. The filter is what suppresses the findings, so stressing it makes recall worse."
+      },
+      {
+        "id": "D",
+        "text": "Lower the effort level so the agent spends less time deliberating over which of its findings to leave out of the report.",
+        "explanation": "Lower effort tends to mean fewer, more consolidated actions and a shallower review. It doesn't remove the filter that causes the missing findings."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+    ]
+  },
+  {
+    "id": "q-4.1-025",
+    "skillId": "4.1",
+    "difficulty": 2,
+    "stem": "A fan chatbot forgets the user's favourite team by the third exchange, though the user stated it in their first message. The logged requests show that the `messages` array only ever holds the two most recent turns. Which fix addresses the cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Resend the full history on each request, or keep the preference in the system prompt or a store.",
+        "explanation": "Correct. This is context loss in the integration layer: the Messages API is stateless, and the harness trims history to two turns, so the first message never reaches Claude. Resending history, or storing the preference somewhere every request includes, puts the fact back in the input."
+      },
+      {
+        "id": "B",
+        "text": "Add an instruction telling Claude to remember the user's stated preferences, such as their team, for the rest of the conversation.",
+        "explanation": "Claude can only use what is in the request. An instruction to remember doesn't bring back a message the harness no longer sends."
+      },
+      {
+        "id": "C",
+        "text": "Switch to a model with a larger context window so that earlier turns are retained longer.",
+        "explanation": "Context window size isn't the limit here; the harness keeps only two turns no matter how large the window is."
+      },
+      {
+        "id": "D",
+        "text": "Raise `max_tokens` so the model has enough room to carry earlier turns into its answers.",
+        "explanation": "`max_tokens` caps the length of the output. It has no effect on which earlier turns are sent as input."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/working-with-messages"
+    ]
+  },
+  {
+    "id": "q-4.1-026",
+    "skillId": "4.1",
+    "difficulty": 3,
+    "stem": "A scouting assistant answers questions from retrieved league documents. In one reported answer it states a player's contract figure that appears in no league document. The trace shows the retrieval step returned three chunks about a different player with a similar name. Where is the failure, and what is the best first fix?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Model output: tell Claude to say \"I don't know\" whenever it is unsure about contract figures.",
+        "explanation": "Allowing \"I don't know\" helps when the source is present and Claude still invents. Here the right source never arrived, so the root cause is upstream and would remain."
+      },
+      {
+        "id": "B",
+        "text": "Model output: switch to a more capable model, which is less likely to invent contract figures that its sources don't contain.",
+        "explanation": "A stronger model still receives chunks about the wrong player. Without the right source in context, the input is wrong no matter which model reads it."
+      },
+      {
+        "id": "C",
+        "text": "Integration: fix retrieval so it returns the right player's documents, for example by filtering on player ID.",
+        "explanation": "Correct. This hallucination starts in the integration layer: retrieval handed Claude the wrong player's chunks, and Claude filled the gap. Fixing retrieval puts the right facts in the input; prompting for abstention is a useful second layer, not the fix."
+      },
+      {
+        "id": "D",
+        "text": "Integration: raise `max_tokens` so the answer has room to include the source of each figure it cites.",
+        "explanation": "Output length has nothing to do with which documents were retrieved. The wrong chunks would still be the only source."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+    ]
+  },
+  {
+    "id": "q-4.1-027",
+    "skillId": "4.1",
+    "difficulty": 2,
+    "stem": "A team reports that its injury-summary endpoint gives noticeably different summaries for the same player within the same hour. A developer proposes lowering the temperature. The logs show each request's system prompt begins with the current time, and the retrieval step returns the same reports in a different order each time. What should the team do first?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Lower the temperature to zero so that identical requests always produce the same summary.",
+        "explanation": "On current API versions sampling parameters such as `temperature` are rejected, and the requests aren't identical anyway: the timestamp and the retrieval order differ each time."
+      },
+      {
+        "id": "B",
+        "text": "Add a self-consistency step that generates three summaries per request and keeps the one that most closely matches the other two.",
+        "explanation": "Sampling several answers can smooth variation, but it spends three times the tokens on symptoms while the inputs keep changing underneath."
+      },
+      {
+        "id": "C",
+        "text": "Switch to a smaller, faster model, which tends to produce shorter and therefore more uniform summaries.",
+        "explanation": "Model size doesn't address the changing inputs, and shorter output is not the same as consistent output."
+      },
+      {
+        "id": "D",
+        "text": "Make the inputs stable: sort the retrieved reports and move the timestamp after the stable content.",
+        "explanation": "Correct. The \"same\" request differs on each call because of the timestamp and the retrieval order, an integration cause. Stabilizing the inputs comes first; a tighter prompt, examples or a schema then reduce the variation that remains."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency"
+    ]
+  },
+  {
+    "id": "q-4.1-028",
+    "skillId": "4.1",
+    "difficulty": 2,
+    "stem": "A developer's agent has a `run_tests` tool. When asked \"Could you look at why the roster import test fails and suggest a fix?\", it reads the code and replies with a proposed patch, but never runs the tests or edits the file. The team wanted the fix applied and verified. What is the most likely cause?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "The `run_tests` tool is broken, so the agent avoided it to prevent an error result from reaching the user.",
+        "explanation": "Nothing in the trace shows a failing tool; the agent never called it. A broken tool would show up as an error result, not as a skipped call."
+      },
+      {
+        "id": "B",
+        "text": "It was asked to suggest a fix, and current models follow that literally; ask it to apply the fix and run the tests.",
+        "explanation": "Correct. This is under-acting caused by the wording: current models take \"suggest\" at face value and propose rather than act. Stating the wanted actions (apply the fix, run the tests) gets the behaviour the team expected."
+      },
+      {
+        "id": "C",
+        "text": "The context window filled up while it was reading the code, so the agent stopped before it could reach the testing and editing steps.",
+        "explanation": "A full context would show as truncation or compaction in the trace. The agent finished normally with a suggestion, which is what it was asked for."
+      },
+      {
+        "id": "D",
+        "text": "The model needs a higher `temperature` so that it takes more initiative in deciding which tools to call.",
+        "explanation": "Sampling parameters aren't the lever for initiative, and current API versions reject them. The wording of the request is what limits the action."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+    ]
   }
 ]
