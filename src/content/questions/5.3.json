@@ -835,5 +835,76 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/about-claude/model-deprecations"
     ]
+  },
+  {
+    "id": "q-5.3-017",
+    "skillId": "5.3",
+    "difficulty": 3,
+    "stem": "A team evaluates a newer model release for its play-explainer on a 200-case regression suite, running each case five times on both models. The new model's average score is 4 points higher, but 11 cases that passed every run on the old model now fail most runs, all of them explanations of penalties. What should the team do next?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Ship the new model, since the higher average score shows it is the better model overall for the feature.",
+        "explanation": "The average hides the regression: a slice of cases that used to pass reliably now fails. Shipping on the mean alone would knowingly break penalty explanations for users."
+      },
+      {
+        "id": "B",
+        "text": "Investigate the 11 regressed cases, fix their cause in a separate change, and re-run before moving.",
+        "explanation": "Correct. Per-case comparison is the point of a regression suite. The failing cases share a pattern, so the team can find the cause, fix it in a separate change and confirm with another run before rolling out."
+      },
+      {
+        "id": "C",
+        "text": "Drop the 11 penalty cases from the suite, since they no longer reflect how the new model behaves.",
+        "explanation": "Removing failing cases hides the regression instead of fixing it, and penalty explanations still matter to users."
+      },
+      {
+        "id": "D",
+        "text": "Re-run the whole suite once more on the new model and ship if the average holds, since output varies between runs.",
+        "explanation": "Each case already ran five times, and the 11 cases fail most runs, so this isn't noise. Another run of the average doesn't address the slice that regressed."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "https://platform.claude.com/docs/en/about-claude/models/migration-guide"
+    ]
+  },
+  {
+    "id": "q-5.3-018",
+    "skillId": "5.3",
+    "difficulty": 2,
+    "stem": "A stadium app shows a one-line answer to fan questions such as \"Where is gate C?\" on a live screen, and the product requirement says answers must appear within one second at p95. On the team's eval set, Opus at high effort scores 99%, Sonnet at low effort 97% and Haiku at low effort 96%; the quality bar is 95%. Only Haiku at low effort meets the latency target. Which choice best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Opus at high effort, because it has the highest accuracy and fans deserve the best answers.",
+        "explanation": "Opus at high effort misses the one-second requirement, which is the binding constraint. Higher accuracy above the bar doesn't make up for answers that arrive too late for a live screen."
+      },
+      {
+        "id": "B",
+        "text": "Sonnet at low effort, as a balance between Opus's accuracy and Haiku's speed.",
+        "explanation": "Balancing sounds reasonable, but Sonnet doesn't meet the latency target here. A compromise that fails the binding constraint fails the requirement."
+      },
+      {
+        "id": "C",
+        "text": "Opus at high effort with streaming turned on, so the first words appear sooner on the screen.",
+        "explanation": "Streaming shows the first tokens sooner, but the requirement is the full one-line answer within a second. The slower model still misses it, and the extra accuracy isn't needed above the bar."
+      },
+      {
+        "id": "D",
+        "text": "Haiku at low effort: the only option that meets the latency target, and it clears the bar.",
+        "explanation": "Correct. Latency is the binding constraint, and Haiku at low effort is the only candidate that meets it while scoring above the 95% bar. Extra accuracy from larger tiers doesn't matter once the bar is cleared."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model"
+    ]
   }
 ]

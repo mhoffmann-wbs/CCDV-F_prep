@@ -1,64 +1,92 @@
 export const meta = {
   skillId: '5.3',
-  updated: '2026-10-24',
-  tldr: 'Pick the tier by the task, measure it with evals, and tune effort before you switch models. Haiku is fastest and cheapest, Sonnet balances speed and intelligence, Opus is the default for hard agentic work, and Fable sits above Opus. Every model upgrade is a migration: request shapes that worked before (sampling knobs, prefill, thinking budgets, forced tool choice) can return 400s on the next release.',
+  updated: '2026-12-27',
+  tldr: 'Find the binding constraint first (data retention, platform, a latency target, a cost ceiling, a quality bar), drop the tiers it rules out, then pick the cheapest remaining option that passes your evals, trying a lower effort before a smaller or larger tier. Justify the choice with measured quality, latency and cost per completed task. Treat every model release as a migration: pinned IDs keep behaviour fixed until you move, and a regression eval run on old and new models decides when you do.',
   links: [
     { title: 'Choosing the right model', url: 'https://platform.claude.com/docs/en/about-claude/models/choosing-a-model' },
     { title: 'Models overview', url: 'https://platform.claude.com/docs/en/models/overview' },
     { title: 'Migration guides', url: 'https://platform.claude.com/docs/en/about-claude/models/migration-guide' },
     { title: 'Model deprecations', url: 'https://platform.claude.com/docs/en/about-claude/model-deprecations' },
-    { title: 'API version 2026-10-21 migration (sampling parameters removed)', url: 'https://platform.claude.com/docs/en/api/migration-2026-10-21' },
+    { title: 'Define success criteria and build evaluations', url: 'https://platform.claude.com/docs/en/test-and-evaluate/develop-tests' },
   ],
 }
 
-A small skill (**2.7%**), but its questions are classic tradeoff scenarios: "which model for this workload?", or "we switched model IDs and requests started failing, why?"
+The v1.1 guide asks you to **weigh tiers against the task and its binding constraints, justify the choice, and plan for behaviour changes across releases with regression evaluations**. Expect a requirement with one constraint that decides everything ("must respond in under a second", "zero data retention", "lowest cost at 95% accuracy", "runs on Bedrock") and options that optimize something else. Or a release notice and a question about what belongs in the upgrade plan.
 
 ## Key concepts
 
-### Tiers and when to use them
+### 1. The tiers
 
-| Tier | Positioning (as of 2026-10) | Typical workloads |
+| Tier | Positioning | Typical workloads |
 |---|---|---|
-| **Haiku** | Fastest and cheapest | Classification, extraction, routing, real-time and high-volume work, sub-agents |
+| **Haiku** | Fastest and cheapest | Classification, extraction, routing, real-time and high-volume work, subagents |
 | **Sonnet** | Best mix of speed and intelligence | Everyday coding, data analysis, content, agentic tool use |
-| **Opus** | The docs' default starting point | Long-running agentic coding, complex knowledge work, large refactors |
-| **Fable** | Most capable widely released tier, slowest and priciest | Hours-long agent sessions, deep research, when Opus at high effort still falls short |
+| **Opus** | The default starting point for hard work | Long-running agentic coding, complex knowledge work, large refactors |
+| **Fable** | Most capable widely released tier; slowest and priciest | Hours-long agent sessions, deep research, when Opus at high effort still falls short |
 
-Latency rises and price per token rises as you go up the table. The current models all support vision, tool use and **adaptive thinking**; older models such as Haiku 4.5 only support the fixed-budget thinking mode. Check what a model supports with the **Models API** (its `capabilities` object), not from memory.
+As of 2026-12, list prices per million input/output tokens are roughly Haiku 5.5 $0.10/$0.50 (for prompts up to 100K tokens), Sonnet 5.5 $2/$10, Opus 5.5 $4/$20 and Fable 5.2 $8/$40. Latency rises as you go up. Check capabilities (context window, output limit, thinking, vision) with the **Models API** `capabilities` object, not from memory, and prices on the pricing page.
 
-### How to choose
+### 2. Find the binding constraint
 
-- **Efficiency-first:** start on Haiku, test, and move up only for a measured capability gap. Good for prototypes, tight latency and high volume.
-- **Capability-first:** start on Opus, get it working, then lower effort or step down a tier while your evals still pass. Good for complex reasoning and agentic work.
-- **Tune effort before switching models.** Within one model, effort trades intelligence against latency and cost, and the docs call it often a better lever than a model switch.
-- **Judge cost per completed task, not per token.** A cheaper model that needs retries or more turns can cost more.
-- **Mixing models** (a cheap executor that escalates to a stronger advisor, or a strong orchestrator with cheap workers) can pay off, but measure it. Caches don't carry across models.
+Most requirements have several wishes and **one constraint that decides**. Read it before you look at quality.
 
-### Why releases break things
+| Constraint in the scenario | What it rules out or decides |
+|---|---|
+| **Zero data retention (ZDR)** | Anything the ZDR arrangement doesn't cover. Fable 5.2 requires 30-day retention unless Anthropic authorizes otherwise; some features (Managed Agents, message threads) aren't ZDR-eligible |
+| **Platform** (Bedrock, Google Cloud, Foundry) | Models or features not offered there; partner platforms set their own prices and retirement dates |
+| **Latency target** (sub-second, live UI) | Large tiers at high effort; favours Haiku or Sonnet at low effort, plus streaming |
+| **Cost ceiling at a quality bar** ("cheapest that reaches 95%") | Decided by evals: the cheapest candidate that clears the bar, not the best scorer |
+| **Hard reasoning or long autonomy** | Small tiers that fail the evals, whatever they cost |
+| **Priority Tier or other capacity guarantees** | The newest models, which aren't offered on Priority Tier |
 
-New models change defaults and remove options that conflict with how they work. Recent examples from the migration guides:
+Then **justify** in the scenario's terms: "Sonnet 5.5 at `medium` effort meets the 2-second p95 and 96% accuracy on our set at a third of Opus's cost per completed task." A justification that names only a benchmark or "the most capable model" doesn't answer the requirement.
 
-- **Sampling parameters**: non-default `temperature`, `top_p`, `top_k` now return 400, and on API version `2026-10-21` any value does, on every model.
-- **Assistant prefill**: a final assistant turn is rejected; use structured outputs or instructions.
-- **Thinking**: `budget_tokens` is rejected; thinking is on by default, and on some models can't be disabled.
-- **Effort defaults** differ between models, and levels are recalibrated between releases.
-- **Forced `tool_choice`** (`any` or a named tool) is rejected on some current models.
-- **Tokenizer**: the same text produces more tokens, so `max_tokens` caps and cost estimates change.
+### 3. Choosing among what's left
+
+- **Efficiency-first:** start small, move up only for a measured gap. Good for high volume and tight latency.
+- **Capability-first:** start on Opus, get it working, then lower effort or step down while the evals still pass. Good for complex reasoning and agentic work.
+- **Tune effort before switching tiers.** Within one model, effort trades quality against latency and cost; lower effort on a newer, larger model often matches an older model at high effort.
+- **Judge cost per completed task, not per token.** A cheaper model that needs retries, more turns or human fixes can cost more.
+- **Mixed tiers** (a strong orchestrator with cheap workers, or a cascade that escalates) can pay off, but measure the whole route: caches don't carry across models, and a cascade's escalation rate decides its cost.
+
+### 4. What changes across releases
+
+Model IDs are pinned snapshots: nothing changes until **you** change the ID. When you do, expect behaviour and request-shape changes. Recent examples from the migration guides:
+
+- **Rejected request shapes:** non-default sampling parameters (and any value on API version `2026-10-21`), assistant prefill, `budget_tokens`, and forced `tool_choice` on some current models all return a 400.
+- **Thinking:** on by default; on Claude Opus 5.5 it can't be disabled (lower effort instead); Claude Sonnet 5.5 uses `between_tools` to turn it off. The default thinking display is omitted, so a "show reasoning" panel goes blank until you ask for a summary.
+- **Effort defaults** differ (Claude Opus 5.5 defaults to `medium`, one level below Claude Opus 5) and levels are recalibrated between releases.
+- **Tokenizer:** the same text can produce more tokens, which shifts `max_tokens` caps and cost estimates.
+- **Behaviour:** newer models follow instructions more literally, so prompts written for an older model can over- or under-trigger.
 - **New stop reasons** such as `refusal` must be handled.
 
-A safe upgrade: the model ID is a **pinned snapshot**, so nothing changes until you change it. Read the migration guide, update request shapes, recount tokens, re-run your evals, and re-tune effort from the new model's default. Track **retirement dates** so a model isn't removed under you.
+### 5. Planning a release with regression evaluations
+
+1. **Track the lifecycle.** Active, Legacy, Deprecated (works, has a retirement date), Retired (fails). Keep an inventory of where each model ID is used, and plan the move before retirement, not after the first failure.
+2. **Read the migration guide** and update request shapes first, so the eval measures behaviour, not 400s.
+3. **Run the same regression suite on the old and the new model**: the cases that matter most to users, past bugs that were fixed, and edge cases. Run each case several times, because output varies.
+4. **Compare per case, not just the average.** A higher mean can hide new failures on cases that used to pass. Compare latency and cost per completed task too.
+5. **Re-tune from the new model's defaults** (effort, `max_tokens`) and recount tokens.
+6. **Change one thing at a time.** Moving the model and rewriting the prompt in the same release makes a regression impossible to attribute.
+7. **Roll out gradually and keep rollback**: the old ID keeps working until its retirement date.
 
 ## Exam traps
 
-- **"Always use the most capable model."** Wrong when latency or cost is the constraint and a smaller tier passes the evals.
-- **Switching tiers before trying a lower effort level** on the current model.
-- **Swapping the model ID and assuming identical behavior.** Parameters, defaults and token counts change across releases.
+- **"Always use the most capable model."** Wrong when latency, cost or retention is the binding constraint and a smaller tier passes the evals.
+- **Optimizing quality before checking the hard constraint.** A ZDR or platform requirement can rule out the best scorer.
+- **"Cheapest" read as "smallest".** The requirement is the cheapest that clears the bar; only evals tell you which that is.
+- **Switching tiers before trying a lower effort level.**
 - **Choosing by per-token price alone**, ignoring retries, turns and failure cost.
+- **Swapping the model ID and assuming identical behaviour.** Request shapes, defaults, token counts and instruction-following change.
+- **Judging an upgrade by the average score alone.** Look for cases that regressed.
+- **Assuming a pinned snapshot is served forever.** It is retired on its announced date.
 
 ## On the field
 
-**Gridiron Assistant: one recap, three tiers.** The league wants weekly game recaps. You run the same 16 games through Haiku, Sonnet and Opus and grade each recap on accuracy (scores and players match the box score) and style.
+**Gridiron Assistant: one recap, three tiers, one release.** The league wants weekly game recaps, and its contract bars any retention of player medical notes. The ZDR terms are checked first, which narrows the candidates. You then run the same 16 games through Haiku, Sonnet and Opus and grade each recap on accuracy (scores and players match the box score) and style.
 
-Haiku nails the short "final score" blurbs at a fraction of the cost. The long analytical recaps need Sonnet. Opus at `medium` effort wins only on the playoff-implications piece. You also try moving the old Haiku 4.5 code to the newest Haiku: the request with `temperature: 0.2` and a prefilled `{` now fails with a 400 until you remove both and switch to structured outputs.
+Haiku nails the short "final score" blurbs at a fraction of the cost. The long analytical recaps need Sonnet; Sonnet at `medium` effort matches `high` on the evals, so `medium` it is. Opus wins only the playoff-implications piece, which runs once a week. The write-up gives each choice with its accuracy, p95 latency and cost per recap.
 
-Try it in **Lab L2**: build the cost and quality report comparing Haiku, Sonnet and Opus.
+When a newer Sonnet ships, the team updates the request shapes from the migration guide, runs the regression suite five times per game on both models, and finds two recaps that now drop the final score. They fix the prompt in a separate change, re-run, and move one division first, keeping the old ID until the retirement date.
+
+Try it in **Lab L2** (the cost and quality report comparing Haiku, Sonnet and Opus) and **Lab L10** (pinning, lifecycle checks and the release gate).
