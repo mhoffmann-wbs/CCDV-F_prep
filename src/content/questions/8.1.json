@@ -229,12 +229,12 @@
       {
         "id": "A",
         "text": "Agree: the Tool Runner always runs tools automatically, so a manual loop is the only way to gate calls.",
-        "explanation": "This is a common misconception. The Tool Runner exposes each turn before tools run, and gating is a supported pattern."
+        "explanation": "This is a common misconception. The Tool Runner calls your run function, so the function itself can check for approval and decline before doing anything."
       },
       {
         "id": "B",
         "text": "Keep the Tool Runner and gate in the refund tool's run function, returning a declined result.",
-        "explanation": "Correct. Approval gates work with the Tool Runner: gate inside the run function, or inspect the yielded message and intervene before execution."
+        "explanation": "Correct. Gating inside the tool's run function works in every SDK: the function returns a declined result instead of executing, and Claude adjusts. The docs recommend the manual loop when you build approval-heavy flows, but a rewrite isn't needed to meet this requirement."
       },
       {
         "id": "C",
@@ -624,13 +624,13 @@
     "id": "q-8.1-017",
     "skillId": "8.1",
     "difficulty": 1,
-    "stem": "On one particular turn, an app needs Claude to answer in plain text without calling any tools. The tool definitions must stay in the request so that the prompt cache prefix stays intact. Which setting fits?",
+    "stem": "On one particular turn, an app needs Claude to answer in plain text without calling any tools. The tool definitions must stay in the request so that the cached tool definitions and system prompt stay valid. Which setting fits?",
     "selectCount": 1,
     "options": [
       {
         "id": "A",
         "text": "tool_choice {\"type\": \"none\"}",
-        "explanation": "Correct. With none, the tools stay defined, so the cached prefix is unchanged, but Claude won't call them on this turn."
+        "explanation": "Correct. With none, the tools stay defined, so the cached tool definitions and system prompt stay valid, and Claude won't call tools on this turn. Changing tool_choice invalidates only the cached messages."
       },
       {
         "id": "B",
@@ -645,7 +645,7 @@
       {
         "id": "D",
         "text": "Remove the tools array for this turn.",
-        "explanation": "Changing the tool set changes the prefix and invalidates the cache, which the requirement rules out."
+        "explanation": "Tools come first in the prompt, so changing the tool set invalidates the whole cache, which the requirement rules out."
       }
     ],
     "correct": [
@@ -882,6 +882,148 @@
     "sourceLinks": [
       "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
       "https://platform.claude.com/docs/en/agents-and-tools/tool-use/implement-tool-use"
+    ]
+  },
+  {
+    "id": "q-8.1-022",
+    "skillId": "8.1",
+    "difficulty": 2,
+    "stem": "A scouting agent's search_plays tool returns every play that matches a query, often 2,000 plays and 60,000 tokens at once. Claude's answers get worse after one or two searches, and sometimes the context limit is hit. Which change to the tool fits best?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Return a default page of 20 plays with filter parameters, and say in the result how many matched and how to narrow the search.",
+        "explanation": "Correct. Pagination and filters with sensible defaults bound the result, and a note on what was left out steers Claude toward narrower searches instead of leaving it guessing."
+      },
+      {
+        "id": "B",
+        "text": "Cut the result off at 5,000 tokens without telling Claude that anything was removed.",
+        "explanation": "Silent truncation bounds the size, but Claude then reasons as if it saw every match and can draw wrong conclusions. A truncated result should say so and say how to narrow."
+      },
+      {
+        "id": "C",
+        "text": "Move the agent to a model with a larger context window so that whole results fit.",
+        "explanation": "More room postpones the limit, but thousands of low-signal plays still crowd out what matters. The size has to be bounded in the tool."
+      },
+      {
+        "id": "D",
+        "text": "Ask Claude in the system prompt to read only the first few plays of every result.",
+        "explanation": "The full result is still sent and still fills the context. The prompt can't remove tokens that the tool already returned."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://www.anthropic.com/engineering/writing-tools-for-agents",
+      "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+    ]
+  },
+  {
+    "id": "q-8.1-023",
+    "skillId": "8.1",
+    "difficulty": 2,
+    "stem": "A support agent's search_tickets tool resolves internal UUIDs to customer names to keep results short and readable. Now Claude can't call close_ticket, which needs the ticket's UUID, and it sometimes invents one. Most searches only need the names. Which change fits best?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Go back to returning the raw ticket records, UUIDs and internal keys included, on every search.",
+        "explanation": "That restores the IDs but brings back the noise on every call, although most searches don't need it."
+      },
+      {
+        "id": "B",
+        "text": "Change close_ticket to accept a customer name and close that customer's most recent ticket.",
+        "explanation": "Guessing which ticket to close from a name risks closing the wrong one. The ID problem is better solved in the search result."
+      },
+      {
+        "id": "C",
+        "text": "Tell Claude in the description of close_ticket to work out the UUID from the customer name.",
+        "explanation": "Claude has no way to derive a UUID from a name. This invites exactly the invented IDs the team sees."
+      },
+      {
+        "id": "D",
+        "text": "Add a response_format parameter with concise and detailed values, where detailed adds the ticket IDs.",
+        "explanation": "Correct. A response_format enum lets Claude ask for the technical IDs only when a follow-up call needs them, so most searches stay short and readable."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://www.anthropic.com/engineering/writing-tools-for-agents"
+    ]
+  },
+  {
+    "id": "q-8.1-024",
+    "skillId": "8.1",
+    "difficulty": 2,
+    "stem": "For every refund question, a billing agent calls get_customer, then list_orders, then list_payments, and reads about 9,000 tokens of results to answer. Answers are slow, costly and sometimes mix up orders. The three APIs are only ever used together this way. Which redesign fits best?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add a system-prompt rule telling Claude to always call the three tools in parallel.",
+        "explanation": "Parallel calls may save some time, but all 9,000 tokens still reach the context, and the mixed-up orders remain."
+      },
+      {
+        "id": "B",
+        "text": "Merge the three tools into a single generic http_request tool that can call any billing endpoint.",
+        "explanation": "A generic tool makes calls harder to describe, validate and gate, and it still returns raw responses."
+      },
+      {
+        "id": "C",
+        "text": "Build one get_refund_context tool that makes the three calls and returns only the fields a refund decision needs.",
+        "explanation": "Correct. A task-shaped tool handles the chained calls inside the tool and returns one compiled, minimal result, which saves turns and context and leaves less to confuse."
+      },
+      {
+        "id": "D",
+        "text": "Keep the three tools and raise max_tokens so that Claude has room to read all of the results.",
+        "explanation": "max_tokens limits Claude's output, not how much input it reads, so it changes nothing about the size of the results."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://www.anthropic.com/engineering/writing-tools-for-agents",
+      "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+    ]
+  },
+  {
+    "id": "q-8.1-025",
+    "skillId": "8.1",
+    "difficulty": 3,
+    "stem": "A claims agent's approve_claim tool has a required parameter, reasoning, described as \"Your full step-by-step thinking behind this decision.\" Since the move to a current model, some requests end with stop_reason \"refusal\" before the tool is called. Which change to the tool fits best?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Replace the parameter with a short justification field that cites the evidence for the decision.",
+        "explanation": "Correct. A parameter that asks for the model's thinking or step-by-step reasoning can trigger a reasoning_extraction refusal. Asking for a short explanation or the supporting evidence gives auditors what they need without that risk."
+      },
+      {
+        "id": "B",
+        "text": "Keep the parameter and set tool_choice to force a call to approve_claim on every request.",
+        "explanation": "Forced tool_choice returns a 400 on current models such as Claude Opus 5.5 and Sonnet 5.5, and forcing the call doesn't change what the parameter asks for."
+      },
+      {
+        "id": "C",
+        "text": "Mark the parameter as optional so that Claude can leave it out whenever it chooses to.",
+        "explanation": "An optional field still asks for the model's reasoning whenever it is filled, and the audit trail loses its justification."
+      },
+      {
+        "id": "D",
+        "text": "Set strict: true on the tool so that the reasoning field always matches the declared schema.",
+        "explanation": "Strict tool use guarantees the shape of the input. It doesn't change the request for chain-of-thought that leads to the refusal."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
     ]
   }
 ]

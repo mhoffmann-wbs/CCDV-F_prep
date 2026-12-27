@@ -1,88 +1,127 @@
 export const meta = {
   skillId: '8.1',
-  updated: '2026-10-20',
-  tldr: 'Know where each tool runs (client vs. server), write detailed descriptions that say when to call a tool, dispatch tool_use blocks by name and return every result in one user message, report failures with is_error, gate side effects behind approval, and keep the tool set small and focused.',
+  updated: '2026-12-27',
+  tldr: 'Build a tool around the agent\'s task, not around an API endpoint. The description says when to call it and when not to; the schema uses enums, required fields and strict: true; the response holds only what the next step needs (stable, meaningful IDs, filtered and paginated, with images as image blocks). Failures come back as instructive is_error results, never as dropped calls. Know who executes each tool, gate side effects in code before they run, and keep the tool set small: merge overlaps, namespace names, and defer the long tail with tool search.',
   links: [
-    { title: 'Tool use overview', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview' },
     { title: 'Define tools', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools' },
     { title: 'Handle tool calls', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls' },
     { title: 'Parallel tool use', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use' },
     { title: 'Strict tool use', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use' },
-    { title: 'Tool Runner (SDK)', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner' },
+    { title: 'Tool runner (SDK)', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner' },
+    { title: 'Tool search tool', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool' },
+    { title: 'Programmatic tool calling', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling' },
+    { title: 'Async tools', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools' },
+    { title: 'Writing effective tools for agents (Anthropic Engineering)', url: 'https://www.anthropic.com/engineering/writing-tools-for-agents' },
   ],
 }
 
-Expect agent scenarios: Claude calls the wrong tool or none, the loop errors out, a tool fails, or an action needs a human's OK. You choose the fix in the tool definition, the harness or the approval flow.
+The v1.1 guide covers **implementing a tool for an integration need: function schema, a description that drives correct calls, response shaping so the model gets a minimal, actionable result, error handling, the execution side, an approval pattern, and a tool set assembled for performance**. Expect scenarios where Claude calls the wrong tool or none, fills inputs wrongly, drowns in tool output, loops on a failure, or acts without a human's OK. The right answer fixes the tool, its result or the harness at the cause; wrong answers add prompt rules, force calls or hand Claude more data.
 
 ## Key concepts
 
-### 1. Client vs. server tools
+### 1. Design the tool around the task
+
+A tool is not a wrapper for each endpoint. Claude has a limited context, so a tool that returns everything and lets Claude read through it wastes the space it needs to reason.
+
+| Endpoint-shaped tools | Task-shaped tool |
+|---|---|
+| `list_contacts` (returns every contact) | `search_contacts(query)` |
+| `list_users`, `list_events`, `create_event` | `schedule_event` (finds a free slot and books it) |
+| `read_logs` | `search_logs` (matching lines with some context) |
+| `get_customer_by_id`, `list_transactions`, `list_notes` | `get_customer_context` (one compiled view) |
+
+- A tool can make several API calls under the hood. Work that's done in the tool doesn't cost Claude context or turns.
+- Give each tool a **clear, distinct purpose**. Two tools that could both answer a request confuse selection.
+- Start with a few tools for the highest-value workflows, test them against real tasks, and grow from there.
+
+### 2. Description and schema
+
+The description is **by far the most important factor** in tool performance. Claude decides from it whether and when to call the tool.
+- **At least 3–4 sentences:** what it does, **when to call it and when not to**, what each parameter means (units, formats), and what it does *not* return. Be prescriptive about the trigger ("Call this for any question about current-season stats; this data is not in your training"). Recent Opus models reach for tools more cautiously, so trigger conditions measurably raise the call rate.
+- **Names:** match `^[a-zA-Z0-9_-]{1,128}$`. Use specific, **namespaced** names once you span services (`stats_get_player`, `tickets_refund`), and unambiguous parameter names (`player_id`, not `player`).
+- **Schema:** `enum` for fixed values, `required` only for what's truly required, a description on every property.
+- **`strict: true`** (top level of the tool, with `additionalProperties: false`) guarantees the input matches the schema: no wrong types, no missing required fields. It guarantees shape only, not that values make sense.
+- **`input_examples`** (an optional field, no beta) show how to fill complex, nested or format-sensitive inputs. Validate each one against the schema yourself (the API usually rejects an invalid example with a 400, but not always). Each costs about 100–200 input tokens.
+- **Ask for an explanation, not reasoning.** A parameter that asks Claude for its thinking or step-by-step reasoning can trigger a `reasoning_extraction` refusal; ask for a short justification or the supporting evidence instead.
+
+| Symptom | Fix in the definition |
+|---|---|
+| Claude answers from memory instead of calling the tool | Description says when to call it |
+| Claude picks the wrong one of two similar tools | Merge them, or say in each description when *not* to use it |
+| Wrong types, missing fields | `strict: true` with `required` |
+| Valid shape, wrong format inside (words instead of yards) | `input_examples`, plus units in the property description |
+
+### 3. Shape the response
+
+What a tool returns is context Claude must read on every later turn. Return the **minimal, actionable** result:
+- **High-signal fields only:** what Claude needs for its next step, not the raw API dump. Drop internal keys, MIME types and alternate image URLs.
+- **Meaningful identifiers:** names or stable slugs work better than opaque UUIDs; resolving UUIDs to readable names cuts hallucinated IDs. When a later call needs the technical ID, return both, or add a `response_format` enum (`concise` / `detailed`) so Claude asks for the IDs only when it needs them.
+- **Bounded size:** pagination, filters, range selection or truncation with sensible defaults. Claude Code caps tool responses at 25,000 tokens by default. When you truncate, say so and say how to narrow ("Showing 20 of 312; filter by `team` or `week`").
+- **The right block type:** a `tool_result`'s `content` can be a string or a list of `text`, `image`, `document` or `search_result` blocks. An image as base64 *text* is just characters to Claude; send an `image` block. For RAG, `search_result` blocks give citable sources (6.4).
+- **Format by test:** JSON, XML or Markdown can each win for a given task; pick by evaluation.
+- **Untrusted content stays in the result.** Web pages, emails and third-party data belong inside `tool_result` blocks, never copied into the system prompt (7.1).
+
+### 4. Errors in tool results
+
+- On failure, return a `tool_result` with `"is_error": true` and an **instructive** message: what went wrong and what to try next ("No player matches 'Jaxon'. Call `stats_search_player` with part of the name first."), not "failed" or a stack trace.
+- **Every `tool_use` gets a result**, including calls that failed, were skipped or were declined. A missing one makes the next request fail with a 400.
+- An **invalid call** (a missing parameter) usually means the description left Claude unsure. Return an error result for now and improve the description; `strict: true` prevents the schema-invalid case.
+- Claude may retry after an error, so **cap retries** in your loop.
+- **Server tools** (web search, web fetch, code execution) report errors inside their own result block, with HTTP 200. You don't send `is_error` for them.
+- Backend status codes matter too: a service that returns 200 for every failure hides errors from monitoring, caching and your handler (2.7).
+
+### 5. The execution side
 
 | | Client tools | Server tools |
 |---|---|---|
-| Examples | Your own functions; Anthropic-schema tools like `bash`, `text_editor`, memory | `web_search`, `web_fetch`, `code_execution`, tool search |
+| Examples | Your functions; Anthropic-schema tools such as `bash`, `text_editor`, memory | `web_search`, `web_fetch`, `code_execution`, tool search |
 | Who executes | **Your application** | **Anthropic's infrastructure** |
-| Flow | Response has `stop_reason: "tool_use"`; you run it and send a `tool_result` | Results arrive in the same response; you write no handler |
-| Errors | You return `is_error: true` | Come back as an error object inside the result block, with HTTP 200 |
+| Flow | `stop_reason: "tool_use"`; you run it and send a `tool_result` | Results arrive in the same response; no handler |
+| Long turns | — | `pause_turn`: send the response back unchanged, with the same tools, and cap resumes |
 
-Server-tool loops can stop with `pause_turn`. Send the turn back to resume.
-
-### 2. Tool descriptions and definitions
-
-The description is **by far the biggest lever** on tool performance.
-- Aim for **at least 3–4 sentences**: what the tool does, **when to use it and when not to**, what each parameter means, and what it does *not* return.
-- Use specific, **namespaced names** (`stats_get_player`, `lineup_set`) once you have several services.
-- **Consolidate** related operations into one tool with an `action` parameter instead of many near-duplicates.
-- Add **`input_examples`** for complex inputs (each must validate against the schema).
-- **Return high-signal results:** stable IDs and only the fields Claude needs next, not raw API dumps.
-- Schemas with `enum`, `required` and `strict: true` are covered in 2.5.
-
-### 3. Agentic harness dispatch
-
-The manual loop, which the SDK **Tool Runner** automates for you:
-1. Call the API with `tools`. If `stop_reason` is `tool_use`, append the **full** `response.content` as the assistant turn.
-2. For each `tool_use` block, look up the handler **by `name`** in a dispatch map and run it with `input`. An unknown name gets an `is_error` result, not a crash.
-3. Send **all** `tool_result` blocks, each with its matching `tool_use_id`, in **one** user message. Results come first in that message, and any text after them.
-4. Repeat until `stop_reason` is `end_turn`, with an iteration cap.
-
-- **Parallel calls** are on by default: run them concurrently. Splitting their results across messages teaches Claude to stop calling in parallel. `disable_parallel_tool_use: true` allows at most one call per turn.
-- With `eager_input_streaming`, inputs aren't validated server-side, so validate them yourself.
-
-### 4. Error handling in tools
-
-- On failure, return a `tool_result` with `"is_error": true` and an **instructive** message: what went wrong and what to try next ("Player ID not found; call `stats_search_player` with the name first"), not just "failed".
-- `strict: true` prevents schema-invalid calls altogether.
-- Never drop a failed call: every `tool_use` needs a matching result, or the next request is a 400.
-
-### 5. Controlling tool use
-
-- `tool_choice` `auto` (the default) and `none` work everywhere. **`any` and `tool` (forced use) return a 400 on Claude Opus 5.5, Sonnet 5.5 and Fable 5.1.** There, use `auto`, name the tool in the prompt, add `strict: true`, and check that a call was made. Forcing a call just to get JSON? Use structured outputs.
+The memory tool is Anthropic-defined but client-run: you implement its storage. For your own tools, the harness owns execution:
+- **Dispatch by `name`** through a map, never by position. An unknown name gets an `is_error` result, not a crash.
+- **Append the full `response.content`** as the assistant turn, then send **all** results, matched by `tool_use_id`, in **one** user message, `tool_result` blocks first and any text after them. Splitting parallel results across messages teaches Claude to stop calling in parallel.
+- **Parallel calls** are on by default and the order of execution is yours: run independent reads concurrently, run dependent or side-effecting calls in sequence. `disable_parallel_tool_use: true` goes **inside `tool_choice`**; with `auto` it means at most one call per response.
+- **Check `stop_reason` before running anything.** On `max_tokens` the last `tool_use` may be cut off yet still parse; on `refusal` it may be incomplete. Don't execute; retry with a higher `max_tokens`. With `eager_input_streaming: true` the API no longer validates inputs, so validate them yourself.
+- **Parse inputs as JSON**, never by matching the raw string: escaping differs between models.
+- **Slow tools:** async tools let you answer a slow custom tool's call with a `status: "running"` result and send the output in a later `tool_result`; your own loop and the wait tool are required.
+- **Tool runner vs. manual loop:** the SDK tool runner runs the loop for you, with hooks to intercept errors and modify results. For human approval, custom logging or conditional execution the docs recommend the manual loop; on the runner, gate inside the tool's run function, which works in every SDK.
 
 ### 6. Approval patterns
 
-- Classify tools by risk. **Read-only** tools (`get_player_stats`) run freely. **Side-effecting** ones (`set_lineup`, send, pay, delete) need a gate.
-- Gate **in your harness**, before execution: show the pending call to a human. On a decline, return a `tool_result` saying so, and Claude adjusts. The Tool Runner supports gating too.
-- Treat tool inputs as **untrusted model output**: validate them even after approval.
+- **Classify by risk.** Read-only tools (`get_player_stats`) run freely. Side-effecting or irreversible ones (`set_lineup`, send, pay, delete) need a gate. A dedicated tool for each such action is easy to gate; a generic `bash` or `http_request` tool is not.
+- **Gate in code, before execution:** show the pending call to a human. On a decline, return a `tool_result` saying so ("The user declined this lineup change"), and Claude adjusts. A prompt sentence such as "always confirm first" is not a gate.
+- **Validate inputs after approval too.** People approve summaries, not every ID. Check business rules (the player is on *this* user's roster) in the tool, because injected content can produce inputs that are valid in shape but not allowed (7.1, 7.2).
+- **Retried side effects** need idempotency keys (2.7).
 
-### 7. Tool set construction
+### 7. Assemble the tool set for performance
 
-- **Fewer, sharper tools** beat many overlapping ones. Every definition costs input tokens on every call, and overlap confuses selection.
-- Expose only what the task needs. For large libraries, use **tool search** with `defer_loading: true`.
+- **Fewer, sharper tools.** Every definition costs input tokens on every request, and overlap hurts selection. Merge near-duplicates (`get_player_stats`, `fetch_player_stats_v2`), and group related actions into one tool with an `action` parameter.
+- **Expose what the task needs.** For large libraries, add **tool search** and mark the long tail `defer_loading: true`; discovered definitions are appended, so the cache survives. Never defer the search tool itself: a request in which every tool is deferred is a 400.
+- **Many sequential calls with big intermediate results:** **programmatic tool calling** lets Claude call your tools from code in the code-execution container, so only the final output enters context (`allowed_callers` on the tool).
+- **Keep the tool list stable.** Tools render first in the prompt, so adding, removing or reordering them invalidates the whole cache. Use `tool_choice: none` to stop calls for a turn; changing `tool_choice` invalidates only the cached messages.
+- **`tool_choice`:** `auto` (the default) and `none` work everywhere. **Forced `any` and `tool` return a 400 on Claude Opus 5.5, Sonnet 5.5, Fable 5.1 and 5.2, and their successors.** There, use `auto`, name the tool in the user message and check that a call came back, add `strict: true` for schema-valid inputs, or use structured outputs when the forced call only existed to get JSON.
 
 ## Exam traps
 
-- **Forcing `tool_choice: any`** on Claude Opus 5.5 or Sonnet 5.5. It returns a 400. Use `auto` with a prompt instruction and `strict: true`.
-- **Fixing wrong-tool selection with more system prompt rules** when the real gap is a one-line tool description.
-- **Throwing on a tool error** or omitting its result. Return `is_error: true` with a useful message.
-- **Returning parallel results in separate messages**, or putting text before the `tool_result` blocks.
-- **Writing an `is_error` handler for web search.** Server-tool errors arrive in the result block. You don't execute server tools.
-- **Relying on "please confirm first" in the prompt** for destructive actions. Approval belongs in code.
+- **More system-prompt rules** to fix wrong or missing tool calls, when the gap is the tool's description or overlapping tools.
+- **Passing the raw API response through.** A bigger context window or "ignore unneeded fields" leaves the noise in context; shape the result in the tool.
+- **Base64 image as text** in a `tool_result`. Use an `image` block.
+- **"failed" with `is_error`**, or dropping a failed, skipped or declined call. Each call gets a result with an instructive message.
+- **Writing an `is_error` handler for web search.** Server tools run and report errors on Anthropic's side.
+- **Running a `tool_use` from a `max_tokens` response** because its input still parses.
+- **`disable_parallel_tool_use` as a top-level parameter.** It belongs inside `tool_choice`.
+- **Forcing `tool_choice`** on Claude Opus 5.5 or Sonnet 5.5 (a 400), or forcing a call just to get JSON.
+- **Approval by prompt**, or trusting approved inputs without checking them in code.
+- **Deferring every tool**, the search tool included.
 
 ## On the field
 
-**Gridiron Assistant: the fantasy lineup assistant.** You give Claude `get_player_stats`, `get_injury_status` and `set_lineup`. Early tests show three problems:
+**Gridiron Assistant: the fantasy lineup assistant.** You give Claude `get_player_stats`, `get_injury_status` and `set_lineup`. Early tests show four problems:
 - Asked "Should I start Jackson?", Claude answers from memory. *Fix:* the descriptions now say "Call this for any question about current-season performance or game status; this data is not in your training."
-- A lookup for a misspelled name crashes the loop. *Fix:* return `is_error: true` with "No player matches 'Jaxon'; ask the user to confirm the spelling."
-- Claude benches a player without asking. *Fix:* `set_lineup` pauses for user approval in the harness. On "no", it returns "User declined this lineup change" and Claude proposes an alternative.
+- `get_player_stats` returns the stats vendor's full payload, 4,000 tokens per player with internal keys, and after five lookups Claude mixes up two receivers. *Fix:* the tool returns name, team, position, the last three games and the player's stable slug, about 150 tokens.
+- A misspelled name crashes the loop. *Fix:* return `is_error: true` with "No player matches 'Jaxon'; ask the user to confirm the spelling."
+- Claude benches a player without asking. *Fix:* the harness pauses `set_lineup` for the user's OK and checks every player is on the user's roster. On "no" it returns "User declined this lineup change", and Claude proposes an alternative.
 
-Try it in **Lab L4** (fantasy lineup assistant with a manual tool loop and approval).
+Try it in **Lab L4** (fantasy lineup assistant with a manual tool loop, approval and tool-output pruning).

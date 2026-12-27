@@ -180,7 +180,8 @@ Model behavior changes between releases. Where a line says "current models", it 
 
 ## 8. Tools and MCP
 
-- **The tool description is the biggest lever:** what it does, when to use it, what each parameter means (with units and formats). Merge near-duplicate tools.
+- **Design tools around the task**, not the endpoint (`search_contacts`, not `list_contacts`). **The description is the biggest lever:** what it does, when to call it and when not, what each parameter means (with units and formats). Merge near-duplicates; namespace names. `strict: true` for valid input shape, `input_examples` for complex inputs.
+- **Shape the response:** only the fields the next step needs, readable stable IDs, pagination or filters with defaults, a note when truncated; images as `image` blocks. Failures: instructive `is_error` results, one result for every call. Check `stop_reason` before running tools (`max_tokens` can cut a call off). Gate side effects in code and validate inputs even after approval.
 - `tool_choice`: `auto` (default), `none` (keep tools defined but don't call), `any` and named tools (rejected on some current models).
 - **Many tools:** tool search with `defer_loading`. **Many sequential calls with big intermediate results:** programmatic tool calling, so only the final output enters context.
 
