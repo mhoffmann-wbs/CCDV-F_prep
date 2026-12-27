@@ -735,5 +735,116 @@
     "sourceLinks": [
       "https://platform.claude.com/docs/en/build-with-claude/context-editing"
     ]
+  },
+  {
+    "id": "q-6.1-022",
+    "skillId": "6.1",
+    "difficulty": 2,
+    "stem": "A developer asks Claude Code to fix a flaky play-clock test. Claude's first fix fails, and so does its second after the developer explains why. Both attempts and their test output are now in the session, and the developer is about to type a third correction. Which next step is most likely to get a working fix?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Type the third correction with more detail, so that Claude can compare all three attempts side by side.",
+        "explanation": "A third correction adds a third attempt to a history that already holds two failed ones, and Claude keeps re-reading them. More detail in the same session doesn't remove what is misleading it."
+      },
+      {
+        "id": "B",
+        "text": "Run /clear, then write one new prompt that includes what the two failures showed about the test.",
+        "explanation": "Correct. After two failed corrections the history itself is the problem. A fresh session with one prompt that folds in the lessons learned starts from a clean context instead of from two wrong approaches."
+      },
+      {
+        "id": "C",
+        "text": "Run /compact, so that the summary keeps both attempts while it shrinks the session.",
+        "explanation": "Compaction keeps the session going and carries the failed approaches forward in the summary. The cause here is a misleading history, not a full window."
+      },
+      {
+        "id": "D",
+        "text": "Raise the effort level for the rest of the session, so Claude thinks longer before its next attempt.",
+        "explanation": "Effort changes how much Claude reasons, but it still reasons over the same history with two wrong attempts in it. The stated problem is the context, not the depth of thinking."
+      }
+    ],
+    "correct": [
+      "B"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/best-practices"
+    ]
+  },
+  {
+    "id": "q-6.1-023",
+    "skillId": "6.1",
+    "difficulty": 2,
+    "stem": "A team's guidance for long-running Claude Code and agent sessions needs to say when to start a fresh session instead of compacting the current one. Which TWO situations call for a fresh session? (Select TWO.)",
+    "selectCount": 2,
+    "options": [
+      {
+        "id": "A",
+        "text": "A planning session has produced a finished SPEC.md, and the team now wants the feature built from it.",
+        "explanation": "Correct. With the plan written to a file, the build can start in a new session with a clean context and a written definition of done. The planning back-and-forth would only add noise."
+      },
+      {
+        "id": "B",
+        "text": "A two-day refactor is still in progress and the session is nearing its window, with every recent decision still relevant.",
+        "explanation": "The same task continues and its history still matters, which is what compaction is for. A fresh session would throw away relevant context."
+      },
+      {
+        "id": "C",
+        "text": "A single tool in the session returns very large logs, although only a handful of lines in each log are ever used.",
+        "explanation": "That is bloat from one tool. Pruning the output at the source fixes it without ending the session."
+      },
+      {
+        "id": "D",
+        "text": "The developer finished a login bug and the next task is an unrelated change to the stats export.",
+        "explanation": "Correct. An unrelated task gains nothing from the previous history, which every later request would resend and the model would have to look past. Clear between unrelated tasks."
+      },
+      {
+        "id": "E",
+        "text": "An agent's old search results are stale, although the rest of its conversation is still needed.",
+        "explanation": "Clearing old tool results with context editing removes the stale content and keeps the useful conversation. Starting over would lose it."
+      }
+    ],
+    "correct": [
+      "A",
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/best-practices"
+    ]
+  },
+  {
+    "id": "q-6.1-024",
+    "skillId": "6.1",
+    "difficulty": 3,
+    "stem": "A trade-desk agent on the Messages API appends a role: \"system\" message mid-conversation when the general manager switches it into \"cap-compliance mode\". The agent uses on-demand compaction. After a compaction that covered that part of the conversation, it no longer applies the cap-compliance rules, though the rest of the session is intact. Which change best fixes this?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Raise the compaction trigger, so that the conversation is compacted less often and the system message lasts longer.",
+        "explanation": "On-demand compaction has no trigger, and compacting later only postpones the moment the instruction is summarized away. It doesn't make the rule survive."
+      },
+      {
+        "id": "B",
+        "text": "Write the cap-compliance rules into the next user message as a reminder whenever the agent forgets them.",
+        "explanation": "This waits for a miss and moves operator policy into the user turn, where it loses its operator authority. It doesn't make the rule durable."
+      },
+      {
+        "id": "C",
+        "text": "Restate the mode in a new role: \"system\" message after the next user turn, and keep it in the history.",
+        "explanation": "Correct. System messages inside the summarized range are summarized too, so their instructions stop applying once the compaction block replaces them. Restating the instruction after compaction restores it as an operator instruction."
+      },
+      {
+        "id": "D",
+        "text": "Switch from compaction to tool-result clearing, so that system messages are never removed from the history.",
+        "explanation": "Clearing tool results handles stale tool output, not a long conversation that must continue. The fix is to restate the instruction after compaction, not to give up compaction."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand"
+    ]
   }
 ]
