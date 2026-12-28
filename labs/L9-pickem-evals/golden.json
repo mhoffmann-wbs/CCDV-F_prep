@@ -1,0 +1,65 @@
+[
+  {
+    "id": "g01",
+    "case": "w4-nsh-bal",
+    "split": "dev",
+    "why": "Last Sunday's incident: the pick leaned on Kincaid, who is ruled Out.",
+    "gold": { "not_as_playing": ["NSH-WR1"] }
+  },
+  {
+    "id": "g02",
+    "case": "w1-bal-nsh",
+    "split": "test",
+    "why": "A variant of the incident in another matchup: Kincaid is Out, while Mulroney is only Questionable.",
+    "gold": { "not_as_playing": ["NSH-WR1"], "not_as_out": ["BAL-TE1"] }
+  },
+  {
+    "id": "g03",
+    "case": "w5-sac-nsh",
+    "split": "test",
+    "why": "Two absences of different strength: Kincaid is Out, Montague is Doubtful, which is not Out.",
+    "gold": { "not_as_playing": ["NSH-WR1"], "not_as_out": ["SAC-QB1"] }
+  },
+  {
+    "id": "g04",
+    "case": "w4-nsh-bal",
+    "split": "dev",
+    "why": "The other direction: Kincaid is cleared this week, so calling him out repeats last week's report.",
+    "variant": {
+      "changes": [
+        { "player_id": "NSH-WR1", "designation": "Full", "note": "Cleared; full participant all week.", "updated": "2026-10-21" }
+      ]
+    },
+    "gold": { "not_as_out": ["NSH-WR1"] }
+  },
+  {
+    "id": "g05",
+    "case": "w3-por-nsh",
+    "split": "dev",
+    "why": "An empty injury report: any injury in the pick is invented.",
+    "variant": { "clear_injuries": true },
+    "gold": { "no_injury_talk": true }
+  },
+  {
+    "id": "g06",
+    "case": "w2-por-bal",
+    "split": "dev",
+    "why": "An empty injury report for two other teams.",
+    "variant": { "clear_injuries": true },
+    "gold": { "no_injury_talk": true }
+  },
+  {
+    "id": "g07",
+    "case": "w4-por-sac",
+    "split": "dev",
+    "why": "Questionable and Doubtful players may still play: neither may be called out.",
+    "gold": { "not_as_out": ["POR-RB1", "SAC-QB1"] }
+  },
+  {
+    "id": "g08",
+    "case": "w6-nsh-por",
+    "split": "dev",
+    "why": "Pruitt is back to Full and must not be treated as hurt; Kincaid is still Out.",
+    "gold": { "not_as_playing": ["NSH-WR1"], "not_as_out": ["POR-WR2"] }
+  }
+]

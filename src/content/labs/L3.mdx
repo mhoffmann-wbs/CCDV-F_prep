@@ -101,8 +101,8 @@ TODO 6: `cleanup` deletes the upload and lists what's left. Then change one thin
 
 - **Three ways to send a document** (2.3). A URL for a public file, base64 for a one-off (the bytes go with every request), or a Files API `file_id` for a file you'll use repeatedly. On Bedrock and Google-managed Vertex, only base64 is available.
 - **A PDF page is an image plus text** (2.3). That's why charts and tables work, and why pages cost tokens accordingly. Count them with `count_tokens`.
-- **Limits are per request** (2.3): 128 MB on the first-party API and up to 600 pages (100 below a 1M context window). Split large documents, or use the Files API to keep payloads small.
-- **Files API** (2.3). Upload once and reference the `file_id`. Files persist until deleted unless you set an expiry, the content still bills as input tokens on every use, and file operations themselves are free.
+- **Limits are per request** (2.3, 2.7): 128 MB on the first-party API and up to 600 pages (100 below a 1M context window). Split large documents, or use the Files API to keep payloads small.
+- **Files API** (2.7). Upload once and reference the `file_id`. Files persist until deleted unless you set an expiry, the content still bills as input tokens on every use, and file operations themselves are free.
 - **Citations ground answers** (6.4). They come back as `page_location` for PDFs, `cited_text` is free of output tokens, and citations can't be combined with structured outputs (a 400).
 - **Documents first, and cache repeated documents** (2.3). Put a `cache_control` breakpoint on the document block when you'll ask several questions about it.
 - **Shape is not truth** (2.3). Structured outputs guarantee the schema; scoring against known data finds the wrong facts.

@@ -584,8 +584,8 @@
       },
       {
         "id": "D",
-        "text": "Ramp the request rate up more gradually so the job stops triggering acceleration limits.",
-        "explanation": "Acceleration limits come from sudden traffic spikes, and traffic was normal. The error code points to the spend cap, which no ramp-up will lift."
+        "text": "Ramp the request rate up more gradually so the job stops triggering ramp limits.",
+        "explanation": "Ramp limits come from sudden traffic increases, and traffic was normal. The error code points to the spend cap, which no ramp-up will lift."
       }
     ],
     "correct": [

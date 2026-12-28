@@ -26,7 +26,7 @@ Changing the model name won't be enough. You'll ship the change the way producti
 - an eval proves the change didn't break anything
 - a **release gate** in CI checks all of it before anything reaches production
 
-This lab covers the "around the code" skills that the exam weighs heavily: understanding requirements (2.1), the system life cycle (2.2), configuration management (2.6), and keys and secrets (7.4).
+This lab covers the "around the code" skills that the exam weighs heavily: choosing a model by its binding constraints and planning for releases (5.3), measurable success criteria (4.2), configuration and SDLC integration (2.6), and keys and secrets (7.4).
 
 ## Setup
 
@@ -137,9 +137,9 @@ What the gate can't check, you write down: the rollout plan. Ship to one team's 
 
 ## Exam angle
 
-- **Constraints pick the answer** (2.1). Billing account, data residency, interactivity and budget eliminate options before quality does. Check that each required feature exists on the platform: Message Batches, the Files API, the Models API and `inference_geo` are on the Claude API and Claude Platform on AWS, not on Bedrock or Vertex.
-- **Requirements need numbers** (2.1). Success criteria are measurable (a pass rate on a named eval set, no regressions, a deadline, a budget). Nobody waiting on the output means batch.
-- **Deprecation is a scheduled job** (2.2). Deprecated models still work until their retirement date; after it, requests fail. Use the notice period to run the eval on the replacement and roll out gradually. Never swap the model in production first and test afterwards.
+- **Constraints pick the answer** (5.3). Billing account, data residency, interactivity and budget eliminate options before quality does. Check that each required feature exists on the platform: Message Batches, the Files API, the Models API and `inference_geo` are on the Claude API and Claude Platform on AWS, not on Bedrock or Vertex.
+- **Requirements need numbers** (4.2). Success criteria are measurable (a pass rate on a named eval set, no regressions, a deadline, a budget). Nobody waiting on the output means batch.
+- **Deprecation is a scheduled job** (5.3). Deprecated models still work until their retirement date; after it, requests fail. Use the notice period to run the eval on the replacement and roll out gradually. Never swap the model in production first and test afterwards.
 - **Pin snapshots, not aliases** (2.6). Dateless current IDs are fixed snapshots. Older-generation aliases and Claude Code's `opus`/`sonnet`/`haiku` move. An eval only covers the exact model it ran on.
 - **Version prompts like code** (2.6). Each change is a new, immutable version, logged with every request, so outputs can be traced and rolled back.
 - **The platform changes the client and the IDs** (2.6). Bedrock model IDs take an `anthropic.` prefix, each platform has its own client class and authentication, and Bedrock and Google-managed Vertex set their own retirement dates.

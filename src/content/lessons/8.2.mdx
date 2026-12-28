@@ -1,62 +1,100 @@
 export const meta = {
   skillId: '8.2',
-  updated: '2026-10-20',
-  tldr: 'An MCP server exposes tools (model-controlled), resources (application-controlled) and prompts (user-controlled) to a host, which runs one client per server. Use stdio for local subprocesses and Streamable HTTP for remote, shared servers secured with OAuth; SSE as a standalone transport is legacy.',
+  updated: '2026-12-28',
+  tldr: 'An MCP server offers tools (the model calls them), resources (the application attaches them) and prompts (the user starts them). Build it for its transport: stdio for a local subprocess one host launches (only MCP messages on stdout, credentials from the environment), Streamable HTTP for a remote server many clients share (Origin checks, OAuth 2.1 with tokens issued for this server, no token passthrough). Then integrate it per host: Claude Code scopes and .mcp.json, the Agent SDK mcpServers option plus allowedTools, Managed Agents with vault credentials, or the Messages API MCP connector, which reaches public HTTP servers and their tools only.',
   links: [
-    { title: 'MCP architecture overview', url: 'https://modelcontextprotocol.io/docs/learn/architecture' },
     { title: 'MCP server concepts (tools, resources, prompts)', url: 'https://modelcontextprotocol.io/docs/learn/server-concepts' },
     { title: 'MCP spec: transports', url: 'https://modelcontextprotocol.io/specification/latest/basic/transports' },
     { title: 'MCP spec: authorization', url: 'https://modelcontextprotocol.io/specification/latest/basic/authorization' },
+    { title: 'MCP spec: key changes in 2026-07-28', url: 'https://modelcontextprotocol.io/specification/2026-07-28/changelog' },
     { title: 'Claude Code: connect to MCP servers', url: 'https://code.claude.com/docs/en/mcp' },
+    { title: 'Agent SDK: connect to MCP servers', url: 'https://code.claude.com/docs/en/agent-sdk/mcp' },
     { title: 'Claude API: MCP connector', url: 'https://platform.claude.com/docs/en/agents-and-tools/mcp-connector' },
   ],
 }
 
-Expect questions that ask you to pick the right **primitive**, the right **transport**, or the right **side** of the connection: *"Which MCP feature should expose X?"*, *"Local or remote?"*, *"Which component does what?"*
+The v1.1 guide covers **building, deploying and integrating an MCP server into Claude applications and workflows, including its resources, tools and prompts, the choice of transport (stdio or HTTP) and authentication**. Expect scenarios where a server works for one developer but not for the team, a host can't reach it, Claude sees its tools but never calls them, or a token goes where it shouldn't. The right answer picks the primitive, transport, auth model or host configuration that fits the stated constraint.
 
 ## Key concepts
 
-### 1. Roles: host, client, server
+### 1. Roles and the protocol
 
-- The **host** is the AI application (Claude Code, Claude Desktop, your own agent). It creates **one MCP client per server**, and each client holds a dedicated connection.
-- The **server** is the program that provides context and capabilities. "Server" says nothing about where it runs: a local subprocess is still a server.
-- Messages are **JSON-RPC 2.0**. The same messages travel over every transport.
+- The **host** is the AI application (Claude Code, an Agent SDK app, your own agent). It runs **one MCP client per server**. The **server** provides capabilities. "Server" says nothing about where it runs: a local subprocess is still a server.
+- Messages are **JSON-RPC 2.0**, identical on every transport.
+- **Protocol revision 2026-07-28 made MCP stateless.** The `initialize` handshake and protocol sessions (`Mcp-Session-Id`) are gone: every request carries its protocol version and client capabilities in `_meta`, and servers implement `server/discover`. A server that needs state across calls mints a handle and takes it back as an ordinary tool argument. Clients still fall back to the handshake for older servers.
 
-### 2. The three server primitives
+### 2. Pick the primitive by who controls it
 
-| Primitive | What it is | Who controls it | Methods |
+| Primitive | What it is | Controlled by | In Claude Code |
 |---|---|---|---|
-| **Tools** | Actions with a JSON Schema `inputSchema` (query, write, call an API) | **Model**: Claude decides when to call | `tools/list`, `tools/call` |
-| **Resources** | Read-only context identified by a URI, plus URI **templates** for parameters | **Application**: the host decides what to include | `resources/list`, `resources/templates/list`, `resources/read` |
-| **Prompts** | Reusable, parameterized templates | **User**: invoked explicitly, often as slash commands | `prompts/list`, `prompts/get` |
+| **Tools** | Actions with a JSON Schema `inputSchema` (query, write, call an API) | **The model**: Claude decides when to call | `mcp__server__tool` |
+| **Resources** | Read-only context with a URI, plus URI **templates** (`league://teams/{team}/roster`) | **The application**: the host decides what to attach | `@server:uri` mentions |
+| **Prompts** | Parameterized templates | **The user**: started explicitly | `/server:prompt` commands |
 
-On the client side, servers can ask the user for input or confirmation through **elicitation**.
+- **Needs input mid-call** (a choice, a sign-in): **elicitation**, in form mode or URL mode. Under 2026-07-28 the server doesn't send its own request; it returns an `InputRequiredResult`, and the client retries the call with the answers.
+- **Roots, Sampling and Logging are deprecated.** Pass paths as tool parameters or configuration, call an LLM API directly, and log to stderr or OpenTelemetry.
+- **Tool failures are results:** input and business errors come back with `isError: true` and a fixable message. JSON-RPC errors are for unknown tools and malformed requests.
+- **Write for discovery.** With tool search, Claude Code loads only tool names and **server instructions** at startup, so the instructions say what the server is for and when to search it. Claude Code cuts server instructions at 4,096 characters, so the key words go first. Return `tools/list` in a deterministic order so clients and prompt caches can reuse it.
+- **Annotations** such as `readOnlyHint` are hints from the server, not guarantees. Trust them only from servers you trust.
 
-### 3. Transports
+### 3. Build for the transport
 
-- **stdio**: the host launches the server as a subprocess and exchanges newline-delimited JSON-RPC over stdin/stdout. Best for local tools on the same machine. The server **must not** write anything except MCP messages to stdout, so send logs to **stderr**.
-- **Streamable HTTP**: every message is an HTTP POST to a single MCP endpoint. The reply is either JSON or an SSE stream scoped to that request. Use it for remote servers that many clients share. Locally bound servers should listen on `127.0.0.1` and validate the `Origin` header.
-- **Custom transports** (for example Unix domain sockets or TCP) are allowed. The spec recommends reusing the stdio framing for them.
-- The old standalone **HTTP+SSE** transport is legacy. Claude Code marks `--transport sse` as deprecated and recommends `http`.
+| | stdio | Streamable HTTP |
+|---|---|---|
+| Shape | Host launches the server as a subprocess; newline-delimited JSON-RPC over stdin/stdout | One MCP endpoint; each message is an HTTP POST; the reply is JSON or an SSE stream scoped to that request |
+| Fits | Local tools for one host on one machine | Remote servers that many apps, users or teams share |
+| Must | Write **only MCP messages to stdout**; logs go to stderr | **Validate `Origin`** (403 if invalid); bind local servers to `127.0.0.1`, not `0.0.0.0`; authenticate every connection |
+| Credentials | From the **environment** (no OAuth flow) | **OAuth 2.1** (section 4) |
+| Change notifications | On stdout, tagged by subscription | A long-lived `subscriptions/listen` response stream (the old GET stream is gone) |
 
-### 4. Auth and integration with Claude apps
+- **HTTP+SSE** (the 2024-11-05 transport) is deprecated; Claude Code marks `--transport sse` deprecated and recommends `http`. Streams are no longer resumable: a broken stream loses the request, and the client retries it with a new ID.
+- **Custom transports** (Unix sockets, TCP) should reuse the stdio framing.
+- **Keep results small.** Claude Code warns above 10,000 tokens, and by default saves results over 25,000 tokens (`MAX_MCP_OUTPUT_TOKENS`) or 50,000 characters to a file. It stops reading an HTTP response over 16 MiB. Paginate and filter on the server (8.1).
 
-- **Remote (HTTP)**: authorization follows **OAuth 2.1**. The server acts as a resource server, must validate that tokens were issued **for it** (audience), and must not pass tokens through to other services.
-- **stdio**: don't use the OAuth flow. Read credentials from the **environment**.
-- **Claude Code**: `claude mcp add --transport http|stdio …`, scopes *local*, *project* (shared through `.mcp.json`) and *user*. Tools appear as `mcp__server__tool`.
-- **Messages API**: the **MCP connector** (`mcp_servers` parameter, still beta) calls **remote** servers directly, but supports **tools only**. For stdio servers, resources or prompts, run your own MCP client.
+### 4. Authentication on HTTP
+
+- The MCP server is an **OAuth 2.1 resource server**. On a request without a valid token it returns **401** with a `WWW-Authenticate` header pointing to its **Protected Resource Metadata** (RFC 9728), which names its authorization server.
+- Clients send the **`resource` parameter** (RFC 8707) with the server's canonical URI, so the token is issued for that server. The server **must validate the audience** and accept only tokens issued for it.
+- **No token passthrough.** The server must not accept or forward any other token. To call a downstream API for the user, it gets its own credentials for that API.
+- **Missing scope:** **403** with `error="insufficient_scope"` and the required scopes; the client steps up to the union of old and new scopes.
+- **Client registration:** Client ID Metadata Documents (an HTTPS URL as the client ID) are preferred, pre-registration works, and Dynamic Client Registration is **deprecated**.
+
+### 5. Integrate it per host
+
+| Host | How the server is added | What to know |
+|---|---|---|
+| **Claude Code** | `claude mcp add --transport http name url`, or `claude mcp add name -- command args` for stdio | Scopes: **local** (the default, you only), **project** (`.mcp.json`, checked in for the team) and **user** (all your projects). Local beats project beats user beats plugin servers. `${VAR}` and `${VAR:-default}` expand in `.mcp.json`, so secrets stay out of git. Interactive sessions ask before using a project server; `claude -p` and the Agent SDK load it without asking. OAuth: `/mcp` or `claude mcp login`. Admins pin servers with `managed-mcp.json` or `allowedMcpServers` / `deniedMcpServers`. Plugins can ship servers. |
+| **Agent SDK** | `mcpServers` option: a `command` (stdio), `type: "http"` with `url` and `headers`, or an **in-process SDK server** for your own tools; `.mcp.json` loads when the `project` setting source is on | MCP tools need permission: list them in **`allowedTools`** (`mcp__github__*`). `acceptEdits` doesn't approve them. The SDK runs no interactive OAuth: get the token in your app and pass it in `headers`. Check each server's status in the init message (`connected`, `pending`, `failed`, `needs-auth`); a failed server doesn't throw. |
+| **Managed Agents** | `mcp_servers` on the agent (no auth field) plus an `mcp_toolset` | Credentials live in a **vault** referenced per session, matched by server URL. MCP toolsets default to `always_ask`. |
+| **Messages API: MCP connector** (beta) | `mcp_servers` (`url`, `name`, optional `authorization_token`) **plus** one `mcp_toolset` per server in `tools`; beta header `mcp-client-2026-11-21` (earlier: `-2026-09-15`, `-2025-11-20`) | **Tools only**, and only from servers **publicly reachable over HTTP**: no stdio, resources or prompts. You obtain and refresh the OAuth token yourself. Allowlist or denylist tools with `default_config` and `configs`. Not ZDR-eligible. An admin can turn it off (`organization_mcp_servers_disabled`). For local servers, prompts or resources, run your own MCP client and convert with the SDK's client-side MCP helpers. |
+
+### 6. Diagnose from the symptom
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| stdio server fails with parse errors after someone added debug prints | Output on stdout corrupts the protocol | Log to stderr |
+| Works for the author, teammates don't get it | Added at local scope | Project scope: commit `.mcp.json` with `${VAR}` secrets |
+| SDK agent lists the tools but never calls them | Not permitted | Add them to `allowedTools` |
+| SDK reports `needs-auth` | No interactive sign-in in the SDK | Pass a token in `headers` |
+| API request with `mcp_servers` rejected | No matching `mcp_toolset` | One toolset per server |
+| Connector can't reach the server | It's stdio, or behind the firewall | Deploy it over Streamable HTTP, or run your own client |
+| Claude picks the wrong server's `search` | Generic names across servers | Namespace the tool names (`stats_search`) |
+| Large results end up in files, or Claude loses track | Unbounded results | Paginate and filter in the server |
 
 ## Exam traps
 
-- **Making read-only reference data a tool** when the app should attach it as context. That's a resource.
-- **Logging to stdout from a stdio server.** It corrupts the protocol stream.
-- **Using stdio for a server several teams or apps must share.** Remote, shared means Streamable HTTP.
-- **Expecting the API's MCP connector to reach a local stdio server** or to read resources. It can't do either.
-- **Mixing up the roles:** Claude Code is the *host/client*. Your code that exposes capabilities is the *server*.
-- **Forwarding the user's token to downstream APIs** from your server (token passthrough). The spec forbids it.
+- **Making read-only reference data a tool** when the host should attach it as context. That's a resource; a user-started workflow is a prompt.
+- **Printing to stdout from a stdio server.**
+- **stdio for a server several apps or teams share**, or **`0.0.0.0` without `Origin` checks** for a local HTTP server.
+- **Forwarding the user's token** to a downstream API (token passthrough), or accepting a token issued for another service.
+- **Running the OAuth flow for a stdio server.** Its credentials come from the environment.
+- **Expecting the Messages API connector to reach a local stdio server** or read resources and prompts, or sending `mcp_servers` without `mcp_toolset`.
+- **Fixing an SDK agent that never calls MCP tools with a prompt** or with `bypassPermissions`, when `allowedTools` grants exactly that server.
+- **Sharing a server with `claude mcp add` at the default scope**, or hard-coding a secret in `.mcp.json`.
+- **Mixing up roles:** Claude Code is the host and client; your program is the server.
 
 ## On the field
 
-**League Stats MCP server.** You wrap L4's functions as an MCP server. `get_player_stats` and `get_injury_status` become **tools**. The season schedule becomes a **resource** (`league://schedule/2026`), and a team-roster **resource template** (`league://teams/{team}/roster`) lets the host attach any roster. A `weekly-preview` **prompt** gives users a `/weekly-preview` command. You develop it over stdio in Claude Code. When the fantasy app and the scouting agent both need it, you deploy it once over Streamable HTTP behind OAuth, and both apps connect to the same server.
+**League Stats MCP server.** You wrap L4's functions as an MCP server. `get_player_stats` and `get_injury_status` become **tools**, the season schedule a **resource** (`league://schedule/2026`), the rosters a **resource template** (`league://teams/{team}/roster`), and `weekly-preview` a **prompt** that coordinators start as `/league:weekly-preview`. You develop it over stdio, and the first teammate who adds a `print()` breaks it until the line goes to stderr. You commit `.mcp.json` so the analysts get it too. When the fantasy app (an Agent SDK service) and the scouting agent (on Managed Agents) also need it, you deploy one Streamable HTTP server behind OAuth that accepts only tokens issued for it. The SDK app lists `mcp__league__*` in `allowedTools`, and the scouting agent's token sits in a vault. The fan-chat back end on the Messages API reaches the same server through the MCP connector, for its tools only.
 
 Try it in **Lab L5** (League Stats MCP server).

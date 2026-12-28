@@ -1,7 +1,7 @@
 export const meta = {
   slug: 'cheat-sheet',
   title: 'Cheat sheet',
-  updated: '2026-10-26',
+  updated: '2026-12-28',
   summary:
     'The facts the exam expects you to know cold, one section per domain. Read it the night before; every line is explained in the matching lesson.',
 }
@@ -10,7 +10,7 @@ Model behavior changes between releases. Where a line says "current models", it 
 
 ## 1. Agents and workflows
 
-**Start with the simplest thing that works.** Use one call, then a workflow, and an agent only when the steps can't be predicted, the outcome is worth the cost, and mistakes can be caught and recovered.
+**Start with the simplest thing that works.** Use one call, then a workflow, and an agent only when the steps can't be predicted, the outcome is worth the cost, and mistakes can be caught and recovered. Low error tolerance and audit duties push toward fixed steps, gates and approvals.
 
 | Pattern | Use when |
 |---|---|
@@ -59,7 +59,7 @@ Model behavior changes between releases. Where a line says "current models", it 
 - The SDKs retry 429 and 5xx automatically (2 retries by default). Catch typed errors, never match on message text. Log the `request-id` header for support.
 - **Errors can arrive after a 200**, as an `error` event inside a stream, and server tools such as web search report errors inside a successful response.
 - **A stream ends at `message_stop`**, not at `content_block_stop`, which closes one block. Read the stop reason and the **cumulative** usage from `message_delta`. Skip `ping` and unknown events. To resume a dropped stream, quote the partial text in a new **user** message.
-- **A 429 with `enforced_spend_limit_reached`** and no `retry-after` is the monthly spend cap: alert a human, don't retry. SDK timeouts are seconds in Python, milliseconds in TypeScript.
+- **A 429 with `enforced_spend_limit_reached`** and no `retry-after` is the tier's monthly spend cap: alert a human, don't retry. A spend limit you set yourself returns a **400** instead. **Ramp limits** can return 429s on a sharp traffic increase below your per-minute limits. SDK timeouts are seconds in Python, milliseconds in TypeScript.
 - **Files API block types:** PDF and plain text go in `document`, images in `image`, datasets such as .xlsx in `container_upload` for code execution. A mismatch is a 400. Above 20 images per request, keep each image at 3,000 px or less per side. Messages requests are capped at 128 MB on the first-party API.
 - **Streaming** fixes time to first token and HTTP timeouts. **Batch** fixes cost: 50% off every token, results within 24 hours, **in any order**, so join on `custom_id`.
 - **Structured outputs:** `output_config.format` for the response, `strict: true` on a tool for its input. They guarantee the **shape**, not the truth or cross-field rules.
@@ -67,6 +67,7 @@ Model behavior changes between releases. Where a line says "current models", it 
 - **Files API:** upload once, reference the `file_id` across requests. **Web fetch** only fetches URLs already in the conversation.
 - **Cloud platforms:** use the provider's own client (Bedrock, Vertex, Foundry), not the first-party client with a new base URL. Features don't arrive on every platform on the same day.
 - **Side-effect tools** (payments, emails) need idempotency keys, because retries happen.
+- **Application boundary:** know what each surface puts in front of Claude (API: only what you send; Agent SDK: a minimal default prompt unless you choose the `claude_code` preset, with CLAUDE.md loaded by default; Claude Code: its own prompt plus CLAUDE.md, rules and the skills list; claude.ai: product prompt, preferences, projects, connectors). Decide what may cross in each direction. Where a requirement says "must" or "never", use an enforced mechanism (schema, permission, hook, code), not advisory text.
 
 **Configuration**
 
@@ -105,7 +106,8 @@ Model behavior changes between releases. Where a line says "current models", it 
 | `bypassPermissions` | Everything; isolated sandboxes only |
 
 - **Headless:** `claude -p`. `--output-format text|json|stream-json`; `--json-schema` puts the result in `structured_output`; resume a specific run with `--resume <session_id>` (`--continue` takes the most recent).
-- **CI:** `--bare` skips hooks, skills, plugins, MCP servers and CLAUDE.md, so every machine behaves the same. `claude -p` starts in `default` mode.
+- **CI:** `--bare` skips auto-discovery of hooks, skills, subagents, MCP servers, auto memory and CLAUDE.md (settings files still apply) and authenticates only with `ANTHROPIC_API_KEY` or an `apiKeyHelper`. Without it, `claude -p` runs the project's hooks and `.mcp.json` servers with no trust dialog. `claude -p` starts in `default` mode.
+- **Surfaces:** terminal, Desktop and IDE sessions run on your machine and share settings, CLAUDE.md and history (the JetBrains plugin needs the CLI installed). Web and mobile cloud sessions run in a managed VM and see only **pushed** commits. Remote Control steers a local session from a phone or browser, so local-only resources stay reachable.
 - **Skill arguments:** `$ARGUMENTS` for the whole string, `$0`, `$1` for positions (0-indexed). `disable-model-invocation: true` means only you can run it.
 - `/clear` starts fresh, `/compact` keeps a summary, `/rewind` restores a checkpoint. The Explore subagent is read-only.
 - **Choosing an extension:** "every time" or "never" needs a hook; a repeatable task is a skill; verbose isolated work is a subagent; area-specific conventions are a rule with `paths`; several components shipped together are a plugin. One skill for one repository needs no plugin.
@@ -113,10 +115,12 @@ Model behavior changes between releases. Where a line says "current models", it 
 
 ## 4. Eval, testing and debugging
 
+- **Name the failure mode:** hallucination, refusal, under-acting, context loss, format drift or inconsistent output. Then place it: if what Claude received was wrong or incomplete, the cause is in the integration layer; if the input was right, it's the model output. Fix the cause; a bigger model, a louder prompt or a retry hides it.
 - **Isolate the layer first:** replay the exact request the app sent and diff it with a working one. Many "model bugs" are missing data, truncated tool results or a different system prompt.
 - **Read the trace:** `stop_reason`, token usage, tool calls and their results, in order.
 - **Evals:** run several trials per configuration before believing a small difference, and check an LLM judge against human labels.
 - **Grader choice:** code first (exact match, schema, end state), an LLM judge for what rules can't decide, humans to calibrate the judge. Prefer many auto-graded cases to a few hand-graded ones.
+- **Golden sets:** human-written references (never the current model's outputs), cases for both directions of a rule, every incident plus variants, a random held-out test split, no leakage into few-shot examples, and a full re-run after every change.
 - **Judge hygiene:** a specific rubric, a constrained verdict, thinking on, a different model from the writer, randomized A/B order, and no "baseline" labels.
 - **Golden sets:** cover both directions (should act and shouldn't), keep few-shot examples out of the scored set, never use the incumbent model's outputs as gold, and keep infrastructure errors out of the score. On imbalanced sets report precision and recall next to the majority-class baseline.
 - **Turn every incident into a regression test case.**
@@ -138,7 +142,9 @@ Model behavior changes between releases. Where a line says "current models", it 
 
 - **Effort** (`low` to `max`) is the soft lever for thinking, tool calls and length; defaults differ by model, so set it explicitly. **`max_tokens`** is the only hard cap, and thinking counts against it.
 - **Tune effort before switching tiers.** Judge cost per **completed task**, not per request.
-- **Fast mode:** faster output on supported Opus models at premium price; Claude API only, not with Batch. It doesn't fix time to first token; streaming does.
+- **Choose by the binding constraint** (zero data retention, platform, latency target, cost ceiling, quality bar): drop the options it rules out, then take the cheapest one that passes your evals.
+- **Every model release is a migration:** pinned IDs keep behaviour fixed; run the regression suite on old and new models, several runs per case, compare per case, change one thing at a time, and roll out gradually.
+- **Cost diagnosis:** read the token profile (uncached input, cache writes, cache reads, output). The biggest line picks the lever: caching for repeated input, batch for work nobody waits for, effort or `max_tokens` for output. Quantify tokens × price × multiplier, before and after.
 - **Tokens:** count with `count_tokens` on the same model, never another vendor's tokenizer. Newer tokenizers produce more tokens for the same text.
 
 **Prompt caching**
@@ -161,11 +167,13 @@ Model behavior changes between releases. Where a line says "current models", it 
 - **Be explicit and give the reason** behind a constraint. Say what to do, not what not to do. Skip shouting: current models over-apply CAPS rules.
 - **Few-shot:** 3–5 varied examples in `<example>` tags; similar examples get copied too literally.
 - **System prompt:** role, standing rules, format. **User turn:** the task and the data. **Tool results:** tool output. Untrusted text never goes in the system prompt.
-- **Context bloat:** prune or summarize tool output, clear stale results, isolate side tasks in subagents, load data just in time.
+- **Context bloat:** prune or summarize tool output, clear stale results, isolate side tasks in subagents, load data just in time. **Drift** (an early rule buried or summarized away): restate it, or persist it outside the history. **Start a fresh session** for a new task, after two failed corrections, or when assumptions are stale; persist what must survive first.
+- **Revise from failing eval cases:** name the gap, make the smallest change that closes it, add examples only as far as the failures demand (one example gets copied), then re-run the whole suite several times and keep the failing case in it for good. Version prompts and gate them in CI.
 - **Grounding:** answer only from the documents, give an exact "not found" reply, quotes first for long documents, then verify each claim against a quote.
 - **Citations:** enable them on all documents or none; the answer arrives as several text blocks, so join them. PDFs cite `page_location`, plain text `char_location`, custom content `content_block_location`. `cited_text` costs no output tokens. Citations plus `output_config.format` is a 400: make two calls, or ask for one line per field. For RAG, return `search_result` blocks (a `tool_result` holding one may hold only those). On API version `2026-10-21`, strip citations from text you copy into a user turn.
 - **Send all or retrieve:** a small, stable corpus (under about 200k tokens) goes in whole with prompt caching; a large or fast-changing one is retrieved. Bigger context isn't better context (context rot). If the passage never arrived, fix retrieval, not the prompt.
 - **Output handling:** check `stop_reason`, select blocks by `type` (a response can start with a thinking block), validate with a schema, then check business rules in code. Confident text is not evidence: compute numbers deterministically.
+- **Strict schemas** guarantee shape only on a normal stop. Make every property required (nullable when optional) and read values by key. `minLength` and `maxLength` are accepted but not enforced, so check them yourself. Where structured outputs can't be used, extract tagged sections tolerantly and validate them the same way. Every failure goes somewhere visible: a bounded retry with the error, a person, or a loud error.
 
 ## 7. Security and safety
 
@@ -191,15 +199,20 @@ Model behavior changes between releases. Where a line says "current models", it 
 | Resources | The application | Read-only context the host attaches |
 | Prompts | The user | Reusable templates, often slash commands |
 
-- **stdio** for local servers (log to stderr, never stdout; credentials from the environment). **Streamable HTTP** for remote, shared servers (OAuth; never pass the user's token through).
+- **stdio** for a local server one host launches (only MCP messages on stdout, logs to stderr; credentials from the environment). **Streamable HTTP** for remote, shared servers: validate `Origin`, bind local ones to `127.0.0.1`, OAuth 2.1 with tokens issued **for this server** (`resource` parameter, audience check), never pass a token through. HTTP+SSE is deprecated.
+- **Spec 2026-07-28 is stateless:** no `initialize` handshake or `Mcp-Session-Id`; state across calls travels as a server-minted handle in tool arguments. Elicitation comes back as an `InputRequiredResult`; Roots, Sampling and Logging are deprecated.
 - **Errors:** input or business failures go in the tool result with `isError: true` so the model can recover. JSON-RPC errors are for unknown tools and malformed requests.
 - **Tool annotations are untrusted hints** unless the server is trusted. Namespace tool names when combining servers.
-- In Claude Code: `.mcp.json` shares a server with the team, with `${VAR}` expansion for secrets.
+- **Claude Code:** scopes local (default) → project (`.mcp.json`, `${VAR}` for secrets) → user; tools `mcp__server__tool`, resources `@server:uri`, prompts `/server:prompt`; tool search on by default. **Agent SDK:** `mcpServers` plus `allowedTools` (`mcp__srv__*`); no interactive OAuth, pass a token in `headers`. **Messages API connector** (beta): `mcp_servers` plus one `mcp_toolset` each; tools only, public HTTP only.
 
 | Need | Choose |
 |---|---|
 | A procedure or reference material Claude loads when relevant | Skill |
-| An integration several apps or clients share | MCP server |
+| An integration several apps or clients share, or another team owns | MCP server |
 | A function that lives in one application | Custom tool |
 | Search, fetch, code execution | Built-in server tools |
 | A GUI with no API | Computer use, sandboxed |
+| A rule that must always hold | Hook or permission (none of the above) |
+
+- **Decide by** where the capability must live, who maintains it, and how Claude discovers and invokes it; justify by the constraint each alternative misses. MCP + Skill combine: the connection and the know-how.
+- **Skills on the API** need the code-execution tool, run with **no network**, and are shared workspace-wide; custom Skills don't sync between Claude Code, the API and claude.ai. Side effects: `disable-model-invocation: true`.

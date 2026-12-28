@@ -140,7 +140,7 @@ const DOMAIN_SPECS: (Omit<Domain, 'skills'> & { skills: SkillSpec[] })[] = [
         summary:
           'Message structure, tool use, streaming, vision, thinking, prompt caching, structured output and stop reasons in application code and API requests, and choosing between realtime and batch processing.',
         courses: ['C1', 'C2'],
-        labs: ['L1', 'L2', 'L3'],
+        labs: ['L1', 'L2', 'L3', 'L4'],
       },
       {
         id: '2.5',
@@ -210,7 +210,7 @@ const DOMAIN_SPECS: (Omit<Domain, 'skills'> & { skills: SkillSpec[] })[] = [
         summary:
           'Building an evaluation that measures a stated quality goal: LLM-as-judge harnesses calibrated against human-labeled data, golden sets, regression tests and behavioral checks, with defensible metrics.',
         courses: ['C4'],
-        labs: ['L9'],
+        labs: ['L9', 'L10'],
       },
     ],
   },
@@ -233,7 +233,7 @@ const DOMAIN_SPECS: (Omit<Domain, 'skills'> & { skills: SkillSpec[] })[] = [
         summary:
           'Weighing model tiers on quality, latency and cost against the task and its binding constraints, justifying the choice, and planning for behavior changes across model releases with regression evaluations.',
         courses: ['C1', 'C5'],
-        labs: ['L2'],
+        labs: ['L2', 'L10'],
       },
       {
         id: '5.4',

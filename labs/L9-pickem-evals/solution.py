@@ -5,6 +5,8 @@ Run from labs/ (each command is one step of the lab):
   uv run python L9-pickem-evals/solution.py calibrate                 # judge vs. 16 hand labels
   uv run python L9-pickem-evals/solution.py calibrate --judge haiku   # a cheaper judge: does it agree as well?
   uv run python L9-pickem-evals/solution.py run --tier haiku          # 12 picks, code graders + judge
+  uv run python L9-pickem-evals/solution.py golden --tier haiku       # golden set, dev split, 3 runs per case
+  uv run python L9-pickem-evals/solution.py golden --split test       # the held-out cases, once you stop tuning
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ from l9_cases import (
     pick_messages,
 )
 from l9_errors import classify, failure_from_exception, load_traces, triage
+from l9_golden import run_golden, summarize
 
 LAB_DIR = Path(__file__).resolve().parent
 OUT_DIR = LAB_DIR / "out"
@@ -134,6 +137,23 @@ def run_eval(model: str, judge_model: str) -> None:
     print(f"Saved to {path}. Keep it: the next prompt or model change is compared against this run.")
 
 
+# --------------------------------------------------------------------------- #
+# Step 6: the golden set
+# --------------------------------------------------------------------------- #
+
+
+def run_golden_set(model: str, split: str, runs: int) -> None:
+    def make_pick(case: Case) -> Pick:
+        return parse(model, PICK_SYSTEM, pick_messages(case), Pick, f"golden {case.id}")
+
+    results = run_golden(make_pick, runs=runs, split=split, errors=(anthropic.APIError, Unusable))
+    print(summarize(results))
+    OUT_DIR.mkdir(exist_ok=True)
+    path = OUT_DIR / f"golden-{split}-{model}.json"
+    path.write_text(json.dumps(results, indent=2) + "\n")
+    print(f"Saved to {path}. Compare the next prompt change on the same split and the same number of runs.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="L9 pick'em evals and debugging")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -143,11 +163,17 @@ def main() -> None:
     r = sub.add_parser("run")
     r.add_argument("--tier", choices=TIERS, default="haiku")
     r.add_argument("--judge", choices=TIERS, default="sonnet")
+    g = sub.add_parser("golden")
+    g.add_argument("--tier", choices=TIERS, default="haiku")
+    g.add_argument("--split", choices=["dev", "test"], default="dev")
+    g.add_argument("--runs", type=int, default=3)
     args = parser.parse_args()
     if args.command == "triage":
         run_triage()
     elif args.command == "calibrate":
         run_calibrate(TIERS[args.judge])
+    elif args.command == "golden":
+        run_golden_set(TIERS[args.tier], args.split, args.runs)
     else:
         run_eval(TIERS[args.tier], TIERS[args.judge])
 

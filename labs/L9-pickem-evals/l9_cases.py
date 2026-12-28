@@ -34,22 +34,32 @@ class Case(BaseModel):
     away: str
     home: str
     data: str
+    injuries: dict[str, str] = Field(default_factory=dict)  # player id -> designation, this game only
 
 
 def build_cases() -> list[Case]:
     names = {t.id: t.name for t in load_teams()}
     players = load_players()
-    injured = {i.player_id for i in load_injuries()}
+    designations = {i.player_id: i.designation for i in load_injuries()}
     cases = []
     for week, away, home in SCHEDULE:
         ids = [p.id for p in players if p.team in (away, home)]
-        hurt = [pid for pid in ids if pid in injured]
+        hurt = [pid for pid in ids if pid in designations]
         data = (
             f"<matchup>Week {week}: {names[away]} ({away}) at {names[home]} ({home})</matchup>\n"
             f"<season_stats>\n{stats_text(ids)}\n</season_stats>\n"
             f"<injuries>\n{injury_text(hurt) if hurt else 'none'}\n</injuries>"
         )
-        cases.append(Case(id=f"w{week}-{away.lower()}-{home.lower()}", week=week, away=away, home=home, data=data))
+        cases.append(
+            Case(
+                id=f"w{week}-{away.lower()}-{home.lower()}",
+                week=week,
+                away=away,
+                home=home,
+                data=data,
+                injuries={pid: designations[pid] for pid in hurt},
+            )
+        )
     return cases
 
 
@@ -104,7 +114,7 @@ def _grounded(number: float, allowed: set[float]) -> bool:
 def grade_code(pick: Pick, case: Case) -> list[str]:
     problems = []
     players = {p.id: p for p in load_players()}
-    designations = {i.player_id: i.designation for i in load_injuries()}
+    designations = case.injuries  # what this case's injury report says, not the global fixture
     if pick.winner not in (case.away, case.home):
         problems.append(f"winner {pick.winner!r} is not {case.away} or {case.home}")
     if not 50 <= pick.confidence <= 100:

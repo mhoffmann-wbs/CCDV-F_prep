@@ -1,66 +1,95 @@
 export const meta = {
   skillId: '8.3',
-  updated: '2026-10-20',
-  tldr: 'Start with built-in tools. Write a custom tool when one app needs one specific capability, an MCP server when a capability must be reused across apps and maintained on its own, and a Skill when Claude needs know-how or a repeatable workflow rather than new access. Choose by reuse, ownership, context cost and who executes the code.',
+  updated: '2026-12-28',
+  tldr: 'Choose the mechanism by three questions: where must the capability live (your app, a shared service, Claude\'s own environment, Anthropic\'s infrastructure), who maintains it, and how Claude will find and call it. Built-in tools cover generic work; a custom tool is one app\'s function; an MCP server is a capability several hosts share and another team can own; a Skill is know-how and a workflow that loads on demand. Justify the choice by the constraint it meets and the one each alternative misses. Rules that must always hold go in hooks or permissions, not in any of these.',
   links: [
     { title: 'Claude Code: extend Claude Code (feature comparison)', url: 'https://code.claude.com/docs/en/features-overview' },
-    { title: 'Claude Code: skills', url: 'https://code.claude.com/docs/en/skills' },
     { title: 'Agent Skills overview (API)', url: 'https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview' },
+    { title: 'Claude Code: skills', url: 'https://code.claude.com/docs/en/skills' },
     { title: 'Tool use overview (client vs. server tools)', url: 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview' },
-    { title: 'MCP architecture overview', url: 'https://modelcontextprotocol.io/docs/learn/architecture' },
+    { title: 'Agent SDK: custom tools', url: 'https://code.claude.com/docs/en/agent-sdk/custom-tools' },
+    { title: 'Claude Code: skills from MCP servers', url: 'https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers' },
   ],
 }
 
-This skill is about **choosing**. Expect *"Which approach best fits…"* scenarios where every option could technically work, but only one fits the stated constraint: reuse across apps, independent maintenance, context budget, or who runs the code. Exam Guide sample item 3 is exactly this pattern.
+The v1.1 guide covers **evaluating built-in tools, custom tools, Skills and MCP servers for a use case, based on where the capability must live, who maintains it, and how Claude discovers and invokes it, and justifying the selection**. Expect *"Which approach best fits…"* scenarios where every option could technically work, but only one meets the stated constraint: reuse across apps, ownership by another team, a sandbox without network, a context budget, or a step only a person may start.
 
 ## Key concepts
 
-### 1. The four options
+### 1. The four mechanisms on three axes
 
-| Option | What it adds | Where the code runs | Best when |
-|---|---|---|---|
-| **Built-in tools** | Ready-made capabilities. In Claude Code: Read, Edit, Bash, Grep, WebFetch and others. On the API: server tools such as `web_search`, `web_fetch`, `code_execution` | Claude Code locally, or Anthropic's infrastructure for API server tools | The job is generic: files, shell, web, sandboxed code |
-| **Custom tools** | A function you define with a name, description and JSON Schema, called through your tool-use loop (or in-process in the Agent SDK) | Your application | One app needs one specific capability and you own the loop |
-| **MCP server** | Tools, resources and prompts behind a standard protocol | A separate process or service that you deploy | **Several apps or teams** need the same capability, maintained **independently** of any one app |
-| **Skill** | A `SKILL.md` with instructions, plus optional scripts and reference files | Wherever Claude already runs (Claude Code, or the code-execution container on the API) | Claude needs **know-how or a workflow**, not new access |
+| | Built-in tools | Custom tool | MCP server | Skill |
+|---|---|---|---|---|
+| **What it adds** | Generic capabilities: in Claude Code Read, Edit, Bash, Grep, WebFetch; on the API `web_search`, `web_fetch`, `code_execution`, tool search | One function with a name, description and JSON Schema | Tools, resources and prompts behind a standard protocol | Instructions in a `SKILL.md`, plus optional scripts and reference files |
+| **Where it lives and runs** | Claude Code on the user's machine, or Anthropic's infrastructure for API server tools | **Your application** (in the Agent SDK, an in-process SDK MCP server) | **A separate process or service** you deploy | **Claude's own environment**: the filesystem in Claude Code, the code-execution container on the API |
+| **Who maintains it** | Anthropic | The app team | The team that owns the system, **independently of any one app** | Whoever owns the procedure |
+| **How Claude finds it** | Always in the tool set | Its definition is sent with every request, unless deferred with tool search | The host's MCP client lists it; in Claude Code tool names and server instructions load at startup, schemas on demand | Name and description (about 100 tokens) at startup; the body (under 5k tokens) when triggered; files only when read |
+| **How it's invoked** | Claude calls it | Claude calls it, **your code runs it** | Claude calls `mcp__server__tool`; resources by the host, prompts by the user | Claude matches the description, or a person types `/name` |
 
-### 2. Decision rules
+### 2. Ask the deciding questions
 
-- **New access versus new know-how.** Reaching a system Claude can't reach (an inventory REST API, a database) calls for a tool or MCP. Teaching Claude *how* to do something (your release checklist, your schema conventions) calls for a Skill.
-- **Reuse and ownership.** If the capability lives in one app's code and only that app uses it, a custom tool is simplest. If several Claude apps need it, or another team owns it, put it in an **MCP server** so it has one implementation, one deployment and one auth story.
-- **Don't build what exists.** If a built-in tool already does the job (web search, code execution), adding a custom tool just adds code to maintain.
-- **They combine.** The common pattern is **MCP for the connection and a Skill for how to use it well**: MCP exposes the database, and a Skill documents the schema and query patterns.
+1. **New access or new know-how?** Reaching a system Claude can't reach (an inventory API, a database) needs a tool or an MCP server. Teaching Claude *how* (a release checklist, schema conventions, a report format) is a Skill.
+2. **Does something built in already do it?** Web search, fetching a page, running code on an uploaded CSV, reading the repo: use the built-in tool rather than writing and hosting your own.
+3. **Where must the capability live?**
+   - In one app's codebase, for that app only → **custom tool**.
+   - In a shared service that several apps, hosts or teams call → **MCP server**: one implementation, one deployment, one auth story.
+   - Next to Claude, as files and scripts that need no outside access → **Skill**. On the API a Skill's container has **no network access and no package installs**, so a Skill that must call a live service pairs with a tool or an MCP server that does the calling.
+4. **Who maintains it?** If another team owns the system and ships fixes on its own schedule, an MCP server lets them change it without touching any app. If only your app uses it, a custom tool avoids a second deployment.
+5. **How will Claude discover and call it, and at what context cost?** Many rarely used capabilities fit Skills (cheap until triggered) or MCP with tool search, not 60 always-loaded tool definitions. A step only a person may start is a user-invoked Skill or an MCP prompt, not something Claude triggers on its own.
+6. **Must it always hold?** None of the four enforces anything. A Skill is instructions Claude interprets. Rules that must hold every time belong in hooks, permissions or tool code (7.2).
 
-### 3. Context cost and progressive disclosure
+### 3. Discovery and invocation go wrong in predictable ways
 
-- **Skills** load in stages. At startup Claude sees only `name` and `description` (roughly 100 tokens per Skill). The body loads when the Skill triggers, and bundled files load only when read. A script's code never enters context, only its output. So you can install many Skills cheaply, and the `description` must say **what the Skill does and when to use it**.
-- **MCP in Claude Code**: tool search is on by default. Tool names load at startup and full schemas load on demand, so idle servers cost little.
-- **Custom tools on the API**: every definition you send is part of the prompt on every call. Keep the set small and focused, or defer them with tool search.
-- **CLAUDE.md** loads in full every session. When a section turns into a procedure, move it into a Skill.
+| Symptom | Cause | Fix |
+|---|---|---|
+| A Skill never triggers unless someone types its name | Vague `description` ("Helpers") | Say what it does **and when to use it** |
+| A Skill with side effects runs when the user only asked to look | Claude may invoke it | `disable-model-invocation: true`: only a person starts it, and its description leaves the context |
+| An uploaded Skill is never applied on the API | No code-execution tool in the request | `container.skills` plus the code-execution tool |
+| A Skill's script fails with network errors on the API, works on a laptop | The API container has no network | Move the live call into a tool or an MCP server; keep the know-how in the Skill |
+| A Skill from Claude Code is missing in the API app or claude.ai | Custom Skills **don't sync** between surfaces | Upload it to each surface |
+| Rising cost and wrong picks with dozens of custom tools | Every definition sent on every request | Tool search with `defer_loading`, or fewer, merged tools (8.1) |
+| An SDK agent sees MCP tools but never calls them | Not permitted | `allowedTools` (8.2) |
+| `CLAUDE.md` is long and Claude loses conventions | A procedure loaded every session | Move the procedure to a Skill; keep always-true rules in `CLAUDE.md` |
 
-### 4. Where each option works
+### 4. Where each mechanism works
 
-- **Skills on the API** need the **code execution tool** (the Skill runs in its container, with no network access). Custom Skills are shared **workspace-wide**. The Skills API is out of beta.
-- **Skills in Claude Code** are folders on disk (`~/.claude/skills/`, `.claude/skills/`, or inside a plugin). Custom slash commands have been merged into Skills. Set `disable-model-invocation: true` for Skills with side effects, so they run only when a person calls them.
-- Custom Skills **don't sync** between claude.ai, the API and Claude Code. You upload or install them separately on each surface.
-- **MCP from the API**: the MCP connector reaches remote servers' **tools** only (see 8.2).
-- **Treat Skills and MCP servers like software you install.** Use only trusted sources, and audit their scripts and network calls (see 2.5 on plugins).
+- **Skills on the API:** list them in `container.skills` and include the code-execution tool. Custom Skills uploaded through the Skills API are shared **workspace-wide**. Not ZDR-eligible. **Managed Agents** attach Skills in the agent's `skills` array.
+- **Skills in Claude Code:** folders in `~/.claude/skills/` or `.claude/skills/`, or inside a plugin (packaging: 3.2). They have the same network access as any program on the machine.
+- **Skills served by MCP servers:** a server that implements the MCP Skills extension can serve Skills next to its tools, named `server:skill`. Serve a Skill from the server when its content depends on the user's account; put it in a plugin when it's the same for everyone. Claude Code doesn't load them in `claude -p`, GitHub Actions or the Agent SDK.
+- **MCP from the API:** the MCP connector reaches public HTTP servers' **tools** only (8.2).
+- **Custom tools in the Agent SDK** are defined in your code and served to Claude as an in-process MCP server, so the same `mcp__` naming and `allowedTools` rules apply.
+- **A GUI with no API:** computer use, sandboxed, when no tool or service can reach the system.
+- **Install Skills and MCP servers like software.** Use trusted sources, and audit scripts, network calls and what they can access before running them with your permissions.
+
+### 5. Justify the selection
+
+A defensible answer names the constraint and shows why the alternatives miss it:
+
+> *"An MCP server, because three apps need the warehouse and the data team owns it: one deployment they can fix without touching our apps. A custom tool would be copied into each app; a Skill can't query a live warehouse."*
+
+They also **combine**: MCP provides the connection and a Skill teaches Claude to use it well (schema, join conventions); a Skill can start subagents for parallel work; a hook triggers an MCP tool after an event. When an option fits only part of the need, the best answer is often the combination.
 
 ## Exam traps
 
-- **"Hard-code it in the system prompt"** or **"paste the data every request"** when the requirement is live access or reuse. Neither gives live access, and both waste context.
-- **Assuming a built-in tool can reach any internal API.** Built-ins do generic things. Your private service needs a custom tool or an MCP server.
-- **Choosing a custom tool when the requirement says "reusable across several apps" or "maintained independently."** Those words point to MCP.
-- **Choosing MCP when nothing external is involved.** If Claude only needs a procedure or reference material, a Skill is lighter.
-- **Treating a Skill as enforcement.** A Skill is instructions Claude interprets. Rules that must always hold belong in hooks or permissions (see 7.2).
-- **Forgetting code execution** when using Skills through the API.
+- **"Hard-code it in the system prompt"** or **"paste it every request"** when the need is live access or reuse.
+- **A custom tool when the scenario says "several apps" or "another team maintains it."** Those words point to MCP.
+- **An MCP server or a scraper when a built-in tool already does the job** (web search with citations, code execution on an uploaded file).
+- **MCP when nothing external is involved.** A procedure or reference material is a Skill.
+- **Expecting a Skill to reach the network on the API**, or to work without the code-execution tool.
+- **Assuming Skills sync** between Claude Code, the API and claude.ai.
+- **Letting Claude trigger a Skill with side effects** when only a person should.
+- **Treating a Skill as enforcement.** Rules that must hold go in hooks or permissions.
+- **Justifying by technology** ("MCP is the standard") instead of by the scenario's constraint.
 
 ## On the field
 
 **Gridiron Assistant: four ways to add "injury intel".**
-- The fantasy app (L4) needs `get_injury_status`, and only that app uses it. A **custom tool** is enough.
-- Then the scouting agent, the fan chat and Claude Code all need the same injury data, and the data team wants to own it. You move it into the **League Stats MCP server**. Each app connects to it, and the data team ships fixes without touching any app.
-- Analysts keep pasting the same "how we grade an injury designation" rubric into chat. That becomes an `injury-grading` **Skill**, which loads only when relevant and costs about 100 tokens the rest of the time.
+- The fantasy app (L4) needs `get_injury_status`, and only that app uses it. A **custom tool** in its code is enough.
+- Then the scouting agent, the fan chat and Claude Code all need the same injury data, and the data team wants to own it. You move it into the **League Stats MCP server**: each app connects, and the data team ships fixes without touching any app.
+- Analysts keep pasting the same "how we grade an injury designation" rubric. It becomes an `injury-grading` **Skill** that costs about 100 tokens until it's needed. On the API its script can't fetch the live feed, so it reads the data the MCP tool returns.
+- Publishing the injury report to the website is a Skill with `disable-model-invocation: true`, started only by a coordinator, and a hook blocks the publish script outside game week.
 - For breaking news you use the built-in **web search** server tool instead of writing a scraper.
+
+Justify each choice in one sentence by where it lives, who maintains it and how Claude finds it.
 
 Try it in **Lab L5** (League Stats MCP server) and **Lab L7** (Claude Code on the repo, where you write a Skill).

@@ -377,6 +377,15 @@ describe('archive', () => {
     expect(screen.getByRole('heading', { name: /^Questions \(\d+\)$/ })).toBeInTheDocument()
   })
 
+  it('opens an archived study guide and points to the current one', async () => {
+    const user = userEvent.setup()
+    await renderAt('/archive')
+    const link = screen.getAllByRole('link', { name: 'Cheat sheet' }).find((a) => a.getAttribute('href')?.startsWith('/archive/'))
+    await user.click(link!)
+    expect(await screen.findByRole('heading', { level: 1, name: /Cheat sheet \(v1\.0\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'current cheat sheet' })).toHaveAttribute('href', '/guides/cheat-sheet')
+  })
+
   it('keeps archived questions out of the question bank', async () => {
     const archivedId = ARCHIVES[0].questions.find((q) => !q.official)!.id
     expect(QUESTIONS.some((q) => q.id === archivedId)).toBe(false)

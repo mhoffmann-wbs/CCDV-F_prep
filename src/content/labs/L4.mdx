@@ -18,13 +18,13 @@ export const meta = {
 
 Week 4 lineups lock on Sunday. Your fantasy team, the **Gridiron Gurus**, has real decisions to make: your best quarterback is Doubtful, a top receiver is Out, and your two tight ends are close. You'll build an assistant that looks up stats and injuries through **your own tools** and saves the lineup only after you approve it.
 
-This is the core pattern behind every Claude agent: Claude asks for a tool, **your code** runs it, and the result goes back in the next request. The exam tests each part of that loop (skill 1.3), how to write the tools (8.1), how much of their output belongs in the context (6.1), and the request/response mechanics underneath (2.4). The SDK's tool runner can drive the loop for you. You write it by hand once here so that you know what the runner does.
+This is the core pattern behind every Claude agent: Claude asks for a tool, **your code** runs it, and the result goes back in the next request. The exam tests each part of that loop (skill 1.3), how to write the tools (8.1), how much of their output belongs in the context (6.1), and the request/response mechanics underneath (2.3). The SDK's tool runner can drive the loop for you. You write it by hand once here so that you know what the runner does.
 
 You will use:
 
 - tool definitions whose descriptions say **when** to call them, with `strict: true` schemas (skill 8.1)
-- a manual loop on `stop_reason == "tool_use"` that appends the whole assistant turn (skills 1.3 and 2.4)
-- parallel tool calls, answered with all their results in one user message (skills 1.3 and 2.4)
+- a manual loop on `stop_reason == "tool_use"` that appends the whole assistant turn (skills 1.3 and 2.3)
+- parallel tool calls, answered with all their results in one user message (skills 1.3 and 2.3)
 - errors returned as `tool_result` blocks with `is_error: true` (skill 8.1)
 - a human approval gate on the only tool with a side effect (skill 8.1)
 - tool output that is compact by default, plus server-side context editing for long sessions (skill 6.1)
@@ -132,8 +132,8 @@ Change one thing at a time and rerun `solution.py`:
 
 ## Exam angle
 
-- **The loop runs on `stop_reason`** (1.3, 2.4). While it is `tool_use`, run the tools and send the results back. On `end_turn` you're done. `max_tokens` and `refusal` mean that nothing in the turn can be trusted, so no tool runs.
-- **One tool_result per tool_use, all in one user message, matched by `tool_use_id`** (2.4). This holds for parallel calls too.
+- **The loop runs on `stop_reason`** (1.3, 2.3). While it is `tool_use`, run the tools and send the results back. On `end_turn` you're done. `max_tokens` and `refusal` mean that nothing in the turn can be trusted, so no tool runs.
+- **One tool_result per tool_use, all in one user message, matched by `tool_use_id`** (2.3). This holds for parallel calls too.
 - **Errors are results** (8.1). Return `is_error: true` with a message that says how to fix the call. Don't crash the loop, and don't silently drop the call.
 - **Descriptions decide tool choice** (8.1). Say when to call the tool. Vague descriptions are the most common reason a tool goes unused.
 - **Strict guarantees shape, not facts** (8.1). `strict: true` makes the input match the schema. Roster membership, injuries and duplicates still need code.

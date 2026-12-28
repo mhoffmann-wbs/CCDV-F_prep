@@ -32,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: 'progress', element: <ProgressPage /> },
       { path: 'archive', element: <ArchivePage /> },
       { path: 'archive/:version/:skillId', element: <ArchivePage /> },
+      { path: 'archive/:version/guides/:slug', element: <ArchivePage /> },
       { path: '*', element: <h1 className="text-2xl font-semibold">Page not found</h1> },
     ],
   },

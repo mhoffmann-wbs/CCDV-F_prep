@@ -1,4 +1,4 @@
-// Checks every external link in the content (blueprint, lessons, questions, lab pages).
+// Checks every external link in the content (blueprint, lessons, questions, lab pages, guides).
 // platform.claude.com answers missing pages with HTTP 200 and a generic title ("soft 404"),
 // so a status check alone is not enough: we also inspect the page title.
 // Run: npm run content:links   (needs network; not part of `npm test`)
@@ -19,14 +19,15 @@ function collect(file: string) {
 }
 
 collect(join(contentDir, 'blueprint.ts'))
-for (const dir of ['lessons', 'questions', 'labs']) {
+for (const dir of ['lessons', 'questions', 'labs', 'guides']) {
   for (const f of readdirSync(join(contentDir, dir))) {
     if (/\.(mdx|json)$/.test(f)) collect(join(contentDir, dir, f))
   }
 }
 
-// API hosts mentioned in prose are endpoints, not pages.
-const NOT_PAGES = [/^https:\/\/api\.anthropic\.com\/?$/]
+// API hosts mentioned in prose are endpoints, not pages, and the reserved example domains
+// (RFC 2606: example.com, *.example) only appear in illustrative requests.
+const NOT_PAGES = [/^https:\/\/api\.anthropic\.com\/?$/, /^https:\/\/([^/]+\.)?example(\.(com|net|org))?([/:?\\]|$)/]
 for (const url of urls.keys()) if (NOT_PAGES.some((r) => r.test(url))) urls.delete(url)
 
 // Pages behind a login or served as binaries can't be title-checked.

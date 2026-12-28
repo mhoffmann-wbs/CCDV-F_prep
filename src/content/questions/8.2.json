@@ -518,7 +518,7 @@
       },
       {
         "id": "B",
-        "text": "Send a form-mode elicitation whose schema offers the two open slots as an enum to choose from.",
+        "text": "Request a form-mode elicitation whose schema offers the two open slots as an enum to choose from.",
         "explanation": "Correct. Form-mode elicitation lets a server ask the user for structured, non-sensitive input in the middle of a tool call. The server must also handle the coach declining or cancelling."
       },
       {
@@ -528,7 +528,7 @@
       },
       {
         "id": "D",
-        "text": "Send a URL-mode elicitation so that the coach authorizes the rental service outside the client.",
+        "text": "Request a URL-mode elicitation so that the coach authorizes the rental service outside the client.",
         "explanation": "Correct. URL mode sends the user to a page outside the MCP client for sensitive steps such as third-party authorization. The server stores the resulting credentials itself, bound to the user, and never passes them to the client."
       },
       {
@@ -544,6 +544,146 @@
     "sourceLinks": [
       "https://modelcontextprotocol.io/specification/latest/client/elicitation",
       "https://modelcontextprotocol.io/specification/latest/basic/authorization"
+    ]
+  },
+  {
+    "id": "q-8.2-016",
+    "skillId": "8.2",
+    "difficulty": 2,
+    "stem": "A fantasy-sports service built on the Claude Agent SDK passes a league-stats MCP server in the `mcpServers` option. The init message shows the server as `connected` and lists its `mcp__league__*` tools, but in every run Claude answers from memory or says it can't access the data, and no MCP tool call appears in the trace. The service runs unattended. Which change best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Add `mcp__league__*` to `allowedTools` so the server's tools are pre-approved",
+        "explanation": "Correct. In the Agent SDK, MCP tools need explicit permission. Without it Claude sees them but can't use them, and an unattended run has no one to approve a prompt. A wildcard for this server grants exactly its tools."
+      },
+      {
+        "id": "B",
+        "text": "Switch the session to `permissionMode: \"acceptEdits\"` so tool calls no longer wait for approval",
+        "explanation": "`acceptEdits` auto-approves file edits and filesystem commands, not MCP tools, so the calls are still blocked."
+      },
+      {
+        "id": "C",
+        "text": "Add a system-prompt rule telling Claude to always use the league tools for statistics questions",
+        "explanation": "The trace shows a permission gap, not a selection problem. Claude can't call tools it isn't allowed to use, whatever the prompt says."
+      },
+      {
+        "id": "D",
+        "text": "Run the session in `bypassPermissions` mode so every tool, including MCP tools, is approved automatically",
+        "explanation": "This would let the calls through, but it also removes most other safety prompts for every tool, which is far broader than granting one server's tools."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/agent-sdk/mcp"
+    ]
+  },
+  {
+    "id": "q-8.2-017",
+    "skillId": "8.2",
+    "difficulty": 2,
+    "stem": "A ticketing back end calls the Messages API with the MCP connector beta header and adds `mcp_servers: [{\"type\": \"url\", \"url\": \"https://mcp.tickets.example.com/mcp\", \"name\": \"tickets\"}]`. The server is public, speaks Streamable HTTP and its token is valid, but every request is rejected with a validation error before Claude runs. Which change fixes the request?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Change the server's `type` from `url` to `http` so the API connects over Streamable HTTP",
+        "explanation": "`url` is the correct server type for the connector, which supports both Streamable HTTP and SSE servers. The type isn't what the validation rejects."
+      },
+      {
+        "id": "B",
+        "text": "Move the server to the SSE transport, which the connector requires",
+        "explanation": "The connector accepts Streamable HTTP servers; SSE isn't required, and changing the transport doesn't add what the request is missing."
+      },
+      {
+        "id": "C",
+        "text": "Define each of the server's tools by hand in `tools` with its name and schema",
+        "explanation": "The connector fetches the server's tools itself. Hand-written definitions are ordinary client tools that your code would have to run, and they still don't reference the server."
+      },
+      {
+        "id": "D",
+        "text": "Add an `mcp_toolset` entry with `mcp_server_name: \"tickets\"` to `tools`",
+        "explanation": "Correct. The connector needs both halves: every server in `mcp_servers` must be referenced by exactly one `mcp_toolset` in `tools`, and a request without it fails validation."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector"
+    ]
+  },
+  {
+    "id": "q-8.2-018",
+    "skillId": "8.2",
+    "difficulty": 3,
+    "stem": "A club's remote MCP server for scouting reports uses the company's OAuth authorization server. It checks only that an incoming access token is signed and not expired, so it also accepts tokens that were issued for the payroll API and the ticketing API. A security review flags this. Which change best fits the MCP authorization spec?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Accept only tokens whose audience is this server, which clients request with the server's URI as `resource`",
+        "explanation": "Correct. An MCP server must validate that a token was issued specifically for it, and clients name the server's canonical URI in the `resource` parameter so the token's audience is set. Tokens meant for other services are rejected."
+      },
+      {
+        "id": "B",
+        "text": "Keep accepting them, but forward each token to the downstream API it was issued for when a tool needs that data",
+        "explanation": "That is token passthrough, which the spec forbids: the server must not accept or transit tokens issued for other services."
+      },
+      {
+        "id": "C",
+        "text": "Require clients to send the token in the URL query string so the server can log which application used it",
+        "explanation": "Access tokens must not appear in the query string, and logging which app sent a token doesn't stop the server from accepting tokens meant for other services."
+      },
+      {
+        "id": "D",
+        "text": "Switch the server to stdio so each analyst runs it locally and reads credentials from the environment",
+        "explanation": "stdio suits a local server for one host. A remote server that many clients share stays on HTTP, and it still needs to validate token audiences."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://modelcontextprotocol.io/specification/latest/basic/authorization"
+    ]
+  },
+  {
+    "id": "q-8.2-019",
+    "skillId": "8.2",
+    "difficulty": 3,
+    "stem": "A trade-desk MCP server, built for protocol revision 2026-07-28, lets Claude assemble a trade proposal over several tool calls (`add_player`, `add_pick`, `submit_trade`). The draft used to be kept per protocol session, but the revision removed protocol-level sessions and the `Mcp-Session-Id` header. How should the server keep the draft between calls?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Key the draft by the client's IP address, since each analyst's host connects from one address",
+        "explanation": "Several hosts can share an address and one host can change it, so drafts would mix or vanish. Network details aren't an application identifier."
+      },
+      {
+        "id": "B",
+        "text": "Keep one draft in server memory and let the latest call update it",
+        "explanation": "With many clients on one server, every analyst would edit the same draft."
+      },
+      {
+        "id": "C",
+        "text": "Return a draft ID from `start_trade` and take it as an argument of the later tools",
+        "explanation": "Correct. In a stateless protocol, a server that needs state across calls mints its own handle and receives it back as an ordinary tool argument. Claude carries the ID through the conversation."
+      },
+      {
+        "id": "D",
+        "text": "Have the server mint its own `Mcp-Session-Id` and ask clients to send it back on each request",
+        "explanation": "Under this revision servers don't mint or echo session IDs, and clients ignore the header, so the draft would still be lost."
+      }
+    ],
+    "correct": [
+      "C"
+    ],
+    "sourceLinks": [
+      "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
     ]
   }
 ]

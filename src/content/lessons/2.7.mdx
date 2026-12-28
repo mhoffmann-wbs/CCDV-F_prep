@@ -1,6 +1,6 @@
 export const meta = {
   skillId: '2.7',
-  updated: '2026-12-25',
+  updated: '2026-12-28',
   tldr: 'Read the error output before you touch the code. A stream ends at message_stop, and its stop reason arrives in message_delta. An error can arrive inside a 200 stream. Retry only what can succeed unchanged (429 with retry-after, 500, 529, timeouts), and fix everything else. Match each Files API upload to the block type its MIME type needs.',
   links: [
     { title: 'Streaming messages (event types, error events, recovery)', url: 'https://platform.claude.com/docs/en/build-with-claude/streaming' },
@@ -55,8 +55,8 @@ Retry only what can succeed **without changing the request**:
 
 - **The SDKs already retry** connection errors, 408, 409, 429 and 5xx with exponential backoff, twice by default (`max_retries`). Don't wrap the SDK in a second, aggressive retry loop: during overload that multiplies the traffic.
 - **Catch the SDK's typed errors, most specific first** (for example `RateLimitError` before `APIStatusError`). Never branch on message text, because the wording can change in any release.
-- **The spend-cap 429:** the error type is `rate_limit_error`, but `error.details.error_code` is `enforced_spend_limit_reached` and there is no `retry-after`. It doesn't clear in seconds, so alert a human and stop retrying.
-- **Slow down before the 429s start:** the `anthropic-ratelimit-*` response headers show the capacity that remains. Ramp traffic up gradually before an event, and cache shared prefixes.
+- **The spend-cap 429:** when the organization reaches its tier's monthly spend cap, the error type is `rate_limit_error`, but `error.details.error_code` is `enforced_spend_limit_reached` and there is no `retry-after`. It doesn't clear in seconds, so alert a human and stop retrying. A **spend limit you set yourself** is different: requests over it return a **400** `invalid_request_error`, which no retry fixes either.
+- **Slow down before the 429s start:** the `anthropic-ratelimit-*` response headers show the capacity that remains. **Ramp limits** can return 429s on a sharp traffic increase even below your per-minute limits, so ramp traffic up gradually before an event, and cache shared prefixes.
 - **Log the `request-id`** of every failure; support needs it.
 - **Timeouts:** the default is 10 minutes, and **the units differ by SDK**: seconds in Python, milliseconds in TypeScript. Timeouts are retried too, so wall-clock time can reach `timeout × (max_retries + 1)`. A route with a hard deadline needs its own short timeout and fewer retries.
 

@@ -675,5 +675,110 @@
       "https://code.claude.com/docs/en/hooks",
       "https://code.claude.com/docs/en/skills"
     ]
+  },
+  {
+    "id": "q-8.3-021",
+    "skillId": "8.3",
+    "difficulty": 3,
+    "stem": "A stats vendor publishes both a Claude Code plugin and a remote MCP server that clubs connect with their own accounts. The vendor wants to add a `scouting-report` skill whose content differs by account: each club has its own report sections and custom metrics configured with the vendor. Clubs that connect the server without installing the plugin should get the skill too. Where should the vendor put the skill?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "In the plugin, with one copy per club, so every club's installation carries its own version",
+        "explanation": "A plugin skill is the same for everyone who installs it, and clubs that only connect the server wouldn't get it at all."
+      },
+      {
+        "id": "B",
+        "text": "In both the plugin and the server, so the skill appears in every setup",
+        "explanation": "A skill in both places can show up twice under two names, and the plugin copy still can't vary by account."
+      },
+      {
+        "id": "C",
+        "text": "In each club's CLAUDE.md, pasted in by the vendor's onboarding team",
+        "explanation": "CLAUDE.md loads in full every session and is maintained by hand in each repository, so the vendor can't update it per account."
+      },
+      {
+        "id": "D",
+        "text": "On the MCP server, served through the MCP Skills extension next to its tools",
+        "explanation": "Correct. Claude Code's guidance is to serve a skill from the server when its content depends on the user's account with the service, and to use a plugin when it's the same for every user. Anyone who connects the server gets it."
+      }
+    ],
+    "correct": [
+      "D"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/mcp"
+    ]
+  },
+  {
+    "id": "q-8.3-022",
+    "skillId": "8.3",
+    "difficulty": 2,
+    "stem": "A league's data team owns the play-tracking database. The broadcast graphics app, the coaching assistant and the analysts' Claude Code sessions all need to query it, and the data team changes the schema several times a season. An architect recommends an MCP server owned by the data team. Which justification best supports that choice?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Three hosts share one implementation, and the data team ships schema fixes without changing apps",
+        "explanation": "Correct. The justification names the scenario's constraints: several hosts need the same capability, and the team that owns the system maintains it independently of the apps. Those are the reasons an MCP server fits better than a custom tool in each app."
+      },
+      {
+        "id": "B",
+        "text": "MCP is the open standard for connecting AI systems, so it is the modern choice for any integration",
+        "explanation": "This argues from the technology, not from the constraint. For a capability one app uses, a custom tool would be simpler, so \"it's the standard\" doesn't justify the choice."
+      },
+      {
+        "id": "C",
+        "text": "An MCP server costs no context, because its tools never appear in the prompt",
+        "explanation": "MCP tools do reach the context: tool names load at startup and schemas when needed. Context cost isn't the deciding factor here."
+      },
+      {
+        "id": "D",
+        "text": "An MCP server enforces read-only access, so Claude can't change the database through it",
+        "explanation": "An MCP server enforces only what its code enforces. Read-only access depends on how the tools are written and what credentials they use, not on the protocol."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/features-overview"
+    ]
+  },
+  {
+    "id": "q-8.3-023",
+    "skillId": "8.3",
+    "difficulty": 2,
+    "stem": "A team-travel service is built on the Claude Agent SDK. Claude needs to call `reserve_team_bus`, a function that already lives in the service's code and uses its database connection. No other application needs it. An engineer proposes packaging the function as a separate Streamable HTTP MCP server with its own deployment and OAuth. Which approach best fits?",
+    "selectCount": 1,
+    "options": [
+      {
+        "id": "A",
+        "text": "Define it as a custom tool in an in-process SDK MCP server and allow it in `allowedTools`",
+        "explanation": "Correct. The capability lives in this one service and only it uses it, so a custom tool defined in the service's code is enough. The Agent SDK serves such tools in-process, with no second deployment or auth to run."
+      },
+      {
+        "id": "B",
+        "text": "Deploy the remote MCP server as proposed, so the function is ready if another app ever needs it",
+        "explanation": "Nothing in the scenario needs sharing or separate ownership. A remote server adds a deployment, an auth flow and a network hop for a function one service already holds."
+      },
+      {
+        "id": "C",
+        "text": "Write a Skill that describes the function's parameters so Claude knows how to reserve a bus",
+        "explanation": "A Skill adds know-how, not access. Claude still has no way to call the function or reach the database."
+      },
+      {
+        "id": "D",
+        "text": "Let Claude call the function through the built-in Bash tool with a script that imports the service's module",
+        "explanation": "This exposes a general shell for one narrow action, which is hard to gate and grants far more than reserving a bus."
+      }
+    ],
+    "correct": [
+      "A"
+    ],
+    "sourceLinks": [
+      "https://code.claude.com/docs/en/agent-sdk/custom-tools"
+    ]
   }
 ]

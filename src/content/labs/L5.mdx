@@ -18,7 +18,7 @@ export const meta = {
 
 In Lab L4, `get_player_stats` and `get_injury_status` were custom tools that lived inside one app. Now the scouting agent wants them too, and so does your Claude Code session. Copying the code into each app would leave three versions to keep in sync. Instead you put the functions behind the **Model Context Protocol**: one **League Stats** server that any MCP host can connect to.
 
-The exam asks you to pick the right MCP **primitive** for a capability, the right **transport** for a deployment, and the right **way to extend Claude** in the first place (skills 8.2 and 8.3). It also tests how SDKs wrap the wire protocol (5.2) and the client/server mechanics underneath (2.4).
+The exam asks you to pick the right MCP **primitive** for a capability, the right **transport** for a deployment, and the right **way to extend Claude** in the first place (skills 8.2 and 8.3). It also tests how a server is integrated into each kind of host: Claude Code, an SDK app, the Messages API (8.2).
 
 You will build:
 
@@ -135,8 +135,8 @@ Then break it, one change at a time, using your stdio starter in Claude Code (ru
 - **Never write to stdout from a stdio server** (8.2). Log to stderr.
 - **Errors are results here too** (8.2). Raise `ToolError` with a fixable message, so the host passes an `isError` result to Claude.
 - **Choose the extension point** (8.3). A capability that one app needs is a custom tool (L4). A capability that several hosts share is an MCP server. Know-how and procedures are a Skill. Built-in tools are for what the host already does, such as reading files or running commands.
-- **The API's MCP connector reaches remote servers only, and uses tools only** (8.2). For local servers, resources or prompts, run your own MCP client.
-- **SDKs wrap the protocol** (5.2). The MCP client spawns the subprocess and frames JSON-RPC, `async_mcp_tool` turns MCP tools into API tools, and the tool runner drives the loop. You don't hand-roll JSON-RPC or HTTP.
+- **The API's MCP connector reaches public HTTP servers only, and uses tools only** (8.2). It needs `mcp_servers` plus a matching `mcp_toolset` in `tools`. For local servers, resources or prompts, run your own MCP client.
+- **SDKs wrap the protocol** (8.2). The MCP client spawns the subprocess and frames JSON-RPC, `async_mcp_tool` turns MCP tools into API tools, and the tool runner drives the loop. You don't hand-roll JSON-RPC or HTTP.
 - **Least privilege on shared servers** (8.2, 8.3). A server gives every host the same tools, so keep writes behind the one app that can ask a human.
 - **Claude Code names MCP tools `mcp__server__tool`** (8.3). Use that name in permissions and hook matchers. Project scope means `.mcp.json`, which teammates approve once.
 

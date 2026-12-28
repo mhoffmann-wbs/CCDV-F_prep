@@ -21,10 +21,10 @@ Week 3: Portland beat Nashville 24-20 on a touchdown with 0:41 left. The app nee
 You will use:
 
 - a system prompt with a role and clear rules, plus XML-tagged data and a one-shot example (skill 6.2)
-- token counting across model tiers (skills 5.1 and 5.2)
-- streaming with `client.messages.stream(...)` and a stop-reason check (skills 2.3 and 5.2)
+- token counting across model tiers (skill 5.1)
+- streaming with `client.messages.stream(...)` and a stop-reason check (skills 2.3 and 6.3)
 - structured outputs with a Pydantic model through `client.messages.parse(...)` (skills 2.5 and 6.3)
-- validation of the parsed result against the source data (skills 2.4 and 6.3)
+- validation of the parsed result against the source data (skill 6.3)
 
 ## Setup
 
@@ -139,12 +139,12 @@ Change one thing at a time and rerun `solution.py`. Note what changes in the out
 
 - **Streaming fixes latency, not cost** (2.3, 5.1). If users wait 20 seconds for the first word, stream. If the bill is too high, look at batching, caching or a smaller model.
 - **Check `stop_reason` before you use the content** (2.3, 6.3). `max_tokens` means truncated output, and `refusal` means there is nothing valid to parse. Structured outputs don't change that.
-- **Correct shape is not correct facts** (2.4, 6.3). Validate model output at the boundary, against your own data, even when structured outputs are on.
+- **Correct shape is not correct facts** (6.3). Validate model output at the boundary, against your own data, even when structured outputs are on.
 - **Keep unsupported constraints out of the schema and enforce them in code** (2.5, 6.3). Use field descriptions and enums (`Literal`) to steer the model.
 - **Data first, request last, tags around data** (6.2). Long documents go at the top, the question at the end, and XML tags such as `<plays>` keep data apart from instructions. Examples need their own tags and a note that they show format only.
-- **Count tokens with the API for each model** (5.1, 5.2). Don't estimate from word counts or reuse another model's count.
+- **Count tokens with the API for each model** (5.1). Don't estimate from word counts or reuse another model's count.
 - **No temperature, no prefill, no `budget_tokens`** (5.1, 6.2). Use `effort` in `output_config` and structured outputs instead. Each of those older settings is a 400 on current models.
-- **Use the SDK's helpers** (5.2): `messages.stream` with `text_stream` and `get_final_message()`, `messages.parse` with `parsed_output`, and typed errors with built-in retries, instead of hand-rolled HTTP.
+- **Use the SDK's helpers** (2.3, 2.7): `messages.stream` with `text_stream` and `get_final_message()`, `messages.parse` with `parsed_output`, and typed errors with built-in retries, instead of hand-rolled HTTP.
 
 Official docs:
 
